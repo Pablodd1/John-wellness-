@@ -3,10 +3,12 @@ import { classifyIntent, Intent } from '../lib/analytics';
 import { Sparkles } from 'lucide-react';
 import { cn } from '../lib/utils';
 
+// An informational notice, not a status: neutral hairline strip.
+const NOTICE = 'bg-[#f4f4f4] text-[#3d3d3d] border-[#e3e3e3]';
 const INTENT_COPY: Record<Intent, { label: string; classes: string }> = {
-  browsing: { label: 'Exploring mode — curated picks are being tuned to your profile', classes: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25' },
-  comparing: { label: 'Comparing mode — evidence grades and match reasons can help', classes: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25' },
-  buying: { label: 'Buyer mode — your cart is saved and checkouts are one step faster', classes: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25' },
+  browsing: { label: 'Exploring mode — curated picks are being tuned to your profile', classes: NOTICE },
+  comparing: { label: 'Comparing mode — evidence grades and match reasons can help', classes: NOTICE },
+  buying: { label: 'Buyer mode — your cart is saved and checkouts are one step faster', classes: NOTICE },
 };
 
 /**
