@@ -47,6 +47,14 @@ export function AdminPatientMonitor({
   });
   const [passcode, setPasscode] = useState('');
   const [gateError, setGateError] = useState<string | null>(null);
+  const { state, isGranted } = useConsent();
+  const [patients, setPatients] = useState<UserProfile[]>(SYNTHETIC_USERS);
+  const [selectedPatientId, setSelectedPatientId] = useState<string>(SYNTHETIC_USERS[0].id);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterRisk, setFilterRisk] = useState<'all' | 'flagged' | 'optimal'>('all');
+  const [clinicalNoteInput, setClinicalNoteInput] = useState('');
+  const [sentNoteSuccess, setSentNoteSuccess] = useState(false);
+
   if (!adminOk) {
     return (
       <div className="max-w-md mx-auto px-4 py-16">
@@ -91,13 +99,6 @@ export function AdminPatientMonitor({
       </div>
     );
   }
-  const { state, isGranted } = useConsent();
-  const [patients, setPatients] = useState<UserProfile[]>(SYNTHETIC_USERS);
-  const [selectedPatientId, setSelectedPatientId] = useState<string>(SYNTHETIC_USERS[0].id);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterRisk, setFilterRisk] = useState<'all' | 'flagged' | 'optimal'>('all');
-  const [clinicalNoteInput, setClinicalNoteInput] = useState('');
-  const [sentNoteSuccess, setSentNoteSuccess] = useState(false);
 
   const selectedPatient = patients.find(p => p.id === selectedPatientId) || patients[0];
 
