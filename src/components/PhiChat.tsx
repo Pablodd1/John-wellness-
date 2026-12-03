@@ -1008,7 +1008,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
           >
             <Mic className="w-3 h-3 text-rose-600" />
             <span>Voice HPI &amp; Symptom Intake</span>
-            <span className="text-[9px] px-1.5 py-0.2 bg-[#0a0a0a] text-white rounded-full">Dictate</span>
+            <span className="text-[9px] px-1.5 py-0.5 bg-[#0a0a0a] text-white rounded-full">Dictate</span>
           </button>
 
           <span className="text-[10px] text-slate-400 font-medium">

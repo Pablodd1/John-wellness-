@@ -1274,7 +1274,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                   <span className="text-xs font-black uppercase text-orange-400 tracking-wider">
                     CuasarX Laboratory Telemetry Rationale
                   </span>
-                  <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.2 rounded border border-slate-700">
+                  <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">
                     Verified Bio-Algorithm
                   </span>
                 </div>

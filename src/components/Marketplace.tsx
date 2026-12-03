@@ -444,7 +444,7 @@ export function Marketplace({
               >
                 <span>{dept.label}</span>
                 <span className={cn(
-                  "text-[10px] px-1.5 py-0.2 rounded-full font-mono",
+                  "text-[10px] px-1.5 py-0.5 rounded-full font-mono",
                   activeDepartment === dept.id ? "bg-white/20 text-white" : "bg-[#f4f4f4] text-[#616161]"
                 )}>
                   {dept.count}
@@ -622,7 +622,7 @@ export function Marketplace({
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] text-stone-400 bg-white px-1.5 py-0.2 rounded font-medium">
+                    <span className="text-[10px] text-stone-400 bg-white px-1.5 py-0.5 rounded font-medium">
                       Next-Day AM
                     </span>
                   </div>
@@ -742,7 +742,7 @@ export function Marketplace({
               <div className="flex items-baseline gap-2">
                 <span className="text-xl font-bold text-[#0a0a0a]">${bundleDiscountPrice}</span>
                 <span className="text-xs text-stone-500 line-through font-mono">${totalBundleOriginalPrice.toFixed(2)}</span>
-                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-500/10 px-1.5 py-0.2 rounded">Save 15%</span>
+                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-500/10 px-1.5 py-0.5 rounded">Save 15%</span>
               </div>
             </div>
 

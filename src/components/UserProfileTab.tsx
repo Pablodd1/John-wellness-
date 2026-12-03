@@ -118,7 +118,7 @@ export function UserProfileTab({ user, onUpdateUser, onAddToCart, onNavigateToMa
               <span className="text-stone-500 text-[10px] uppercase font-semibold block">{vital.label}</span>
               <div className="flex items-baseline justify-between mt-0.5">
                 <span className="text-base font-bold text-[#0a0a0a]">{vital.value}</span>
-                <span className="text-[10px] text-stone-400 bg-white px-1.5 py-0.2 rounded border border-[#e3e3e3]">{vital.badge}</span>
+                <span className="text-[10px] text-stone-400 bg-white px-1.5 py-0.5 rounded border border-[#e3e3e3]">{vital.badge}</span>
               </div>
             </div>
           ))}
