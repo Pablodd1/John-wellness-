@@ -52,6 +52,8 @@ import {
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 
+// 'dataMin - 5' style domains produce ticks like 29.200000000000003 — round before labelling.
+const fmtAxisTick = (value: number) => String(Math.round(value * 100) / 100);
 
 // 6-Month Longitudinal Blood Panel Dataset (Monthly Draw Telemetry)
 interface BloodMarkerDataPoint {
@@ -1077,6 +1079,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                     fontSize={12} 
                     tickLine={false}
                     domain={['dataMin - 5', 'dataMax + 5']}
+                    tickFormatter={fmtAxisTick}
                     tick={{ fontWeight: 700 }}
                     unit={` ${primaryMarker.unit}`}
                   />
@@ -1090,6 +1093,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                       fontSize={12} 
                       tickLine={false}
                       domain={['dataMin - 1', 'dataMax + 1']}
+                      tickFormatter={fmtAxisTick}
                       tick={{ fontWeight: 700 }}
                       unit={` ${secondaryMarker.unit}`}
                     />
