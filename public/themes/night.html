@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="CuasarX theme direction: Night — a premium dark dashboard with soft glow, bento panels and a single gold accent." />
+  <title>CuasarX · Night — theme direction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
+  <style>
+    :root{
+      --bg:#0a0b0d;
+      --panel:#111216;
+      --line:#1f2127;
+      --text:#f1efe9;
+      --muted:#8c8f97;
+      --gold:#e9bf62;
+      --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+      --disp:'Inter Tight','Inter',system-ui,sans-serif;
+    }
+    *{box-sizing:border-box;margin:0}
+    html{-webkit-text-size-adjust:100%}
+    body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+    /* two soft pools of light — the only decoration on the page */
+    body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:
+      radial-gradient(680px 380px at 80% -10%,rgba(233,191,98,.11),transparent 65%),
+      radial-gradient(560px 340px at 6% 2%,rgba(96,130,255,.07),transparent 65%)}
+    ::selection{background:rgba(233,191,98,.3)}
+    a{color:inherit}
+    a:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
+    .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    .top,.wrap{position:relative;z-index:1}
+
+    /* ---------- top bar ---------- */
+    .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:14px 28px;border-bottom:1px solid var(--line)}
+    .brand{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;font-size:15px;text-decoration:none;white-space:nowrap}
+    .brand i{font-style:normal;color:var(--gold)}
+    .brand small{font-family:var(--sans);font-weight:400;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-left:12px}
+    .tabs{display:flex;gap:2px;padding:4px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.02)}
+    .tabs a{padding:6px 14px;border-radius:999px;font-size:12.5px;color:var(--muted);text-decoration:none;transition:color .15s,background .15s}
+    .tabs a:hover{color:var(--text)}
+    .tabs a.on{background:rgba(255,255,255,.08);color:var(--text)}
+    .me{justify-self:end;display:flex;align-items:center;gap:10px;font-size:13px}
+    .me .av{width:32px;height:32px;border-radius:50%;overflow:hidden;flex-shrink:0;box-shadow:0 0 0 1px var(--line)}
+
+    /* ---------- hero ---------- */
+    main{max-width:1240px;margin:0 auto;padding:44px 28px 150px}
+    .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:center;padding-bottom:40px}
+    .eyebrow{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+    .eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px rgba(233,191,98,.7)}
+    h1{font-family:var(--disp);font-weight:600;font-size:clamp(34px,4.4vw,60px);line-height:1.02;letter-spacing:-.035em;margin-top:18px}
+    h1 em{font-style:italic;font-weight:500;color:var(--gold)}
+    .sub{margin-top:16px;max-width:50ch;font-size:16px;line-height:1.6;color:var(--muted)}
+    .ring{position:relative;width:200px;height:200px}
+    .ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+    .ring .track{fill:none;stroke:var(--line);stroke-width:14}
+    .ring .prog{fill:none;stroke:url(#goldGrad);stroke-width:14;stroke-linecap:round;stroke-dasharray:804.25;stroke-dashoffset:225.19;
+      filter:drop-shadow(0 0 8px rgba(233,191,98,.45));animation:ring 1.6s cubic-bezier(.4,0,.2,1) .2s backwards}
+    @keyframes ring{from{stroke-dashoffset:804.25}}
+    @media (prefers-reduced-motion:reduce){.ring .prog{animation:none}}
+    .ring .lab{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+    .ring .lab b{font-family:var(--disp);font-size:52px;font-weight:600;letter-spacing:-.04em;line-height:1}
+    .ring .lab span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+
+    /* ---------- bento panels ---------- */
+    .k{display:block;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+    .v{display:block;font-family:var(--disp);font-size:40px;font-weight:600;letter-spacing:-.03em;line-height:1;margin:16px 0 8px;white-space:nowrap}
+    .v em{font-style:normal;font-size:14px;font-weight:500;color:var(--muted);margin-left:4px;letter-spacing:0}
+    .d{display:block;font-size:13px;color:var(--muted)}
+    .d b{color:var(--gold);font-weight:500}
+    .bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+    .p{position:relative;min-width:0;overflow:hidden;padding:24px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+    .p.hrv,.p.bio{display:flex;flex-direction:column}
+    .p::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent)}
+    .p2{grid-column:span 2}
+    #sleep{display:block;width:100%;height:auto;margin-top:22px}
+    #sleep text{font-family:var(--sans);font-size:10.5px;fill:var(--muted);letter-spacing:.04em}
+    .mini{display:block;width:100%;height:auto;margin-top:auto;padding-top:20px}
+
+    .plist{list-style:none;margin-top:12px}
+    .plist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line)}
+    .plist li:first-child{border-top:0}
+    .plist b{font-size:14px;font-weight:500}
+    .plist small{font-size:12.5px;color:var(--muted)}
+    .pill{grid-column:2;grid-row:1/3;align-self:center;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:5px 11px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+    .pill.done{color:var(--text);border-color:rgba(255,255,255,.22)}
+    .pill.due{color:#14120c;background:var(--gold);border-color:var(--gold)}
+
+    .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px;flex:1}
+    .tile{display:flex;flex-direction:column;padding:16px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid var(--line)}
+    .tile span{display:block;font-size:12px;color:var(--muted);white-space:nowrap}
+    .tile b{display:block;font-family:var(--disp);font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1;margin-top:12px;white-space:nowrap}
+    .tile b em{font-style:normal;font-size:12px;font-weight:500;color:var(--muted);margin-left:3px}
+    .tr{position:relative;display:block;height:2px;border-radius:2px;background:rgba(255,255,255,.1);margin:18px 0 14px}
+    .tr .opt{position:absolute;top:0;bottom:0;left:var(--l);width:var(--w);border-radius:2px;background:var(--gold);opacity:.5}
+    .tr .dot{position:absolute;top:-3px;left:var(--p);width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px rgba(233,191,98,.55)}
+    .tile i{display:block;font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-top:auto}
+
+    /* ---------- attention ---------- */
+    .attn{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding:18px 20px 18px 22px;border-radius:18px;
+      border:1px solid rgba(233,191,98,.28);background:linear-gradient(90deg,rgba(233,191,98,.09),rgba(233,191,98,.02))}
+    .attn .k{color:var(--gold);margin-bottom:6px}
+    .attn p{font-size:14.5px}.attn p b{font-weight:600}
+    .attn a{flex-shrink:0;background:var(--gold);color:#14120c;font-size:13px;font-weight:600;text-decoration:none;padding:10px 18px;border-radius:999px;transition:filter .15s}
+    .attn a:hover{filter:brightness(1.08)}
+
+    @media (max-width:1000px){
+      .top{grid-template-columns:1fr auto}
+      .tabs{display:none}
+      .bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .p2{grid-column:span 2}
+      .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media (max-width:640px){
+      .top{padding:12px 18px}
+      .brand small,.me .name{display:none}
+      #sleep text{font-size:20px}
+      main{padding:28px 18px 150px}
+      .hero{grid-template-columns:1fr;gap:24px;padding-bottom:30px}
+      .hero h1 br{display:none}
+      .ring{width:150px;height:150px}
+      .ring .lab b{font-size:40px}
+      .bento{grid-template-columns:1fr;gap:12px}
+      .p,.p2{grid-column:span 1;padding:20px;border-radius:16px}
+      .attn{flex-direction:column;align-items:flex-start;padding:18px}
+    }
+  </style>
+</head>
+<body data-theme="night">
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="#">CuasarX<i>.</i><small>Longevity by Keel</small></a>
+      <nav class="tabs" aria-label="Primary">
+        <a href="#" class="on" aria-current="page">Overview</a>
+        <a href="#">My regimen</a>
+        <a href="#">The cart</a>
+        <a href="#">Marketplace</a>
+      </nav>
+      <div class="me">
+        <span class="av" data-avatar="Alex Rivera" data-avatar-bg="#1c1e24"></span>
+        <span class="name">Alex Rivera</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Thursday · Readiness</p>
+          <h1>You're recovering <em>faster</em><br /> than last month.</h1>
+          <p class="sub">Deeper sleep is doing most of the work — 48 more minutes a night on average this week, and your HRV sits seven points above your own baseline.</p>
+        </div>
+        <div class="ring" role="img" aria-label="Readiness 72 out of 100">
+          <svg viewBox="0 0 300 300" aria-hidden="true">
+            <defs>
+              <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#f6dc94" />
+                <stop offset="1" stop-color="#d9a53f" />
+              </linearGradient>
+            </defs>
+            <circle class="track" cx="150" cy="150" r="128" />
+            <circle class="prog" cx="150" cy="150" r="128" />
+          </svg>
+          <div class="lab"><b>72</b><span>Readiness</span></div>
+        </div>
+      </section>
+
+      <section class="bento" aria-label="Today">
+        <article class="p p2">
+          <span class="k">Sleep</span>
+          <span class="v">7h 12m</span>
+          <span class="d"><b>+48 min</b> on average vs last week · goal 7 h</span>
+          <svg id="sleep" viewBox="0 0 640 170" role="img" aria-label="Sleep per night over the last 30 days, mostly above the seven hour goal in the last week"></svg>
+        </article>
+
+        <article class="p hrv">
+          <span class="k">Heart rate variability</span>
+          <span class="v">48<em>ms</em></span>
+          <span class="d"><b>+7 ms</b> vs your baseline of 41</span>
+          <svg class="mini" id="hrv" viewBox="0 0 260 150" aria-hidden="true"></svg>
+        </article>
+
+        <article class="p">
+          <span class="k">Today's packs</span>
+          <ul class="plist">
+            <li><b>MY AM KEEL</b><small>06:40 · 6 capsules</small><span class="pill done">Taken</span></li>
+            <li><b>MY MID KEEL</b><small>12:30 · 8 capsules, with lunch</small><span class="pill due">Due next</span></li>
+            <li><b>MY PM KEEL</b><small>21:30 · 5 capsules</small><span class="pill">Later today</span></li>
+          </ul>
+        </article>
+
+        <article class="p p2 bio">
+          <span class="k">Biomarkers · August 12 panel</span>
+          <div class="tiles">
+            <div class="tile"><span>Vitamin D</span><b>72.8<em>ng/mL</em></b><span class="tr" aria-hidden="true"><span class="opt" style="--l:50%;--w:30%"></span><span class="dot" style="--p:72.8%"></span></span><i>Optimal</i></div>
+            <div class="tile"><span>hs-CRP</span><b>0.28<em>mg/L</em></b><span class="tr" aria-hidden="true"><span class="opt" style="--l:0%;--w:16.7%"></span><span class="dot" style="--p:9.3%"></span></span><i>Optimal</i></div>
+            <div class="tile"><span>ApoB</span><b>68<em>mg/dL</em></b><span class="tr" aria-hidden="true"><span class="opt" style="--l:0%;--w:37.5%"></span><span class="dot" style="--p:35%"></span></span><i>Optimal</i></div>
+            <div class="tile"><span>Fasting insulin</span><b>3.9<em>µIU/mL</em></b><span class="tr" aria-hidden="true"><span class="opt" style="--l:13.3%;--w:20%"></span><span class="dot" style="--p:26%"></span></span><i>Optimal</i></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="attn" aria-label="Needs your attention">
+        <div>
+          <span class="k">Needs your attention</span>
+          <p><b>Electrolyte Balance Complex</b> runs out in three days at your current dose.</p>
+        </div>
+        <a href="#">Reorder →</a>
+      </section>
+    </main>
+  </div>
+
+  <script src="/themes/common.js"></script>
+  <script>
+    (function () {
+      var GOLD = '#e9bf62';
+
+      /* 30-night sleep line against a 7 h goal */
+      var S = [6.1,6.4,6.0,6.3,6.6,6.2,6.5, 6.7,6.3,6.8,6.5,6.9,6.6,6.4, 6.8,6.5,6.6,6.0,6.4,6.8,6.3, 6.9,6.6,7.4,7.2,7.6,7.5,7.3, 7.0,7.2];
+      var W = 640, H = 170, L = 30, T = 14, R = 8, B = 22, LO = 5.5, HI = 8;
+      function y(v) { return H - B - (v - LO) / (HI - LO) * (H - T - B); }
+      var pts = txPts(S, W, H, [T, R, B, L], LO, HI);
+      var d = txSmooth(pts), last = pts[pts.length - 1];
+      var html = '<defs><linearGradient id="goldFill" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="' + GOLD + '" stop-opacity=".26" /><stop offset="1" stop-color="' + GOLD + '" stop-opacity="0" /></linearGradient></defs>';
+      [[6, '6h'], [7, '7h'], [8, '8h']].forEach(function (t) {
+        html += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(t[0]).toFixed(1) + '" y2="' + y(t[0]).toFixed(1) + '" stroke="#1f2127" />' +
+          '<text x="' + (L - 10) + '" y="' + (y(t[0]) + 3.5).toFixed(1) + '" text-anchor="end">' + t[1] + '</text>';
+      });
+      html += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(7).toFixed(1) + '" y2="' + y(7).toFixed(1) + '" stroke="rgba(241,239,233,.32)" stroke-dasharray="3 5" />' +
+        '<text x="' + (L + 4) + '" y="' + (y(7) + 13).toFixed(1) + '">GOAL 7H</text>';
+      html += '<path d="' + d + 'L' + last[0].toFixed(1) + ' ' + (H - B) + 'L' + pts[0][0].toFixed(1) + ' ' + (H - B) + 'Z" fill="url(#goldFill)" />';
+      html += '<path d="' + d + '" fill="none" stroke="' + GOLD + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />';
+      html += '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="9" fill="' + GOLD + '" opacity=".2" />' +
+        '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4" fill="' + GOLD + '" />';
+      [['Nov 4', L, 'start'], ['Nov 19', (L + W - R) / 2, 'middle'], ['Dec 3', W - R, 'end']].forEach(function (t) {
+        html += '<text x="' + t[1].toFixed(1) + '" y="' + (H - 4) + '" text-anchor="' + t[2] + '">' + t[0] + '</text>';
+      });
+      document.getElementById('sleep').innerHTML = html;
+
+      /* seven-day HRV mini line */
+      var p2 = txPts([41, 44, 43, 49, 52, 47, 48], 260, 150, [18, 14, 18, 14]);
+      var l2 = p2[p2.length - 1];
+      document.getElementById('hrv').innerHTML =
+        '<path d="' + txSmooth(p2) + '" fill="none" stroke="rgba(241,239,233,.55)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />' +
+        '<circle cx="' + l2[0].toFixed(1) + '" cy="' + l2[1].toFixed(1) + '" r="7" fill="' + GOLD + '" opacity=".2" />' +
+        '<circle cx="' + l2[0].toFixed(1) + '" cy="' + l2[1].toFixed(1) + '" r="3.5" fill="' + GOLD + '" />';
+    })();
+  </script>
+</body>
+</html>

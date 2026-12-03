@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="CuasarX theme direction: Quiet — an editorial dashboard on warm paper with serif headlines and no cards." />
+  <title>CuasarX · Quiet — theme direction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root{
+      --paper:#f6f3ec;
+      --ink:#1b1915;
+      --ink-2:#3d3830;
+      --muted:#6f685c;
+      --rule:#ddd7ca;
+      --clay:#b0512c;
+      --serif:'Instrument Serif',Georgia,'Times New Roman',serif;
+      --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+    }
+    *{box-sizing:border-box;margin:0}
+    html{-webkit-text-size-adjust:100%}
+    body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+    ::selection{background:rgba(176,81,44,.18)}
+    a{color:inherit}
+    a:focus-visible{outline:1.5px solid var(--clay);outline-offset:4px;border-radius:2px}
+    .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+    /* ---------- sidebar: plain text, no containers ---------- */
+    .shell{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100vh}
+    .sidebar{position:sticky;top:0;height:100vh;padding:40px 36px 36px 44px;border-right:1px solid var(--rule);display:flex;flex-direction:column}
+    .mark{font-family:var(--serif);font-size:30px;line-height:1;letter-spacing:-.01em}
+    .mark em{display:block;font-family:var(--sans);font-style:normal;font-weight:500;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-top:11px}
+    .nav{margin-top:64px;display:flex;flex-direction:column}
+    .nav a{display:flex;align-items:baseline;gap:16px;padding:9px 0;text-decoration:none;color:var(--muted);font-size:15px;transition:color .15s}
+    .nav a i{font-style:normal;font-size:11px;font-variant-numeric:tabular-nums;opacity:.7}
+    .nav a:hover{color:var(--ink)}
+    .nav a.on{color:var(--ink)}
+    .nav a.on i{color:var(--clay);opacity:1}
+    .who{margin-top:auto;display:flex;align-items:center;gap:14px;padding-top:24px;border-top:1px solid var(--rule)}
+    .who .av{width:44px;height:44px;border-radius:50%;overflow:hidden;flex-shrink:0;box-shadow:0 0 0 1px var(--rule)}
+    .who b{display:block;font-weight:500;font-size:14px;line-height:1.3}
+    .who span{font-size:12.5px;color:var(--muted)}
+
+    /* ---------- main ---------- */
+    main{padding:60px clamp(28px,6vw,104px) 150px;max-width:1140px;width:100%}
+    .date{font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:500}
+    h1{font-family:var(--serif);font-weight:400;font-size:clamp(42px,5vw,66px);line-height:1.02;letter-spacing:-.02em;margin-top:20px}
+    h1 em{color:var(--ink-2)}
+    .dek{margin-top:24px;max-width:54ch;font-size:17px;line-height:1.6;color:var(--ink-2)}
+    hr{border:0;border-top:1px solid var(--rule);margin:46px 0}
+    .lbl{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:500}
+
+    .figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+    .figures>div{padding:0 28px}
+    .figures>div:first-child{padding-left:0}
+    .figures>div+div{border-left:1px solid var(--rule)}
+    .figures strong{display:block;font-family:var(--serif);font-weight:400;font-size:58px;line-height:1;margin:16px 0 10px;font-variant-numeric:lining-nums tabular-nums}
+    .figures strong em{font-family:var(--sans);font-style:normal;font-size:14px;color:var(--muted);margin-left:5px}
+    .delta{font-size:13px;color:var(--muted)}
+    .delta b{color:var(--ink);font-weight:500}
+
+    .twocol{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(32px,5vw,80px);align-items:start}
+    .chart figcaption{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:22px}
+    .chart figcaption span:last-child{font-size:12.5px;color:var(--muted)}
+    .chart svg{display:block;width:100%;height:auto;overflow:visible}
+    .chart text{font-family:var(--sans);font-size:16px;fill:var(--muted);font-variant-numeric:tabular-nums}
+    #lineA{stroke-dasharray:2400;stroke-dashoffset:2400;animation:draw 1.8s cubic-bezier(.4,0,.2,1) .25s forwards}
+    #areaA,#dotA{opacity:0;animation:fade .8s ease-out 1.3s forwards}
+    @keyframes draw{to{stroke-dashoffset:0}}
+    @keyframes fade{to{opacity:1}}
+    @media (prefers-reduced-motion:reduce){#lineA,#areaA,#dotA{animation:none;stroke-dashoffset:0;opacity:1}}
+
+    h2{font-family:var(--serif);font-weight:400;font-size:28px;line-height:1.1;letter-spacing:-.01em}
+    .today ol{list-style:none;margin-top:20px}
+    .today li{display:grid;grid-template-columns:50px minmax(0,1fr);column-gap:16px;padding:13px 0;border-top:1px solid var(--rule);position:relative}
+    .today li:last-child{border-bottom:1px solid var(--rule)}
+    .today time{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:3px}
+    .today b{font-weight:500;font-size:15px;line-height:1.4}
+    .today li small{grid-column:2;font-size:13px;color:var(--muted)}
+    .today li.done b{color:var(--muted);font-weight:400}
+    .today li.now::before{content:"";position:absolute;left:-22px;top:21px;width:7px;height:7px;border-radius:50%;background:var(--clay)}
+
+    .labs .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px 24px;flex-wrap:wrap}
+    .labs .head span{font-size:13px;color:var(--muted)}
+    table{width:100%;border-collapse:collapse;margin-top:20px}
+    th{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:500;text-align:left;padding:0 0 10px}
+    th.r,td.r{text-align:right}
+    td{padding:16px 0;border-top:1px solid var(--rule);font-size:15px;vertical-align:middle}
+    td.v{font-family:var(--serif);font-size:26px;line-height:1;font-variant-numeric:lining-nums}
+    td.v em{font-family:var(--sans);font-style:normal;font-size:12.5px;color:var(--muted);margin-left:5px}
+    td.m{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+    td.d{font-variant-numeric:tabular-nums;font-size:14px}
+    .range{position:relative;height:1px;background:var(--rule);margin-right:36px}
+    .range i{position:absolute;top:0;height:1px;background:var(--ink)}
+    .range b{position:absolute;top:-4px;width:9px;height:9px;border-radius:50%;background:var(--paper);border:1.5px solid var(--clay);transform:translateX(-50%)}
+
+    .note{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:baseline}
+    .note p{font-family:var(--serif);font-size:27px;line-height:1.25;letter-spacing:-.01em;max-width:32ch}
+    .note a{color:var(--clay);text-decoration:none;border-bottom:1px solid rgba(176,81,44,.35);transition:border-color .15s}
+    .note a:hover{border-color:var(--clay)}
+
+    @media (max-width:1000px){
+      /* minmax(0,…) lets the column shrink under the sideways nav's intrinsic width */
+      .shell{grid-template-columns:minmax(0,1fr)}
+      .sidebar{position:static;height:auto;flex-direction:row;align-items:center;gap:28px;padding:18px 24px;border-right:0;border-bottom:1px solid var(--rule)}
+      .mark{font-size:24px}.mark em{margin-top:6px}
+      .nav{margin:0;min-width:0;flex:1;flex-direction:row;overflow-x:auto;gap:20px;scrollbar-width:none}
+      .nav::-webkit-scrollbar{display:none}
+      .nav a{padding:6px 0;white-space:nowrap}.nav a i{display:none}
+      .who{margin:0 0 0 auto;border:0;padding:0}.who div{display:none}
+      main{padding:40px 24px 150px}
+      .twocol{grid-template-columns:1fr;gap:48px}
+      .note{grid-template-columns:1fr;gap:12px}
+    }
+    @media (max-width:640px){
+      .figures{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:34px}
+      .figures>div{padding:0 20px 0 0}
+      .figures>div:nth-child(3){border-left:0;padding-left:0}
+      .figures strong{font-size:46px}
+      th:nth-child(4),td:nth-child(4){display:none}
+      .today li.now::before{display:none}
+      .chart text{font-size:26px}
+    }
+  </style>
+</head>
+<body data-theme="quiet">
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="mark">CuasarX<em>Longevity by Keel</em></div>
+      <nav class="nav" aria-label="Primary">
+        <a href="#" class="on" aria-current="page"><i>01</i>Overview</a>
+        <a href="#"><i>02</i>My regimen</a>
+        <a href="#"><i>03</i>The cart</a>
+        <a href="#"><i>04</i>Marketplace</a>
+        <a href="#"><i>05</i>Records</a>
+        <a href="#"><i>06</i>Visits</a>
+      </nav>
+      <div class="who">
+        <span class="av" data-avatar="Alex Rivera"></span>
+        <div><b>Alex Rivera</b><span>Peak Endurance Athlete</span></div>
+      </div>
+    </aside>
+
+    <main>
+      <header>
+        <p class="date">Thursday · December 3</p>
+        <h1>Good morning, Alex.<br /><em>Your body is ready to train.</em></h1>
+        <p class="dek">Readiness is up nine points this week, following three nights of deeper sleep. One item in your regimen needs reordering before the weekend.</p>
+      </header>
+
+      <hr />
+
+      <section class="figures" aria-label="Key readings">
+        <div><span class="lbl">Readiness</span><strong>72</strong><span class="delta"><b>↑ 9</b> this week</span></div>
+        <div><span class="lbl">Heart rate variability</span><strong>48<em>ms</em></strong><span class="delta"><b>↑ 7</b> from baseline</span></div>
+        <div><span class="lbl">Sleep last night</span><strong>7.2<em>h</em></strong><span class="delta"><b>↑ 48 min</b> on average</span></div>
+        <div><span class="lbl">Resting heart rate</span><strong>52<em>bpm</em></strong><span class="delta">Steady all week</span></div>
+      </section>
+
+      <hr />
+
+      <section class="twocol">
+        <figure class="chart">
+          <figcaption><h2>Readiness</h2><span>Last 30 days</span></figcaption>
+          <svg id="chart" viewBox="0 0 760 300" role="img" aria-label="Readiness over the last 30 days, climbing from the mid fifties to 72">
+            <defs>
+              <linearGradient id="fillA" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#1b1915" stop-opacity=".13" />
+                <stop offset="1" stop-color="#1b1915" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <g id="gridA"></g>
+            <path id="areaA" fill="url(#fillA)" />
+            <path id="lineA" fill="none" stroke="#1b1915" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" />
+            <circle id="dotA" r="4.5" fill="#b0512c" />
+          </svg>
+        </figure>
+
+        <div class="today">
+          <h2>Today</h2>
+          <ol>
+            <li class="done"><time>06:40</time><b>MY AM KEEL</b><small>Taken · 6 capsules</small></li>
+            <li class="done"><time>08:15</time><b>Zone 2 ride</b><small>52 minutes · average 124 bpm</small></li>
+            <li class="now"><time>12:30</time><b>MY MID KEEL</b><small>Next · 8 capsules, with lunch</small></li>
+            <li><time>21:30</time><b>MY PM KEEL</b><small>5 capsules, 45 minutes before sleep</small></li>
+          </ol>
+        </div>
+      </section>
+
+      <hr />
+
+      <section class="labs" aria-labelledby="labs-h">
+        <div class="head">
+          <h2 id="labs-h">Blood panel</h2>
+          <span>August 12 · next draw January 8</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Marker</th>
+              <th scope="col">Result</th>
+              <th scope="col">Optimal</th>
+              <th scope="col"><span class="sr">Position within the reference scale</span></th>
+              <th scope="col" class="r">6-month change</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Vitamin D (25-OH)</td><td class="v">72.8<em>ng/mL</em></td><td class="m">50 – 80</td><td><div class="range"><i style="left:50%;width:30%"></i><b style="left:72.8%"></b></div></td><td class="r d">↑ 113%</td></tr>
+            <tr><td>hs-CRP, inflammation</td><td class="v">0.28<em>mg/L</em></td><td class="m">under 0.5</td><td><div class="range"><i style="left:0;width:16.7%"></i><b style="left:9.3%"></b></div></td><td class="r d">↓ 89%</td></tr>
+            <tr><td>ApoB</td><td class="v">68<em>mg/dL</em></td><td class="m">under 70</td><td><div class="range"><i style="left:0;width:37.5%"></i><b style="left:35%"></b></div></td><td class="r d">↓ 35%</td></tr>
+            <tr><td>Fasting insulin</td><td class="v">3.9<em>µIU/mL</em></td><td class="m">2 – 5</td><td><div class="range"><i style="left:13.3%;width:20%"></i><b style="left:26%"></b></div></td><td class="r d">↓ 50%</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <hr />
+
+      <section class="note" aria-label="Needs your attention">
+        <span class="lbl">Needs your attention</span>
+        <p>Electrolyte Balance Complex runs out in three days. <a href="#">Reorder it <span aria-hidden="true">→</span></a></p>
+      </section>
+    </main>
+  </div>
+
+  <script src="/themes/common.js"></script>
+  <script>
+    (function () {
+      var R = [55,58,54,57,60,56,59, 61,58,63,60,64,62,59, 66,63,64,58,61,65,60, 68,65,72,70,74,75,73, 70,72];
+      var W = 760, H = 300, LO = 50, HI = 80, L = 40, Rr = 8, T = 20, B = 36;
+      var pts = txPts(R, W, H, [T, Rr, B, L], LO, HI);
+      var d = txSmooth(pts);
+      var last = pts[pts.length - 1];
+
+      document.getElementById('lineA').setAttribute('d', d);
+      document.getElementById('areaA').setAttribute('d',
+        d + 'L' + last[0].toFixed(1) + ' ' + (H - B) + 'L' + pts[0][0].toFixed(1) + ' ' + (H - B) + 'Z');
+      var dot = document.getElementById('dotA');
+      dot.setAttribute('cx', last[0].toFixed(1));
+      dot.setAttribute('cy', last[1].toFixed(1));
+
+      var grid = document.getElementById('gridA');
+      var html = '';
+      [60, 70, 80].forEach(function (v) {
+        var y = H - B - (v - LO) / (HI - LO) * (H - T - B);
+        html += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="#ddd7ca" />' +
+                '<text x="' + (L - 14) + '" y="' + (y + 5.5).toFixed(1) + '" text-anchor="end">' + v + '</text>';
+      });
+      [['Nov 4', L, 'start'], ['Nov 19', L + (W - L - Rr) / 2, 'middle'], ['Dec 3', W - Rr, 'end']].forEach(function (t) {
+        html += '<text x="' + t[1].toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + t[2] + '">' + t[0] + '</text>';
+      });
+      grid.innerHTML = html;
+    })();
+  </script>
+</body>
+</html>
