@@ -6,7 +6,7 @@ import { cn } from '../lib/utils';
  *
  * Stand-in for real profile photos ("for now"): no network, no stock-photo
  * licensing, and the same member always gets the same face (seeded by name).
- * Flat friendly vector in the Clinical Mint palette.
+ * Flat friendly vector in the Grid palette (neutral shirts, one dark signal tone).
  */
 
 // Deterministic 32-bit hash of the name → stable feature picks
@@ -21,7 +21,7 @@ function seedOf(name: string): number {
 
 const SKIN = ['#f2c9a4', '#e8b48a', '#c98d5f', '#9c6b43', '#6f4a2f'];
 const HAIR = ['#2b2118', '#4a3423', '#7a5230', '#a8763e', '#5b5b5b', '#1f1f26'];
-const SHIRT = ['#0f9d76', '#0d8a67', '#17936f', '#3f5a54', '#55716b', '#0a7256'];
+const SHIRT = ['#0a0a0a', '#3d3d3d', '#616161', '#8a2513', '#2e2e2e', '#4a4a4a'];
 
 // Hair styles: how the hair cap is drawn (path over the head circle)
 function hairPath(style: number): string {
@@ -66,7 +66,7 @@ export function HumanAvatar({
       </defs>
       <g clipPath={`url(#${id})`}>
         {/* backdrop */}
-        <rect width="100" height="100" fill="#e6f1ee" />
+        <rect width="100" height="100" fill="#ececec" />
         {/* shoulders / shirt */}
         <path d="M50 74 C26 74 12 88 8 100 L92 100 C88 88 74 74 50 74 Z" fill={shirt} />
         {/* neck */}
@@ -79,15 +79,15 @@ export function HumanAvatar({
         {/* hair */}
         <path d={hairPath(hairStyle)} fill={hair} />
         {/* eyes */}
-        <circle cx="41" cy={eyeY} r="2.6" fill="#22332e" />
-        <circle cx="59" cy={eyeY} r="2.6" fill="#22332e" />
+        <circle cx="41" cy={eyeY} r="2.6" fill="#1a1a1a" />
+        <circle cx="59" cy={eyeY} r="2.6" fill="#1a1a1a" />
         {/* brows */}
         <rect x="36" y={eyeY - 7} width="10" height="2.4" rx="1.2" fill={hair} opacity="0.85" />
         <rect x="54" y={eyeY - 7} width="10" height="2.4" rx="1.2" fill={hair} opacity="0.85" />
         {/* nose */}
         <path d={`M50 ${eyeY + 2} L47 ${eyeY + 9} L53 ${eyeY + 9}`} fill="none" stroke="#00000022" strokeWidth="1.6" strokeLinecap="round" />
         {/* smile */}
-        <path d={`M${50 - mouthW / 2} ${eyeY + 14} Q50 ${eyeY + 19} ${50 + mouthW / 2} ${eyeY + 14}`} fill="none" stroke="#22332e" strokeWidth="2" strokeLinecap="round" />
+        <path d={`M${50 - mouthW / 2} ${eyeY + 14} Q50 ${eyeY + 19} ${50 + mouthW / 2} ${eyeY + 14}`} fill="none" stroke="#1a1a1a" strokeWidth="2" strokeLinecap="round" />
       </g>
     </svg>
   );

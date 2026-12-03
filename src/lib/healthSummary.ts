@@ -109,9 +109,9 @@ export function buildMedicalSummaryHtml(opts: {
     return 'stable';
   };
   const trendColor = (m: MetricSummary) => {
-    if (m.improving === true) return '#166534';
-    if (m.improving === false) return '#B91C1C';
-    return '#57534E';
+    if (m.improving === true) return '#1d5b45';
+    if (m.improving === false) return '#c9371d';
+    return '#616161';
   };
 
   const medRows = opts.medications.length
@@ -142,18 +142,18 @@ export function buildMedicalSummaryHtml(opts: {
 <meta charset="utf-8">
 <title>Medical Lifestyle Summary — ${opts.patientName}</title>
 <style>
-  body { font-family: Georgia, 'Times New Roman', serif; color: #1c1917; margin: 48px; max-width: 820px; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: #0a0a0a; margin: 48px; max-width: 820px; }
   h1 { font-size: 26px; margin: 0 0 4px; }
-  h2 { font-size: 17px; margin: 30px 0 10px; color: #344a37; }
-  .meta { color: #57534e; font-size: 13px; margin-bottom: 6px; }
-  .brand { font-family: Arial, sans-serif; letter-spacing: 3px; font-size: 12px; color: #344a37; font-weight: 700; }
+  h2 { font-size: 17px; margin: 30px 0 10px; color: #0a0a0a; }
+  .meta { color: #616161; font-size: 13px; margin-bottom: 6px; }
+  .brand { font-family: Arial, sans-serif; letter-spacing: 3px; font-size: 12px; color: #0a0a0a; font-weight: 700; }
   table { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 13px; }
-  th { text-align: left; background: #f1f5f2; color: #2b4530; padding: 7px 9px; border: 1px solid #dbe5dc; }
-  td { padding: 6px 9px; border: 1px solid #e7e5e0; }
+  th { text-align: left; background: #f4f4f4; color: #0a0a0a; padding: 7px 9px; border: 1px solid #e3e3e3; }
+  td { padding: 6px 9px; border: 1px solid #e3e3e3; }
   ul { font-family: Arial, sans-serif; font-size: 13px; margin: 6px 0; padding-left: 20px; }
   p, li { line-height: 1.55; }
-  .disclaimer { background: #fdf2f2; border: 1px solid #f5d5d5; padding: 12px 14px; font-family: Arial, sans-serif; font-size: 12px; color: #8c3232; border-radius: 8px; margin-top: 28px; }
-  .foot { margin-top: 26px; font-size: 11px; color: #78716c; font-family: Arial, sans-serif; }
+  .disclaimer { background: #fdf2ef; border: 1px solid #f3b5a4; padding: 12px 14px; font-family: Arial, sans-serif; font-size: 12px; color: #a52d17; border-radius: 8px; margin-top: 28px; }
+  .foot { margin-top: 26px; font-size: 11px; color: #757575; font-family: Arial, sans-serif; }
 </style>
 </head>
 <body>

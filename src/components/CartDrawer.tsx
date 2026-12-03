@@ -206,22 +206,22 @@ export function CartDrawer({
               aria-current={active ? 'step' : undefined}
               className={cn(
                 'px-2 py-0.5 rounded-md border',
-                active ? 'bg-orange-600 text-white border-orange-600'
-                  : done ? 'bg-orange-500/10 text-orange-300 border-orange-500/25'
-                  : 'bg-white text-stone-400 border-[#d7e5e1]'
+                active ? 'bg-[#0a0a0a] text-white border-[#0a0a0a]'
+                  : done ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25'
+                  : 'bg-white text-stone-400 border-[#e3e3e3]'
               )}
             >
               {i + 1}. {labels[s]}
             </span>
-            {i < 2 && <span className="text-[#5f7772]" aria-hidden="true">›</span>}
+            {i < 2 && <span className="text-[#616161]" aria-hidden="true">›</span>}
           </li>
         );
       })}
     </ol>
   );
 
-  const input = 'w-full px-3 py-2 rounded-lg text-xs bg-white border border-[#d7e5e1] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white';
-  const label = 'block text-[11px] font-bold text-[#12211d] mb-1';
+  const input = 'w-full px-3 py-2 rounded-lg text-xs bg-white border border-[#e3e3e3] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white';
+  const label = 'block text-[11px] font-bold text-[#0a0a0a] mb-1';
 
   return (
     <>
@@ -246,17 +246,17 @@ export function CartDrawer({
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 26, stiffness: 240 }}
-              className="fixed right-0 top-0 bottom-0 w-full sm:w-[460px] bg-white z-50 shadow-2xl flex flex-col border-l border-[#d7e5e1] overflow-hidden focus:outline-none"
+              className="fixed right-0 top-0 bottom-0 w-full sm:w-[460px] bg-white z-50 shadow-2xl flex flex-col border-l border-[#e3e3e3] overflow-hidden focus:outline-none"
             >
               {/* Header */}
-              <div className="p-4 flex items-center justify-between border-b border-white/[0.08] flex-shrink-0 gap-2">
+              <div className="p-4 flex items-center justify-between border-b border-[#e3e3e3] flex-shrink-0 gap-2">
                 <CuasarLogo size="sm" showSubtitle={true} />
                 <div className="flex items-center gap-2">
                   {step !== 'cart' && stepIndicator}
                   <button
                     onClick={() => (step !== 'cart' ? setStep('cart') : onClose())}
                     aria-label="Close cart"
-                    className="p-1 text-stone-500 hover:text-[#12211d] rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                    className="p-1 text-stone-500 hover:text-[#0a0a0a] rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                   >
                     <X className="w-5 h-5" aria-hidden="true" />
                   </button>
@@ -266,8 +266,8 @@ export function CartDrawer({
               {/* ---- ADDRESS STEP ---- */}
               {step === 'address' && (
                 <form onSubmit={handleAddressContinue} className="flex-1 overflow-y-auto p-4 space-y-3">
-                  <h3 className="text-sm font-bold text-[#12211d] flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-orange-400" aria-hidden="true" /> Delivery address
+                  <h3 className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-stone-400" aria-hidden="true" /> Delivery address
                   </h3>
 
                   <div>
@@ -314,7 +314,7 @@ export function CartDrawer({
                   <button
                     type="button"
                     onClick={() => setStep('cart')}
-                    className="w-full text-[11px] font-semibold text-stone-400 hover:text-[#12211d] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded"
+                    className="w-full text-[11px] font-semibold text-stone-400 hover:text-[#0a0a0a] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded"
                   >
                     ← Back to cart
                   </button>
@@ -324,8 +324,8 @@ export function CartDrawer({
               {/* ---- PAYMENT STEP (SIMULATED) ---- */}
               {step === 'payment' && (
                 <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                  <h3 className="text-sm font-bold text-[#12211d] flex items-center gap-2">
-                    <CreditCard className="w-4 h-4 text-orange-400" aria-hidden="true" /> Payment
+                  <h3 className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-stone-400" aria-hidden="true" /> Payment
                   </h3>
 
                   <p className="text-[11px] text-amber-700 font-semibold p-3 rounded-xl border border-amber-500/25 bg-amber-500/10 flex items-start gap-2">
@@ -337,8 +337,8 @@ export function CartDrawer({
                     </span>
                   </p>
 
-                  <div className="p-4 rounded-xl border border-[#d7e5e1] bg-white space-y-2" aria-label="Simulated card details">
-                    <span className="text-[11px] font-bold text-[#12211d] block">Simulated card on file</span>
+                  <div className="p-4 rounded-xl border border-[#e3e3e3] bg-white space-y-2" aria-label="Simulated card details">
+                    <span className="text-[11px] font-bold text-[#0a0a0a] block">Simulated card on file</span>
                     <div className="flex items-center gap-2 text-xs font-mono text-stone-400">
                       <CreditCard className="w-4 h-4 text-stone-500" aria-hidden="true" />
                       <span>•••• •••• •••• 4242</span>
@@ -349,17 +349,17 @@ export function CartDrawer({
                     </div>
                   </div>
 
-                  <div className="space-y-1 text-xs text-stone-400 border-t border-[#d7e5e1] pt-3">
-                    <div className="flex justify-between"><span>Items ({itemsCount})</span><span className="font-semibold text-[#12211d]">${subtotal.toFixed(2)}</span></div>
+                  <div className="space-y-1 text-xs text-stone-400 border-t border-[#e3e3e3] pt-3">
+                    <div className="flex justify-between"><span>Items ({itemsCount})</span><span className="font-semibold text-[#0a0a0a]">${subtotal.toFixed(2)}</span></div>
                     {appliedDiscount > 0 && (
-                      <div className="flex justify-between text-orange-300 font-medium"><span>Discount ({(appliedDiscount * 100).toFixed(0)}%)</span><span>-${discountAmount.toFixed(2)}</span></div>
+                      <div className="flex justify-between text-emerald-700 font-medium"><span>Discount ({(appliedDiscount * 100).toFixed(0)}%)</span><span>-${discountAmount.toFixed(2)}</span></div>
                     )}
-                    <div className="flex justify-between"><span>Shipping</span><span>{shippingCost === 0 ? <strong className="text-orange-300">Free</strong> : `$${shippingCost.toFixed(2)}`}</span></div>
+                    <div className="flex justify-between"><span>Shipping</span><span>{shippingCost === 0 ? <strong className="text-emerald-700">Free</strong> : `$${shippingCost.toFixed(2)}`}</span></div>
                     <div className="flex justify-between"><span>Estimated tax</span><span>${estimatedTax.toFixed(2)}</span></div>
 
                     {pointsBalance >= 100 && maxLoyaltyDiscount >= 5 ? (
                       <label className="flex items-center justify-between gap-2 p-2 mt-1 rounded-lg border border-orange-500/25 bg-orange-500/10 cursor-pointer">
-                        <span className="text-[11px] font-bold text-orange-300 flex items-center gap-1.5">
+                        <span className="text-[11px] font-bold text-emerald-700 flex items-center gap-1.5">
                           <input
                             type="checkbox"
                             checked={redeemPoints}
@@ -368,13 +368,13 @@ export function CartDrawer({
                           />
                           Redeem {Math.min(pointsBalance, Math.ceil(maxLoyaltyDiscount / 5) * 100)} loyalty pts
                         </span>
-                        <span className="text-[11px] font-bold text-orange-300">−${maxLoyaltyDiscount.toFixed(2)}</span>
+                        <span className="text-[11px] font-bold text-emerald-700">−${maxLoyaltyDiscount.toFixed(2)}</span>
                       </label>
                     ) : (
                       <p className="text-[10px] text-stone-400 mt-1">Earn 1 loyalty point per $1 — 100 pts = $5 off a future order.</p>
                     )}
 
-                    <div className="flex justify-between text-sm font-bold text-[#12211d] pt-2 border-t border-[#d7e5e1]">
+                    <div className="flex justify-between text-sm font-bold text-[#0a0a0a] pt-2 border-t border-[#e3e3e3]">
                       <span>Total (simulated)</span><span className="text-base">${grandTotal.toFixed(2)}</span>
                     </div>
                   </div>
@@ -387,13 +387,13 @@ export function CartDrawer({
                     {placing ? (
                       <span>Saving your order…</span>
                     ) : (
-                      <><Zap className="w-3.5 h-3.5 text-[#5f7772]" aria-hidden="true" /> Place order — simulated payment</>
+                      <><Zap className="w-3.5 h-3.5 text-[#616161]" aria-hidden="true" /> Place order — simulated payment</>
                     )}
                   </button>
                   <button
                     onClick={() => setStep('address')}
                     disabled={placing}
-                    className="w-full text-[11px] font-semibold text-stone-400 hover:text-[#12211d] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded disabled:opacity-50"
+                    className="w-full text-[11px] font-semibold text-stone-400 hover:text-[#0a0a0a] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded disabled:opacity-50"
                   >
                     ← Back to address
                   </button>
@@ -404,12 +404,12 @@ export function CartDrawer({
               {step === 'cart' && (
                 <>
                   {/* Free Shipping Line */}
-                  <div className="bg-white border-b border-[#d7e5e1] px-4 py-2.5 flex-shrink-0">
+                  <div className="bg-white border-b border-[#e3e3e3] px-4 py-2.5 flex-shrink-0">
                     <div className="flex items-center justify-between text-xs mb-1">
                       <span className="text-stone-400 flex items-center gap-1.5">
-                        <Truck className="w-3.5 h-3.5 text-orange-400" aria-hidden="true" />
+                        <Truck className="w-3.5 h-3.5 text-stone-400" aria-hidden="true" />
                         {freeShipping ? (
-                          <span className="text-orange-300 font-semibold">Complimentary cold-chain shipping unlocked</span>
+                          <span className="text-emerald-700 font-semibold">Complimentary cold-chain shipping unlocked</span>
                         ) : (
                           <span>Add ${(shippingThreshold - subtotal).toFixed(2)} for <strong>free cold-chain shipping</strong></span>
                         )}
@@ -420,24 +420,24 @@ export function CartDrawer({
                     </div>
                     <div className="w-full bg-white h-1 rounded-full overflow-hidden" aria-hidden="true">
                       <div
-                        className="bg-orange-600 h-full rounded-full transition-all duration-300"
+                        className="bg-[#0a0a0a] h-full rounded-full transition-all duration-300"
                         style={{ width: `${Math.min(100, (subtotal / shippingThreshold) * 100)}%` }}
                       />
                     </div>
                   </div>
 
                   {/* Items List */}
-                  <div className="flex-1 overflow-y-auto p-4 space-y-3 divide-y divide-[#e2ece8]">
+                  <div className="flex-1 overflow-y-auto p-4 space-y-3 divide-y divide-[#e3e3e3]">
                     {cartItems.length === 0 ? (
                       <div className="h-full flex flex-col items-center justify-center text-center p-8 text-stone-500">
-                        <ShoppingBag className="w-8 h-8 text-[#5f7772] mb-2" aria-hidden="true" />
-                        <h3 className="text-sm font-semibold text-[#12211d] mb-1">Your cart is empty</h3>
+                        <ShoppingBag className="w-8 h-8 text-[#616161] mb-2" aria-hidden="true" />
+                        <h3 className="text-sm font-semibold text-[#0a0a0a] mb-1">Your cart is empty</h3>
                         <p className="text-xs text-stone-400 max-w-xs mb-4">
                           Select protocols, clinical micronutrients, or diagnostic panels to begin.
                         </p>
                         <button
                           onClick={onClose}
-                          className="px-4 py-2 bg-orange-600 text-white rounded-lg text-xs font-semibold hover:bg-orange-500 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                          className="px-4 py-2 bg-[#0a0a0a] text-white rounded-lg text-xs font-semibold hover:bg-[#e2452a] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                         >
                           Explore Formulations
                         </button>
@@ -455,17 +455,17 @@ export function CartDrawer({
                                     {item.product.category}
                                   </span>
                                 </div>
-                                <h4 className="text-xs font-semibold text-[#12211d] leading-snug">
+                                <h4 className="text-xs font-semibold text-[#0a0a0a] leading-snug">
                                   {item.product.name}
                                 </h4>
                               </div>
 
                               <div className="text-right flex-shrink-0">
-                                <span className="text-xs font-bold text-[#12211d]">
+                                <span className="text-xs font-bold text-[#0a0a0a]">
                                   ${(price * item.quantity).toFixed(2)}
                                 </span>
                                 {item.isSubscription && (
-                                  <span className="block text-[10px] text-orange-300 font-semibold">
+                                  <span className="block text-[10px] text-emerald-700 font-semibold">
                                     -15% Sub
                                   </span>
                                 )}
@@ -473,7 +473,7 @@ export function CartDrawer({
                             </div>
 
                             {/* Subscription Cadence Selector */}
-                            <div className="bg-white p-2 rounded-lg border border-[#d7e5e1] flex items-center justify-between text-xs">
+                            <div className="bg-white p-2 rounded-lg border border-[#e3e3e3] flex items-center justify-between text-xs">
                               <label className="flex items-center gap-2 cursor-pointer select-none">
                                 <input
                                   type="checkbox"
@@ -481,7 +481,7 @@ export function CartDrawer({
                                   onChange={(e) => onToggleSubscription(item.product.id, e.target.checked, item.frequency)}
                                   className="w-3.5 h-3.5 accent-orange-500 rounded"
                                 />
-                                <span className="text-[11px] font-medium text-[#12211d] flex items-center gap-1">
+                                <span className="text-[11px] font-medium text-[#0a0a0a] flex items-center gap-1">
                                   <Repeat className="w-3 h-3 text-stone-400" aria-hidden="true" />
                                   Auto-Delivery (Save 15%)
                                 </span>
@@ -492,7 +492,7 @@ export function CartDrawer({
                                   value={item.frequency}
                                   onChange={(e) => onToggleSubscription(item.product.id, true, e.target.value as CartItem['frequency'])}
                                   aria-label={`Delivery frequency for ${item.product.name}`}
-                                  className="text-[11px] bg-white border border-[#d7e5e1] rounded px-1.5 py-0.5 text-[#12211d] focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+                                  className="text-[11px] bg-white border border-[#e3e3e3] rounded px-1.5 py-0.5 text-[#0a0a0a] focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
                                 >
                                   <option value="30">Every 30 Days</option>
                                   <option value="45">Every 45 Days</option>
@@ -503,21 +503,21 @@ export function CartDrawer({
 
                             {/* Quantity & Remove */}
                             <div className="flex items-center justify-between pt-0.5">
-                              <div className="flex items-center border border-[#d7e5e1] rounded-md bg-white overflow-hidden">
+                              <div className="flex items-center border border-[#e3e3e3] rounded-md bg-white overflow-hidden">
                                 <button
                                   onClick={() => onUpdateQuantity(item.product.id, Math.max(1, item.quantity - 1))}
                                   aria-label={`Decrease quantity of ${item.product.name}`}
-                                  className="p-1 hover:bg-white text-stone-400 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                                  className="p-1 hover:bg-[#f4f4f4] text-stone-400 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                                 >
                                   <Minus className="w-3 h-3" aria-hidden="true" />
                                 </button>
-                                <span className="px-2.5 text-xs font-mono text-[#12211d]" aria-live="polite">
+                                <span className="px-2.5 text-xs font-mono text-[#0a0a0a]" aria-live="polite">
                                   {item.quantity}
                                 </span>
                                 <button
                                   onClick={() => onUpdateQuantity(item.product.id, item.quantity + 1)}
                                   aria-label={`Increase quantity of ${item.product.name}`}
-                                  className="p-1 hover:bg-white text-stone-400 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                                  className="p-1 hover:bg-[#f4f4f4] text-stone-400 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                                 >
                                   <Plus className="w-3 h-3" aria-hidden="true" />
                                 </button>
@@ -539,7 +539,7 @@ export function CartDrawer({
 
                   {/* Footer */}
                   {cartItems.length > 0 && (
-                    <div className="bg-white border-t border-[#d7e5e1] p-4 space-y-3 flex-shrink-0">
+                    <div className="bg-white border-t border-[#e3e3e3] p-4 space-y-3 flex-shrink-0">
                       <form onSubmit={handleApplyPromo} className="flex gap-2">
                         <div className="relative flex-1">
                           <label htmlFor="promo-input" className="sr-only">Promo code</label>
@@ -550,12 +550,12 @@ export function CartDrawer({
                             value={promoCode}
                             onChange={(e) => setPromoCode(e.target.value)}
                             placeholder="Promo: LONGEVITY20"
-                            className="w-full pl-8 pr-2 py-1.5 text-xs bg-white border border-[#d7e5e1] rounded-lg uppercase placeholder:normal-case focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono"
+                            className="w-full pl-8 pr-2 py-1.5 text-xs bg-white border border-[#e3e3e3] rounded-lg uppercase placeholder:normal-case focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono"
                           />
                         </div>
                         <button
                           type="submit"
-                          className="px-3 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                          className="px-3 py-1.5 bg-[#0a0a0a] hover:bg-[#e2452a] text-white rounded-lg text-xs font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                         >
                           Apply
                         </button>
@@ -564,7 +564,7 @@ export function CartDrawer({
                       {promoMessage && (
                         <p className={cn(
                           "text-[11px] font-medium",
-                          appliedDiscount > 0 ? "text-orange-300" : "text-red-600"
+                          appliedDiscount > 0 ? "text-emerald-700" : "text-red-600"
                         )} role="status">
                           {promoMessage}
                         </p>
@@ -573,23 +573,23 @@ export function CartDrawer({
                       <div className="space-y-1 text-xs text-stone-400">
                         <div className="flex justify-between">
                           <span>Subtotal</span>
-                          <span className="font-semibold text-[#12211d]">${subtotal.toFixed(2)}</span>
+                          <span className="font-semibold text-[#0a0a0a]">${subtotal.toFixed(2)}</span>
                         </div>
                         {appliedDiscount > 0 && (
-                          <div className="flex justify-between text-orange-300 font-medium">
+                          <div className="flex justify-between text-emerald-700 font-medium">
                             <span>Discount ({(appliedDiscount * 100).toFixed(0)}%)</span>
                             <span>-${discountAmount.toFixed(2)}</span>
                           </div>
                         )}
                         <div className="flex justify-between">
                           <span>Cold-Chain Courier</span>
-                          <span>{shippingCost === 0 ? <strong className="text-orange-300">Complimentary</strong> : `$${shippingCost.toFixed(2)}`}</span>
+                          <span>{shippingCost === 0 ? <strong className="text-emerald-700">Complimentary</strong> : `$${shippingCost.toFixed(2)}`}</span>
                         </div>
                         <div className="flex justify-between">
                           <span>Estimated Tax</span>
                           <span>${estimatedTax.toFixed(2)}</span>
                         </div>
-                        <div className="flex justify-between text-sm font-bold text-[#12211d] pt-2 border-t border-[#d7e5e1]">
+                        <div className="flex justify-between text-sm font-bold text-[#0a0a0a] pt-2 border-t border-[#e3e3e3]">
                           <span>Total Due</span>
                           <span className="text-base">${grandTotal.toFixed(2)}</span>
                         </div>
@@ -611,7 +611,7 @@ export function CartDrawer({
 
                       <div className="flex items-center justify-center gap-4 text-[10px] text-stone-500">
                         <span className="flex items-center gap-1">
-                          <ShieldCheck className="w-3 h-3 text-orange-400" aria-hidden="true" /> Test-mode checkout — no real charge
+                          <ShieldCheck className="w-3 h-3 text-stone-400" aria-hidden="true" /> Test-mode checkout — no real charge
                         </span>
                       </div>
                     </div>
@@ -634,58 +634,58 @@ export function CartDrawer({
               role="dialog"
               aria-modal="true"
               aria-labelledby="order-confirm-title"
-              className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#d7e5e1] space-y-4"
+              className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#e3e3e3] space-y-4"
             >
-              <div className="w-10 h-10 bg-orange-500/10 text-orange-300 rounded-xl flex items-center justify-center mx-auto">
+              <div className="w-10 h-10 bg-emerald-500/10 text-emerald-700 rounded-xl flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
               </div>
 
               <div className="text-center space-y-1">
-                <h3 id="order-confirm-title" className="text-base font-bold text-[#12211d]">
+                <h3 id="order-confirm-title" className="text-base font-bold text-[#0a0a0a]">
                   Order placed
                 </h3>
                 <p className="text-xs text-stone-400">
                   Your order was saved and set to <strong>processing</strong>. Fulfillment is simulated in this MVP —
                   nothing ships and <strong>no charge was made</strong>.
                 </p>
-                <div className="inline-block bg-white text-[#12211d] text-xs font-mono font-semibold px-2.5 py-0.5 rounded-md mt-1 border border-[#d7e5e1]">
+                <div className="inline-block bg-white text-[#0a0a0a] text-xs font-mono font-semibold px-2.5 py-0.5 rounded-md mt-1 border border-[#e3e3e3]">
                   Order #{orderConfirmed.orderNumber}
                 </div>
               </div>
 
-              <div className="bg-white rounded-xl p-3.5 border border-[#d7e5e1] space-y-2 text-xs">
+              <div className="bg-white rounded-xl p-3.5 border border-[#e3e3e3] space-y-2 text-xs">
                 <div className="flex items-start gap-2">
                   <MapPin className="w-3.5 h-3.5 text-stone-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <span className="text-stone-400">{orderConfirmed.address}</span>
                 </div>
-                <div className="flex justify-between pt-2 border-t border-[#d7e5e1]">
+                <div className="flex justify-between pt-2 border-t border-[#e3e3e3]">
                   <span className="text-stone-400">Items:</span>
-                  <span className="font-semibold text-[#12211d]">{orderConfirmed.itemsCount}</span>
+                  <span className="font-semibold text-[#0a0a0a]">{orderConfirmed.itemsCount}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-stone-400">Payment:</span>
                   <span className="font-semibold text-amber-700">Simulated (test mode)</span>
                 </div>
-                <div className="flex justify-between font-bold text-[#12211d] pt-1 border-t border-[#d7e5e1]">
+                <div className="flex justify-between font-bold text-[#0a0a0a] pt-1 border-t border-[#e3e3e3]">
                   <span>Order total:</span>
                   <span>${orderConfirmed.total}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-stone-400">Saved to database:</span>
-                  <span className={cn('font-semibold', orderConfirmed.persisted ? 'text-orange-300' : 'text-red-600')}>
+                  <span className={cn('font-semibold', orderConfirmed.persisted ? 'text-emerald-700' : 'text-red-600')}>
                     {orderConfirmed.persisted ? 'Yes — visible on your account' : 'No — demo mode only'}
                   </span>
                 </div>
-                <div className="flex justify-between pt-1 border-t border-[#d7e5e1]">
+                <div className="flex justify-between pt-1 border-t border-[#e3e3e3]">
                   <span className="text-stone-400">Loyalty points:</span>
-                  <span className="font-semibold text-orange-300">
+                  <span className="font-semibold text-emerald-700">
                     {orderConfirmed.pointsRedeemed > 0 ? `−${orderConfirmed.pointsRedeemed} redeemed • ` : ''}+{orderConfirmed.pointsEarned} earned
                   </span>
                 </div>
                 {orderConfirmed.subscriptionsStarted > 0 && (
                   <div className="flex justify-between">
                     <span className="text-stone-400">Auto-deliveries started:</span>
-                    <span className="font-semibold text-[#12211d]">{orderConfirmed.subscriptionsStarted} — manage them in Profile</span>
+                    <span className="font-semibold text-[#0a0a0a]">{orderConfirmed.subscriptionsStarted} — manage them in Profile</span>
                   </div>
                 )}
               </div>
@@ -701,7 +701,7 @@ export function CartDrawer({
                   setOrderConfirmed(null);
                   onClose();
                 }}
-                className="w-full py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                className="w-full py-2 bg-[#0a0a0a] hover:bg-[#e2452a] text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
               >
                 Return to Storefront
               </button>

@@ -67,15 +67,15 @@ export function FirstVisitOnboarding({
         role="dialog"
         aria-modal="true"
         aria-labelledby="onboarding-title"
-        className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#d7e5e1] space-y-4"
+        className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#e3e3e3] space-y-4"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-300 flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-700 flex items-center justify-center flex-shrink-0">
               <Icon className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 id="onboarding-title" className="text-base font-bold text-[#12211d]">
+              <h2 id="onboarding-title" className="text-base font-bold text-[#0a0a0a]">
                 {current.title}
               </h2>
               <p className="text-[11px] text-stone-400">
@@ -86,7 +86,7 @@ export function FirstVisitOnboarding({
           <button
             onClick={onFinish}
             aria-label="Skip onboarding"
-            className="p-1 text-stone-500 hover:text-[#12211d] rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            className="p-1 text-stone-500 hover:text-[#0a0a0a] rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -96,7 +96,7 @@ export function FirstVisitOnboarding({
 
         {current.key === 'review' && (
           <div>
-            <label htmlFor="onboarding-comment" className="block text-[11px] font-bold text-[#12211d] mb-1">
+            <label htmlFor="onboarding-comment" className="block text-[11px] font-bold text-[#0a0a0a] mb-1">
               Your comment (optional)
             </label>
             <textarea
@@ -105,7 +105,7 @@ export function FirstVisitOnboarding({
               onChange={(e) => setComment(e.target.value)}
               rows={3}
               placeholder="e.g. knee injury from 2023, prefer plant-based options…"
-              className="w-full px-3 py-2 rounded-lg text-xs bg-white border border-[#d7e5e1] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white text-[#12211d]"
+              className="w-full px-3 py-2 rounded-lg text-xs bg-white border border-[#e3e3e3] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white text-[#0a0a0a]"
             />
           </div>
         )}
@@ -117,7 +117,7 @@ export function FirstVisitOnboarding({
               key={s.key}
               className={cn(
                 'h-1.5 rounded-full transition-all',
-                i === step ? 'w-6 bg-orange-500' : i < step ? 'w-1.5 bg-orange-500/50' : 'w-1.5 bg-white/15'
+                i === step ? 'w-6 bg-[#0a0a0a]' : i < step ? 'w-1.5 bg-orange-500/50' : 'w-1.5 bg-white/15'
               )}
             />
           ))}

@@ -47,7 +47,7 @@ type PendingItem = {
 const URGENCY_STYLES: Record<Urgency, { label: string; badge: string; reason: string }> = {
   now: {
     label: 'Buy now',
-    badge: 'bg-red-500/15 text-red-300 border-red-500/30',
+    badge: 'bg-red-500/10 text-[#c9371d] border-red-500/30',
     reason: 'Runs out this week at your current daily dose',
   },
   soon: {
@@ -57,7 +57,7 @@ const URGENCY_STYLES: Record<Urgency, { label: string; badge: string; reason: st
   },
   plan: {
     label: 'Plan ahead',
-    badge: 'bg-white text-stone-300 border-[#d7e5e1]',
+    badge: 'bg-white text-stone-300 border-[#e3e3e3]',
     reason: 'Enough for about two more weeks — time to reorder',
   },
 };
@@ -110,8 +110,8 @@ export function CartPage({
     <div className="max-w-6xl mx-auto px-4 md:px-6 py-6 space-y-6 pb-20 md:pb-8">
       {/* Header */}
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-[#12211d] font-serif-title flex items-center gap-2">
-          <ShoppingCart className="w-5 h-5 text-orange-400" aria-hidden="true" />
+        <h1 className="text-xl sm:text-2xl font-bold text-[#0a0a0a] font-serif-title flex items-center gap-2">
+          <ShoppingCart className="w-5 h-5 text-stone-400" aria-hidden="true" />
           The Cart
         </h1>
         <p className="text-xs text-stone-400 mt-1">
@@ -123,8 +123,8 @@ export function CartPage({
       {/* ---- SECTION 1: PENDING TO BUY (from regimen dosage & bottle remaining) ---- */}
       <section aria-labelledby="pending-buy-heading" className="space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <h2 id="pending-buy-heading" className="text-sm font-bold text-[#12211d] flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-orange-400" aria-hidden="true" />
+          <h2 id="pending-buy-heading" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-stone-400" aria-hidden="true" />
             Pending to buy
             <span className="text-[11px] font-medium text-stone-400">
               ({pending.length} {pending.length === 1 ? 'item' : 'items'} running low)
@@ -144,7 +144,7 @@ export function CartPage({
                       onUpdateQuantity(p.product.id, p.suggestedQty);
                     });
                 }}
-                className="px-3 py-1.5 bg-orange-600 opacity-85 hover:opacity-100 hover:bg-orange-500 text-white rounded-lg text-[11px] font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                className="px-3 py-1.5 bg-[#0a0a0a] hover:bg-[#e2452a] text-white rounded-lg text-[11px] font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
               >
                 Add all to cart ({pending.filter((p) => !inCart(p.product.id)).length})
               </button>
@@ -153,9 +153,9 @@ export function CartPage({
         </div>
 
         {pending.length === 0 ? (
-          <div className="rounded-xl border border-[#d7e5e1] bg-white p-6 text-center">
-            <CheckCircle2 className="w-6 h-6 text-orange-300 mx-auto mb-2" aria-hidden="true" />
-            <p className="text-xs font-semibold text-[#12211d]">Nothing is running low</p>
+          <div className="rounded-xl border border-[#e3e3e3] bg-white p-6 text-center">
+            <CheckCircle2 className="w-6 h-6 text-stone-400 mx-auto mb-2" aria-hidden="true" />
+            <p className="text-xs font-semibold text-[#0a0a0a]">Nothing is running low</p>
             <p className="text-[11px] text-stone-400 mt-1 max-w-sm mx-auto">
               Every bottle in your regimen has more than three weeks of supply at your
               current dose. We'll surface refills here as the count drops.
@@ -169,12 +169,12 @@ export function CartPage({
               return (
                 <div
                   key={product.id}
-                  className="rounded-xl border border-[#d7e5e1] bg-white p-4 flex flex-col gap-2"
+                  className="rounded-xl border border-[#e3e3e3] bg-white p-4 flex flex-col gap-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <span className="badge-clinical text-[10px]">{product.category}</span>
-                      <h3 className="text-xs font-semibold text-[#12211d] leading-snug mt-1">
+                      <h3 className="text-xs font-semibold text-[#0a0a0a] leading-snug mt-1">
                         {product.name}
                       </h3>
                     </div>
@@ -185,17 +185,17 @@ export function CartPage({
 
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-400">
                     <span className="flex items-center gap-1">
-                      <Pill className="w-3 h-3 text-orange-400" aria-hidden="true" />
+                      <Pill className="w-3 h-3 text-stone-400" aria-hidden="true" />
                       {product.dailyDosage || '1 serving'} daily
                     </span>
                     {product.timing && (
                       <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-orange-400" aria-hidden="true" />
+                        <Clock className="w-3 h-3 text-stone-400" aria-hidden="true" />
                         {product.timing}
                       </span>
                     )}
-                    <span className="flex items-center gap-1 font-semibold text-[#12211d]">
-                      <AlertTriangle className="w-3 h-3 text-orange-400" aria-hidden="true" />
+                    <span className="flex items-center gap-1 font-semibold text-[#0a0a0a]">
+                      <AlertTriangle className="w-3 h-3 text-stone-400" aria-hidden="true" />
                       {days} {days === 1 ? 'day' : 'days'} left
                     </span>
                   </div>
@@ -203,20 +203,20 @@ export function CartPage({
                   <p className="text-[11px] text-stone-400">{style.reason}</p>
 
                   <div className="flex items-center justify-between pt-1 mt-auto">
-                    <span className="text-xs font-bold text-[#12211d]">
+                    <span className="text-xs font-bold text-[#0a0a0a]">
                       ${(product.price || 49).toFixed(2)}
                       <span className="text-[10px] font-medium text-stone-400 ml-1">
                         × {suggestedQty} suggested
                       </span>
                     </span>
                     {added ? (
-                      <span className="text-[11px] font-semibold text-orange-300 flex items-center gap-1">
+                      <span className="text-[11px] font-semibold text-emerald-700 flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> In cart
                       </span>
                     ) : (
                       <button
                         onClick={() => addToCart({ product, days, urgency, suggestedQty })}
-                        className="px-3 py-1.5 bg-orange-600 opacity-85 hover:opacity-100 hover:bg-orange-500 text-white rounded-lg text-[11px] font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                        className="px-3 py-1.5 bg-[#0a0a0a] hover:bg-[#e2452a] text-white rounded-lg text-[11px] font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                       >
                         Add {suggestedQty} to cart
                       </button>
@@ -231,8 +231,8 @@ export function CartPage({
 
       {/* ---- SECTION 2: LIVE CART ---- */}
       <section aria-labelledby="live-cart-heading" className="space-y-3">
-        <h2 id="live-cart-heading" className="text-sm font-bold text-[#12211d] flex items-center gap-2">
-          <ShoppingBag className="w-4 h-4 text-orange-400" aria-hidden="true" />
+        <h2 id="live-cart-heading" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
+          <ShoppingBag className="w-4 h-4 text-stone-400" aria-hidden="true" />
           Your cart
           <span className="text-[11px] font-medium text-stone-400">
             ({cartItems.reduce((a, i) => a + i.quantity, 0)} items)
@@ -240,21 +240,21 @@ export function CartPage({
         </h2>
 
         {cartItems.length === 0 ? (
-          <div className="rounded-xl border border-[#d7e5e1] bg-white p-6 text-center">
+          <div className="rounded-xl border border-[#e3e3e3] bg-white p-6 text-center">
             <ShoppingBag className="w-6 h-6 text-stone-500 mx-auto mb-2" aria-hidden="true" />
-            <p className="text-xs font-semibold text-[#12211d]">Your cart is empty</p>
+            <p className="text-xs font-semibold text-[#0a0a0a]">Your cart is empty</p>
             <p className="text-[11px] text-stone-400 mt-1 mb-4">
               Add refills from the pending list above, or browse the full catalog.
             </p>
             <button
               onClick={onExplore}
-              className="px-4 py-2 bg-orange-600 opacity-85 hover:opacity-100 text-white rounded-lg text-xs font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              className="px-4 py-2 bg-[#0a0a0a] text-white rounded-lg text-xs font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
             >
               Browse the marketplace
             </button>
           </div>
         ) : (
-          <div className="rounded-xl border border-[#d7e5e1] bg-white divide-y divide-white/[0.06]">
+          <div className="rounded-xl border border-[#e3e3e3] bg-white divide-y divide-[#e3e3e3]">
             {cartItems.map((item) => {
               const base = item.product.price || 49;
               const price = item.isSubscription ? base * 0.85 : base;
@@ -263,34 +263,34 @@ export function CartPage({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <span className="badge-clinical text-[10px]">{item.product.category}</span>
-                      <h3 className="text-xs font-semibold text-[#12211d] leading-snug mt-1">
+                      <h3 className="text-xs font-semibold text-[#0a0a0a] leading-snug mt-1">
                         {item.product.name}
                       </h3>
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <span className="text-xs font-bold text-[#12211d]">
+                      <span className="text-xs font-bold text-[#0a0a0a]">
                         ${(price * item.quantity).toFixed(2)}
                       </span>
                       {item.isSubscription && (
-                        <span className="block text-[10px] text-orange-300 font-semibold">-15% sub</span>
+                        <span className="block text-[10px] text-emerald-700 font-semibold">-15% sub</span>
                       )}
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center border border-[#d7e5e1] rounded-md bg-white overflow-hidden">
+                    <div className="flex items-center border border-[#e3e3e3] rounded-md bg-white overflow-hidden">
                       <button
                         onClick={() => onUpdateQuantity(item.product.id, Math.max(1, item.quantity - 1))}
                         aria-label={`Decrease quantity of ${item.product.name}`}
-                        className="p-1.5 hover:bg-white text-stone-400 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                        className="p-1.5 hover:bg-[#f4f4f4] text-stone-400 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                       >
                         <Minus className="w-3 h-3" aria-hidden="true" />
                       </button>
-                      <span className="px-3 text-xs font-mono text-[#12211d]">{item.quantity}</span>
+                      <span className="px-3 text-xs font-mono text-[#0a0a0a]">{item.quantity}</span>
                       <button
                         onClick={() => onUpdateQuantity(item.product.id, item.quantity + 1)}
                         aria-label={`Increase quantity of ${item.product.name}`}
-                        className="p-1.5 hover:bg-white text-stone-400 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                        className="p-1.5 hover:bg-[#f4f4f4] text-stone-400 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                       >
                         <Plus className="w-3 h-3" aria-hidden="true" />
                       </button>
@@ -303,7 +303,7 @@ export function CartPage({
                         onChange={(e) => onToggleSubscription(item.product.id, e.target.checked, item.frequency)}
                         className="w-3.5 h-3.5 accent-orange-500 rounded"
                       />
-                      <span className="text-[11px] font-medium text-[#12211d] flex items-center gap-1">
+                      <span className="text-[11px] font-medium text-[#0a0a0a] flex items-center gap-1">
                         <Repeat className="w-3 h-3 text-stone-400" aria-hidden="true" />
                         Auto-delivery (save 15%)
                       </span>
@@ -325,10 +325,10 @@ export function CartPage({
             <div className="p-4 space-y-3">
               <div className="flex items-center justify-between text-xs text-stone-400">
                 <span className="flex items-center gap-1.5">
-                  <Truck className="w-3.5 h-3.5 text-orange-400" aria-hidden="true" />
+                  <Truck className="w-3.5 h-3.5 text-stone-400" aria-hidden="true" />
                   {freeShipping ? 'Cold-chain shipping: free' : 'Free cold-chain shipping at $99'}
                 </span>
-                <span className="font-semibold text-[#12211d]">Subtotal ${subtotal.toFixed(2)}</span>
+                <span className="font-semibold text-[#0a0a0a]">Subtotal ${subtotal.toFixed(2)}</span>
               </div>
               <button
                 onClick={onCheckout}

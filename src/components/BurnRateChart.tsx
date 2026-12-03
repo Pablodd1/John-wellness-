@@ -30,15 +30,15 @@ export function BurnRateChart({ inventory }: BurnRateChartProps) {
     return point;
   });
 
-  const colors = ['#6366f1', '#06b6d4', '#f59e0b', '#10b981', '#ec4899'];
+  const colors = ['#0a0a0a', '#e2452a', '#616161', '#8a5a00', '#8a8a8a', '#3d3d3d'];
 
   return (
     <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
-            <TrendingDown className="w-5 h-5 text-orange-500" />
-            <h3 className="text-base font-bold text-[#12211d]">30-Day Inventory Burn-Rate & Depletion Trajectory</h3>
+            <TrendingDown className="w-5 h-5 text-stone-400" />
+            <h3 className="text-base font-bold text-[#0a0a0a]">30-Day Inventory Burn-Rate & Depletion Trajectory</h3>
           </div>
           <p className="text-xs text-slate-500">
             Automated stock degradation projection based on daily dosage intake rates.
@@ -63,12 +63,12 @@ export function BurnRateChart({ inventory }: BurnRateChartProps) {
                 </linearGradient>
               ))}
             </defs>
-            <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} label={{ value: 'Units Remaining', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#94a3b8' }} />
+            <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#616161' }} />
+            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#616161' }} label={{ value: 'Units Remaining', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#8a8a8a' }} />
             <Tooltip
-              contentStyle={{ borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.05)', fontSize: '12px' }}
+              contentStyle={{ borderRadius: '0', border: '1px solid #e3e3e3', boxShadow: 'none', fontSize: '12px' }}
             />
-            <ReferenceLine y={5} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: 'Reorder Line (5 units)', fill: '#f59e0b', fontSize: 10, position: 'right' }} />
+            <ReferenceLine y={5} stroke="#0a0a0a" strokeDasharray="3 3" label={{ value: 'Reorder Line (5 units)', fill: '#0a0a0a', fontSize: 10, position: 'right' }} />
             
             {trackableProducts.map((prod, idx) => (
               <Area

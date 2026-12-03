@@ -22,17 +22,17 @@ export function EvidenceGrade({ evidence, product, compact = false }: EvidenceGr
 
   if (typeof effectiveEvidence === 'string') {
     return (
-      <div className="mt-2 p-3 bg-white rounded-xl border border-[#d7e5e1] text-xs text-stone-400 space-y-2">
+      <div className="mt-2 p-3 bg-white rounded-xl border border-[#e3e3e3] text-xs text-stone-400 space-y-2">
         <div className="flex items-start gap-2">
           <BookOpen className="w-3.5 h-3.5 text-stone-400 mt-0.5 flex-shrink-0" />
           <div>
-            <span className="font-semibold text-[#12211d] block text-xs">Clinical Summary</span>
+            <span className="font-semibold text-[#0a0a0a] block text-xs">Clinical Summary</span>
             <p className="leading-relaxed mt-0.5">{effectiveEvidence}</p>
           </div>
         </div>
 
         {hasHumanStudies !== undefined && (
-          <div className="p-2 rounded-lg border text-[11px] bg-orange-500/10 border-orange-500/25 text-orange-300">
+          <div className="p-2 rounded-lg border text-[11px] bg-emerald-500/10 border-emerald-500/25 text-emerald-700">
             <span className="font-semibold block">
               {hasHumanStudies === false ? 'Observational / Preclinical Data' : 'Human Clinical Trials Available'}
             </span>
@@ -40,7 +40,7 @@ export function EvidenceGrade({ evidence, product, compact = false }: EvidenceGr
           </div>
         )}
 
-        <div className="pt-2 border-t border-[#d7e5e1] flex items-center gap-1.5 text-[10px] text-stone-500 italic">
+        <div className="pt-2 border-t border-[#e3e3e3] flex items-center gap-1.5 text-[10px] text-stone-500 italic">
           <Stethoscope className="w-3 h-3 text-stone-500 flex-shrink-0" />
           <span>{medicalDisclaimer}</span>
         </div>
@@ -57,14 +57,14 @@ export function EvidenceGrade({ evidence, product, compact = false }: EvidenceGr
   const clinicalRationale = effectiveEvidence?.clinicalRationale || '';
 
   return (
-    <div className="mt-2 bg-white rounded-xl border border-[#d7e5e1] overflow-hidden text-xs">
+    <div className="mt-2 bg-white rounded-xl border border-[#e3e3e3] overflow-hidden text-xs">
       <div 
         onClick={() => setExpanded(!expanded)}
-        className="p-2.5 bg-white hover:bg-white cursor-pointer flex items-center justify-between transition-colors border-b border-[#d7e5e1]"
+        className="p-2.5 bg-white hover:bg-[#f4f4f4] cursor-pointer flex items-center justify-between transition-colors border-b border-[#e3e3e3]"
       >
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="flex items-center gap-1 font-semibold text-[#12211d] text-xs">
-            <ShieldCheck className="w-3.5 h-3.5 text-orange-400" />
+          <span className="flex items-center gap-1 font-semibold text-[#0a0a0a] text-xs">
+            <ShieldCheck className="w-3.5 h-3.5 text-stone-400" />
             Clinical Evidence
           </span>
           <span className={grade === 'A' ? "badge-clinical" : grade === 'B' ? "badge-warm" : "badge-neutral"}>
@@ -75,7 +75,7 @@ export function EvidenceGrade({ evidence, product, compact = false }: EvidenceGr
           </span>
         </div>
 
-        <button className="text-stone-500 hover:text-[#12211d] p-0.5">
+        <button className="text-stone-500 hover:text-[#0a0a0a] p-0.5">
           {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
         </button>
       </div>
@@ -92,7 +92,7 @@ export function EvidenceGrade({ evidence, product, compact = false }: EvidenceGr
           </div>
 
           {hasHumanStudies !== undefined && (
-            <div className="p-2 rounded-lg border text-[11px] bg-orange-500/10 border-orange-500/25 text-orange-300">
+            <div className="p-2 rounded-lg border text-[11px] bg-emerald-500/10 border-emerald-500/25 text-emerald-700">
               <span className="font-semibold block">
                 {hasHumanStudies === false ? 'Observational / Preclinical Data' : 'Human Clinical Studies Validated'}
               </span>
@@ -103,7 +103,7 @@ export function EvidenceGrade({ evidence, product, compact = false }: EvidenceGr
           {(potentialSideBenefits || potentialSideEffects) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
               {potentialSideBenefits && potentialSideBenefits.length > 0 && (
-                <div className="p-2 bg-orange-500/10 rounded-lg border border-orange-500/25 text-orange-300">
+                <div className="p-2 bg-emerald-500/10 rounded-lg border border-emerald-500/25 text-emerald-700">
                   <span className="font-semibold block mb-0.5">Secondary Benefits:</span>
                   <ul className="list-disc list-inside space-y-0.5 text-[10px]">
                     {potentialSideBenefits.map((b, i) => (
@@ -127,9 +127,9 @@ export function EvidenceGrade({ evidence, product, compact = false }: EvidenceGr
           )}
 
           {journal && (
-            <div className="pt-2 border-t border-[#d7e5e1] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
+            <div className="pt-2 border-t border-[#e3e3e3] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
               <div className="text-stone-400 truncate max-w-md">
-                <span className="font-semibold text-[#12211d]">{journal}</span> ({year}) — <span className="italic">{referenceTitle}</span>
+                <span className="font-semibold text-[#0a0a0a]">{journal}</span> ({year}) — <span className="italic">{referenceTitle}</span>
               </div>
 
               {doiOrUrl && (
@@ -137,7 +137,7 @@ export function EvidenceGrade({ evidence, product, compact = false }: EvidenceGr
                   href={doiOrUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-[#12211d] hover:underline bg-white px-2 py-0.5 rounded border border-[#d7e5e1] transition-colors flex-shrink-0"
+                  className="inline-flex items-center gap-1 font-medium text-[#0a0a0a] hover:underline bg-white px-2 py-0.5 rounded border border-[#e3e3e3] transition-colors flex-shrink-0"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <FileText className="w-3 h-3 text-stone-400" />

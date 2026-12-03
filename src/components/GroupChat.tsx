@@ -128,7 +128,7 @@ export function GroupChat({ user, onEvaluateWithAi }: GroupChatProps) {
       {/* Group Chat Header */}
       <div className="p-4 sm:p-5 border-b border-slate-200 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-orange-500 flex items-center justify-center text-white shadow-sm">
+          <div className="w-10 h-10 rounded-2xl bg-[#0a0a0a] flex items-center justify-center text-white shadow-sm">
             <Users className="w-5 h-5" />
           </div>
           <div>
@@ -136,7 +136,7 @@ export function GroupChat({ user, onEvaluateWithAi }: GroupChatProps) {
               <h3 className="font-extrabold text-base leading-tight text-white">
                 Live Biohacking Operator Group Lounge
               </h3>
-              <span className="w-2.5 h-2.5 rounded-full bg-orange-400 animate-pulse" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#0a0a0a] animate-pulse" />
             </div>
             <p className="text-xs text-indigo-300">
               Interactive community chat • Direct integration with CuasarX Assistant
@@ -152,7 +152,7 @@ export function GroupChat({ user, onEvaluateWithAi }: GroupChatProps) {
               onClick={() => setActiveCategoryFilter(cat)}
               className={cn(
                 "px-2.5 py-1 rounded-lg transition-all",
-                activeCategoryFilter === cat ? "bg-orange-500 text-white shadow-sm" : "text-slate-400 hover:text-white"
+                activeCategoryFilter === cat ? "bg-[#0a0a0a] text-white shadow-sm" : "text-slate-400 hover:text-white"
               )}
             >
               {cat}
@@ -172,7 +172,7 @@ export function GroupChat({ user, onEvaluateWithAi }: GroupChatProps) {
               key={msg.id} 
               className={cn(
                 "p-4 rounded-2xl border transition-all space-y-3 bg-white shadow-sm",
-                isUser ? "border-orange-500/25 ring-1 ring-orange-500/100/20" : "border-slate-200 hover:border-slate-300"
+                isUser ? "border-orange-500/25 ring-1 ring-orange-500/20" : "border-slate-200 hover:border-slate-300"
               )}
             >
               <div className="flex items-start justify-between gap-3">
@@ -180,12 +180,12 @@ export function GroupChat({ user, onEvaluateWithAi }: GroupChatProps) {
                   <HumanAvatar name={msg.senderName} size={40} className="w-10 h-10 rounded-2xl border border-slate-200" />
                   <div>
                     <div className="flex items-center gap-2">
-                      <h4 className="font-bold text-[#12211d] text-xs sm:text-sm">{msg.senderName}</h4>
+                      <h4 className="font-bold text-[#0a0a0a] text-xs sm:text-sm">{msg.senderName}</h4>
                       {msg.category && (
                         <span className={cn(
                           "text-[10px] font-extrabold px-2 py-0.5 rounded-md uppercase tracking-wider",
                           msg.category === 'Question' ? "bg-amber-100 text-amber-800 border border-amber-200" :
-                          msg.category === 'Protocol' ? "bg-orange-500/15 text-text-orange-300 border border-orange-500/25" :
+                          msg.category === 'Protocol' ? "bg-emerald-500/15 text-emerald-700 border border-emerald-500/25" :
                           "bg-emerald-100 text-emerald-800 border border-emerald-200"
                         )}>
                           {msg.category}
@@ -209,7 +209,7 @@ export function GroupChat({ user, onEvaluateWithAi }: GroupChatProps) {
               {/* Action Bar for Live Evaluation with Personal AI */}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                  <ShieldCheck className="w-3.5 h-3.5 text-orange-400" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-stone-400" />
                   <span>Community Peer Verified</span>
                 </div>
 
@@ -219,8 +219,8 @@ export function GroupChat({ user, onEvaluateWithAi }: GroupChatProps) {
                   className={cn(
                     "px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1.5 shadow-sm",
                     isEvaluated 
-                      ? "bg-orange-400 text-white" 
-                      : "bg-orange-500 hover:bg-indigo-700 text-white"
+                      ? "bg-[#0a0a0a] text-white" 
+                      : "bg-[#0a0a0a] hover:bg-indigo-700 text-white"
                   )}
                 >
                   <Bot className="w-3.5 h-3.5" />
@@ -242,19 +242,19 @@ export function GroupChat({ user, onEvaluateWithAi }: GroupChatProps) {
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               placeholder="Ask a question or share a protocol insight with the biohacking community..."
-              className="w-full pl-4 pr-24 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm focus:outline-none focus:border-orange-500/100 focus:bg-white transition-all"
+              className="w-full pl-4 pr-24 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm focus:outline-none focus:border-[#0a0a0a] focus:bg-white transition-all"
             />
             <button
               type="submit"
               disabled={!inputText.trim()}
-              className="absolute right-1.5 px-4 py-2 bg-orange-500 hover:bg-indigo-700 disabled:opacity-40 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm"
+              className="absolute right-1.5 px-4 py-2 bg-[#0a0a0a] hover:bg-indigo-700 disabled:opacity-40 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm"
             >
               <Send className="w-3.5 h-3.5" /> Post
             </button>
           </div>
 
           <p className="text-[10px] text-slate-400 flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-orange-500/100" />
+            <Sparkles className="w-3 h-3 text-stone-400/100" />
             <span>Tip: Any question or protocol shared here can be evaluated live by your personal CuasarX Assistant.</span>
           </p>
         </form>

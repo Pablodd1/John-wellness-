@@ -45,13 +45,13 @@ type FeedbackRow = {
 };
 
 const EVENT_COLORS: Record<string, string> = {
-  page_view: '#f97316',
-  search: '#fb923c',
-  add_to_cart: '#f59e0b',
-  checkout_step: '#fbbf24',
-  order_placed: '#ea580c',
-  visit_started: '#a8a29e',
-  feedback_submitted: '#ef4444',
+  page_view: '#0a0a0a',
+  search: '#3d3d3d',
+  add_to_cart: '#616161',
+  checkout_step: '#8a8a8a',
+  order_placed: '#e2452a',
+  visit_started: '#b4b4b4',
+  feedback_submitted: '#c9371d',
 };
 
 export function InsightsDashboard() {
@@ -139,13 +139,13 @@ export function InsightsDashboard() {
   if (loading) {
     return (
       <div className="space-y-4" aria-busy="true" aria-label="Loading insights">
-        <div className="bg-white p-6 rounded-3xl border border-[#d7e5e1] h-24 animate-pulse" />
+        <div className="bg-white p-6 rounded-3xl border border-[#e3e3e3] h-24 animate-pulse" />
         <div className="grid gap-3 sm:grid-cols-3">
-          <div className="bg-white h-20 rounded-2xl border border-[#d7e5e1] animate-pulse" />
-          <div className="bg-white h-20 rounded-2xl border border-[#d7e5e1] animate-pulse" />
-          <div className="bg-white h-20 rounded-2xl border border-[#d7e5e1] animate-pulse" />
+          <div className="bg-white h-20 rounded-2xl border border-[#e3e3e3] animate-pulse" />
+          <div className="bg-white h-20 rounded-2xl border border-[#e3e3e3] animate-pulse" />
+          <div className="bg-white h-20 rounded-2xl border border-[#e3e3e3] animate-pulse" />
         </div>
-        <div className="bg-white h-64 rounded-2xl border border-[#d7e5e1] animate-pulse" />
+        <div className="bg-white h-64 rounded-2xl border border-[#e3e3e3] animate-pulse" />
         <span className="sr-only">Loading insights data…</span>
       </div>
     );
@@ -154,13 +154,13 @@ export function InsightsDashboard() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#d7e5e1] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#e3e3e3] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="p-2.5 bg-orange-500/10 rounded-xl border border-orange-500/25">
-            <BarChart3 className="w-6 h-6 text-orange-400" aria-hidden="true" />
+            <BarChart3 className="w-6 h-6 text-stone-400" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#12211d]">Insights — Tester Analytics</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-[#0a0a0a]">Insights — Tester Analytics</h1>
             <p className="text-xs text-stone-400 mt-1 max-w-2xl leading-relaxed">
               Live first-party data: how testers move through the platform, what they click, what they buy, and what
               they tell us. Recorded only from sessions where analytics consent is on.
@@ -198,33 +198,33 @@ export function InsightsDashboard() {
           { icon: MessageSquarePlus, label: 'Feedback items', value: String(feedback.length) },
           { icon: Star, label: 'Avg rating', value: stats.avgRating ?? '—' },
         ].map((kpi) => (
-          <div key={kpi.label} className="bg-white p-4 rounded-2xl border border-[#d7e5e1] shadow-sm">
+          <div key={kpi.label} className="bg-white p-4 rounded-2xl border border-[#e3e3e3] shadow-sm">
             <span className="text-[10px] uppercase font-bold text-stone-400 flex items-center gap-1.5">
               <kpi.icon className="w-3.5 h-3.5 text-orange-400" aria-hidden="true" /> {kpi.label}
             </span>
-            <span className="text-2xl font-bold text-[#12211d] mt-1 block">{kpi.value}</span>
+            <span className="text-2xl font-bold text-[#0a0a0a] mt-1 block">{kpi.value}</span>
           </div>
         ))}
       </div>
 
       {/* Events per day */}
-      <section aria-labelledby="events-chart-heading" className="bg-white p-5 rounded-2xl border border-[#d7e5e1] shadow-sm">
-        <h2 id="events-chart-heading" className="text-sm font-bold text-[#12211d] flex items-center gap-2 mb-3">
-          <Activity className="w-4 h-4 text-orange-400" aria-hidden="true" /> Events per day
+      <section aria-labelledby="events-chart-heading" className="bg-white p-5 rounded-2xl border border-[#e3e3e3] shadow-sm">
+        <h2 id="events-chart-heading" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2 mb-3">
+          <Activity className="w-4 h-4 text-stone-400" aria-hidden="true" /> Events per day
         </h2>
         {stats.byDay.length === 0 ? (
-          <p className="text-xs text-stone-400 p-4 bg-white rounded-xl border border-[#d7e5e1]">
+          <p className="text-xs text-stone-400 p-4 bg-white rounded-xl border border-[#e3e3e3]">
             No events yet. Once testers enable "Product Analytics" in Privacy &amp; Consent and use the app, activity appears here.
           </p>
         ) : (
           <div className="h-56" role="img" aria-label={`Bar chart of events per day, ${stats.totalEvents} events total`}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={stats.byDay} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#e3e3e3" />
                 <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#a8a29e' }} />
                 <YAxis tick={{ fontSize: 11, fill: '#a8a29e' }} allowDecimals={false} />
-                <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8, border: '1px solid #ebe7df' }} />
-                <Bar dataKey="count" fill="#f97316" radius={[4, 4, 0, 0]} />
+                <Tooltip contentStyle={{ fontSize: 11, borderRadius: 0, border: '1px solid #e3e3e3' }} />
+                <Bar dataKey="count" fill="#0a0a0a" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -233,9 +233,9 @@ export function InsightsDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Top events */}
-        <section aria-labelledby="top-events-heading" className="bg-white p-5 rounded-2xl border border-[#d7e5e1] shadow-sm">
-          <h2 id="top-events-heading" className="text-sm font-bold text-[#12211d] flex items-center gap-2 mb-3">
-            <MousePointerClick className="w-4 h-4 text-orange-400" aria-hidden="true" /> Top events
+        <section aria-labelledby="top-events-heading" className="bg-white p-5 rounded-2xl border border-[#e3e3e3] shadow-sm">
+          <h2 id="top-events-heading" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2 mb-3">
+            <MousePointerClick className="w-4 h-4 text-stone-400" aria-hidden="true" /> Top events
           </h2>
           {stats.topEvents.length === 0 ? (
             <p className="text-xs text-stone-400">No events recorded yet.</p>
@@ -243,17 +243,17 @@ export function InsightsDashboard() {
             <ul className="space-y-2">
               {stats.topEvents.map(([name, count]) => (
                 <li key={name} className="flex items-center gap-3 text-xs">
-                  <span className="w-40 font-semibold text-[#12211d] capitalize truncate">{name.replace(/_/g, ' ')}</span>
+                  <span className="w-40 font-semibold text-[#0a0a0a] capitalize truncate">{name.replace(/_/g, ' ')}</span>
                   <div className="flex-1 h-2 bg-white rounded-full overflow-hidden" aria-hidden="true">
                     <div
                       className="h-full rounded-full"
                       style={{
                         width: `${Math.round((count / stats.topEvents[0][1]) * 100)}%`,
-                        background: EVENT_COLORS[name] ?? '#f97316',
+                        background: EVENT_COLORS[name] ?? '#0a0a0a',
                       }}
                     />
                   </div>
-                  <span className="font-mono font-bold text-[#12211d] w-10 text-right">{count}</span>
+                  <span className="font-mono font-bold text-[#0a0a0a] w-10 text-right">{count}</span>
                 </li>
               ))}
             </ul>
@@ -261,27 +261,27 @@ export function InsightsDashboard() {
         </section>
 
         {/* Sessions */}
-        <section aria-labelledby="sessions-heading" className="bg-white p-5 rounded-2xl border border-[#d7e5e1] shadow-sm">
-          <h2 id="sessions-heading" className="text-sm font-bold text-[#12211d] flex items-center gap-2 mb-3">
-            <Users className="w-4 h-4 text-orange-400" aria-hidden="true" /> Recent sessions
+        <section aria-labelledby="sessions-heading" className="bg-white p-5 rounded-2xl border border-[#e3e3e3] shadow-sm">
+          <h2 id="sessions-heading" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2 mb-3">
+            <Users className="w-4 h-4 text-stone-400" aria-hidden="true" /> Recent sessions
           </h2>
           {stats.sessionsList.length === 0 ? (
             <p className="text-xs text-stone-400">No sessions recorded yet.</p>
           ) : (
             <ul className="space-y-2 max-h-72 overflow-y-auto pr-1">
               {stats.sessionsList.map((s) => (
-                <li key={s.sessionId} className="p-3 bg-white rounded-xl border border-[#d7e5e1] text-xs">
+                <li key={s.sessionId} className="p-3 bg-white rounded-xl border border-[#e3e3e3] text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[10px] text-stone-400 truncate">{s.sessionId}</span>
                     <span className={cn(
                       'px-1.5 py-0.5 rounded text-[9px] font-bold uppercase',
-                      s.signedIn ? 'bg-orange-500/10 text-orange-300' : 'bg-white text-stone-400'
+                      s.signedIn ? 'bg-emerald-500/10 text-emerald-700' : 'bg-white text-stone-400'
                     )}>
                       {s.signedIn ? 'Signed in' : 'Anonymous'}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 mt-1 text-stone-400">
-                    <span className="font-bold text-[#12211d]">{s.count} events</span>
+                    <span className="font-bold text-[#0a0a0a]">{s.count} events</span>
                     <span>•</span>
                     <span>last: {s.lastActivity}</span>
                   </div>
@@ -296,14 +296,14 @@ export function InsightsDashboard() {
       </div>
 
       {/* Health: error monitoring */}
-      <section aria-labelledby="health-heading" className="bg-white p-5 rounded-2xl border border-[#d7e5e1] shadow-sm space-y-3">
-        <h2 id="health-heading" className="text-sm font-bold text-[#12211d] flex items-center gap-2">
+      <section aria-labelledby="health-heading" className="bg-white p-5 rounded-2xl border border-[#e3e3e3] shadow-sm space-y-3">
+        <h2 id="health-heading" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
           <ShieldAlert className={cn('w-4 h-4', errors.length > 0 ? 'text-red-600' : 'text-orange-400')} aria-hidden="true" />
           Platform Health — Errors
           <span className={cn('badge-neutral', errors.length > 0 && 'badge-flag')}>{errors.length} recent</span>
         </h2>
         {errors.length === 0 ? (
-          <p className="text-xs text-stone-400 p-4 bg-white rounded-xl border border-[#d7e5e1]">
+          <p className="text-xs text-stone-400 p-4 bg-white rounded-xl border border-[#e3e3e3]">
             No errors captured. Client crashes, unhandled rejections, and render failures land here automatically with
             stack traces and the affected session.
           </p>
@@ -312,13 +312,13 @@ export function InsightsDashboard() {
             {errors.map((err) => {
               const state = explainState[err.id];
               return (
-                <li key={err.id} className="p-3.5 bg-white rounded-xl border border-[#d7e5e1] space-y-2">
+                <li key={err.id} className="p-3.5 bg-white rounded-xl border border-[#e3e3e3] space-y-2">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className={cn(
                       'px-1.5 py-0.5 rounded text-[9px] font-bold uppercase border',
                       err.kind === 'boundary' ? 'bg-red-500/10 text-red-600 border-red-500/25'
                         : err.kind === 'server' ? 'bg-amber-500/10 text-amber-700 border-amber-500/25'
-                        : 'bg-white text-stone-400 border-[#d7e5e1]'
+                        : 'bg-white text-stone-400 border-[#e3e3e3]'
                     )}>
                       {err.kind}
                     </span>
@@ -326,11 +326,11 @@ export function InsightsDashboard() {
                       {format(new Date(err.created_at), 'MMM d HH:mm:ss')} • {formatDistanceToNowStrict(new Date(err.created_at))} ago • {err.session_id.slice(0, 12)}
                     </span>
                   </div>
-                  <p className="text-xs font-semibold text-[#12211d] break-words">{err.message}</p>
+                  <p className="text-xs font-semibold text-[#0a0a0a] break-words">{err.message}</p>
                   {err.stack && (
                     <details className="text-[10px] text-stone-400">
-                      <summary className="cursor-pointer font-bold hover:text-[#12211d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded">Stack trace</summary>
-                      <pre className="mt-1 whitespace-pre-wrap break-words max-h-40 overflow-y-auto bg-white border border-[#d7e5e1] rounded-lg p-2">{err.stack}</pre>
+                      <summary className="cursor-pointer font-bold hover:text-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded">Stack trace</summary>
+                      <pre className="mt-1 whitespace-pre-wrap break-words max-h-40 overflow-y-auto bg-white border border-[#e3e3e3] rounded-lg p-2">{err.stack}</pre>
                     </details>
                   )}
                   <div className="flex items-center gap-2 flex-wrap">
@@ -344,8 +344,8 @@ export function InsightsDashboard() {
                     </button>
                   </div>
                   {state?.text && (
-                    <div className="p-3 bg-orange-500/10 border border-orange-500/25 rounded-xl text-[11px] text-[#12211d] leading-relaxed flex items-start gap-2">
-                      <Sparkles className="w-3.5 h-3.5 text-orange-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                    <div className="p-3 bg-orange-500/10 border border-orange-500/25 rounded-xl text-[11px] text-[#0a0a0a] leading-relaxed flex items-start gap-2">
+                      <Sparkles className="w-3.5 h-3.5 text-stone-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
                       <span className="whitespace-pre-wrap">{state.text}</span>
                     </div>
                   )}
@@ -362,10 +362,10 @@ export function InsightsDashboard() {
       </section>
 
       {/* Supplier fulfillment (Supliful) */}
-      <section aria-labelledby="supplier-heading" className="bg-white p-5 rounded-2xl border border-[#d7e5e1] shadow-sm space-y-3">
+      <section aria-labelledby="supplier-heading" className="bg-white p-5 rounded-2xl border border-[#e3e3e3] shadow-sm space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h2 id="supplier-heading" className="text-sm font-bold text-[#12211d] flex items-center gap-2">
-            <Boxes className="w-4 h-4 text-orange-400" aria-hidden="true" /> Supplier Fulfillment (Supliful)
+          <h2 id="supplier-heading" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
+            <Boxes className="w-4 h-4 text-stone-400" aria-hidden="true" /> Supplier Fulfillment (Supliful)
           </h2>
           <button
             onClick={async () => {
@@ -387,7 +387,7 @@ export function InsightsDashboard() {
           the marketplace; paid orders containing them are forwarded automatically for packing and shipping.
         </p>
         {syncState?.startsWith('Synced') && (
-          <p role="status" className="text-[11px] font-bold text-orange-300 p-2.5 rounded-lg bg-orange-500/10 border border-orange-500/25">{syncState}</p>
+          <p role="status" className="text-[11px] font-bold text-emerald-700 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25">{syncState}</p>
         )}
         {syncState?.startsWith('Sync failed') && (
           <p role="alert" className="text-[11px] font-bold text-red-600 p-2.5 rounded-lg bg-red-500/10 border border-red-500/25">{syncState}</p>
@@ -395,8 +395,8 @@ export function InsightsDashboard() {
       </section>
 
       {/* Feedback queue */}
-      <section aria-labelledby="feedback-heading" className="bg-white p-5 rounded-2xl border border-[#d7e5e1] shadow-sm">
-        <h2 id="feedback-heading" className="text-sm font-bold text-[#12211d] flex items-center gap-2 mb-3">
+      <section aria-labelledby="feedback-heading" className="bg-white p-5 rounded-2xl border border-[#e3e3e3] shadow-sm">
+        <h2 id="feedback-heading" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2 mb-3">
           <MessageSquarePlus className="w-4 h-4 text-red-600" aria-hidden="true" /> Tester feedback queue
         </h2>
         {feedback.length === 0 ? (
@@ -404,9 +404,9 @@ export function InsightsDashboard() {
         ) : (
           <ul className="space-y-2 max-h-96 overflow-y-auto pr-1">
             {feedback.map((f) => (
-              <li key={f.id} className="p-4 bg-white rounded-xl border border-[#d7e5e1] space-y-1">
+              <li key={f.id} className="p-4 bg-white rounded-xl border border-[#e3e3e3] space-y-1">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-xs font-bold text-[#12211d]">{f.name}</span>
+                  <span className="text-xs font-bold text-[#0a0a0a]">{f.name}</span>
                   <span className="text-[10px] text-stone-400">
                     {format(new Date(f.created_at), 'MMM d, HH:mm')} • {formatDistanceToNowStrict(new Date(f.created_at))} ago{f.page ? ` • on ${f.page}` : ''}
                   </span>
@@ -414,7 +414,7 @@ export function InsightsDashboard() {
                 {typeof f.rating === 'number' && (
                   <span className="inline-flex items-center gap-0.5" aria-label={`Rated ${f.rating} of 5`}>
                     {[1, 2, 3, 4, 5].map((v) => (
-                      <Star key={v} className={cn('w-3.5 h-3.5', v <= f.rating! ? 'fill-[#b8860b] text-[#b8860b]' : 'text-[#5f7772]')} aria-hidden="true" />
+                      <Star key={v} className={cn('w-3.5 h-3.5', v <= f.rating! ? 'fill-[#0a0a0a] text-[#0a0a0a]' : 'text-[#616161]')} aria-hidden="true" />
                     ))}
                   </span>
                 )}

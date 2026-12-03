@@ -519,9 +519,9 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
   };
 
   return (
-    <div className="flex flex-col h-full bg-white border-l border-[#d7e5e1] shadow-xl relative">
+    <div className="flex flex-col h-full bg-white border-l border-[#e3e3e3] shadow-xl relative">
       {/* Header */}
-      <div className="p-3.5 border-b border-[#d7e5e1] flex items-center justify-between bg-white text-[#12211d]">
+      <div className="p-3.5 border-b border-[#e3e3e3] flex items-center justify-between bg-white text-[#0a0a0a]">
         <div className="flex items-center gap-2">
           <CuasarLogo size="sm" showSubtitle={true} />
         </div>
@@ -533,7 +533,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg btn-ink text-[11px] font-semibold transition-all cursor-pointer"
             title="Record Voice History of Present Illness (HPI) & Symptoms"
           >
-            <Mic className="w-3 h-3 text-[#5f7772]" />
+            <Mic className="w-3 h-3 text-[#616161]" />
             <span>Voice HPI</span>
           </button>
 
@@ -542,7 +542,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
             title={autoSpeak ? "Voice Auto-Read ON" : "Voice Auto-Read OFF"}
             className={cn(
               "p-1.5 rounded-lg transition-all text-xs font-semibold flex items-center gap-1 cursor-pointer",
-              autoSpeak ? "bg-orange-600 text-white" : "bg-white border border-[#d7e5e1] text-stone-400 hover:text-[#12211d]"
+              autoSpeak ? "bg-[#0a0a0a] text-white" : "bg-white border border-[#e3e3e3] text-stone-400 hover:text-[#0a0a0a]"
             )}
           >
             {autoSpeak ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
@@ -551,7 +551,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
           <button
             onClick={() => setShowVoiceSettings(!showVoiceSettings)}
             title="Configure Voice Settings"
-            className="p-1.5 rounded-lg bg-white border border-[#d7e5e1] hover:bg-white text-stone-400 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg bg-white border border-[#e3e3e3] hover:bg-[#f4f4f4] text-stone-400 transition-colors cursor-pointer"
           >
             <Settings className="w-3.5 h-3.5" />
           </button>
@@ -560,7 +560,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
             <button
               onClick={onClose}
               title="Close Assistant"
-              className="p-1.5 rounded-lg text-stone-500 hover:text-[#12211d] transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-stone-500 hover:text-[#0a0a0a] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -646,7 +646,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
             {/* HPI Header */}
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-rose-600 to-orange-500 flex items-center justify-center text-white shadow-lg">
+                <div className="w-8 h-8 bg-[#0a0a0a] flex items-center justify-center text-white">
                   <Stethoscope className="w-4 h-4" />
                 </div>
                 <div>
@@ -686,7 +686,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
                       className={cn(
                         "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-all border",
                         active 
-                          ? "bg-orange-500 text-white border-indigo-400 shadow-sm" 
+                          ? "bg-[#0a0a0a] text-white border-indigo-400 shadow-sm" 
                           : "bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200"
                       )}
                     >
@@ -753,7 +753,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
                         key={i}
                         animate={{ height: [height * 0.4, height, height * 0.4] }}
                         transition={{ repeat: Infinity, duration: 0.6 + (i % 4) * 0.15, ease: "easeInOut" }}
-                        className="w-1 bg-gradient-to-t from-rose-500 to-amber-400 rounded-full"
+                        className="w-1 bg-[#e2452a]"
                       />
                     ))}
                   </div>
@@ -806,7 +806,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
                     "flex-1 py-3 px-4 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 transition-all shadow-lg",
                     hpiListening 
                       ? "bg-rose-600 text-white animate-pulse shadow-rose-600/30" 
-                      : "bg-gradient-to-r from-rose-600 via-pink-600 to-orange-500 hover:from-rose-500 hover:to-orange-500/100 text-white shadow-orange-500/20"
+                      : "bg-[#0a0a0a] hover:bg-[#e2452a] text-white"
                   )}
                 >
                   {hpiListening ? (
@@ -826,7 +826,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
                   type="button"
                   disabled={!hpiTranscript.trim()}
                   onClick={handleSubmitHpi}
-                  className="py-3 px-4 rounded-xl font-extrabold text-xs bg-orange-400 hover:bg-orange-500 text-white disabled:opacity-30 disabled:bg-slate-800 transition-all flex items-center gap-1.5 shadow-md"
+                  className="py-3 px-4 rounded-xl font-extrabold text-xs bg-[#0a0a0a] hover:bg-[#e2452a] text-white disabled:opacity-30 disabled:bg-slate-800 transition-all flex items-center gap-1.5 shadow-md"
                 >
                   <Send className="w-4 h-4" />
                   <span>Analyze HPI</span>
@@ -842,7 +842,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
         {!aiConsented && (
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3" role="status">
             <div className="flex items-center gap-2 text-stone-300">
-              <ShieldCheck className="w-5 h-5 text-orange-500" aria-hidden="true" />
+              <ShieldCheck className="w-5 h-5 text-stone-400" aria-hidden="true" />
               <h3 className="text-sm font-bold">AI analysis is paused — your consent is needed first</h3>
             </div>
             <p className="text-[11px] text-slate-600 leading-relaxed">
@@ -854,7 +854,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
               type="button"
               aria-expanded={aiDisclosureOpen}
               onClick={() => setAiDisclosureOpen(open => !open)}
-              className="flex items-center gap-1.5 text-[11px] font-bold text-text-orange-300 bg-orange-500/10 border border-orange-500/25 px-2.5 py-1.5 rounded-lg hover:bg-orange-500/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1.5 rounded-lg hover:bg-emerald-500/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
             >
               What exactly would be shared?
               {aiDisclosureOpen ? <ChevronUp className="w-3 h-3" aria-hidden="true" /> : <ChevronDown className="w-3 h-3" aria-hidden="true" />}
@@ -884,7 +884,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
                 type="button"
                 disabled={!aiAckChecked}
                 onClick={() => grant('ai_processing')}
-                className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+                className="px-3.5 py-2 bg-[#0a0a0a] hover:bg-[#e2452a] border border-[#0a0a0a] disabled:bg-white disabled:text-[#9a9a9a] disabled:border-[#e3e3e3] disabled:hover:bg-white disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
               >
                 <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> Enable AI Analysis
               </button>
@@ -909,14 +909,14 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
               <div className={cn(
                 "px-4 py-3 rounded-2xl text-xs leading-relaxed relative group shadow-sm transition-all",
                 isBot 
-                  ? "bg-white text-[#12211d] border border-slate-200/80 rounded-tl-sm" 
+                  ? "bg-white text-[#0a0a0a] border border-slate-200/80 rounded-tl-sm" 
                   : isHpiIntake
-                    ? "bg-gradient-to-r from-slate-900 to-orange-950 text-white border border-orange-500/100/40 rounded-tr-sm"
+                    ? "bg-[#0a0a0a] text-white border border-[#0a0a0a]"
                     : "bg-slate-900 text-white rounded-tr-sm"
               )}>
                 {/* Visual badge for Voice HPI intake notes */}
                 {isHpiIntake && (
-                  <div className="flex items-center gap-1.5 mb-1.5 pb-1.5 border-b border-orange-500/100/30 text-amber-700 font-extrabold text-[10px] tracking-wider uppercase">
+                  <div className="flex items-center gap-1.5 mb-1.5 pb-1.5 border-b border-orange-500/30 text-amber-700 font-extrabold text-[10px] tracking-wider uppercase">
                     <Stethoscope className="w-3.5 h-3.5 text-rose-400" />
                     <span>Voice Symptom Intake</span>
                   </div>
@@ -932,7 +932,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
                       className={cn(
                         "flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-lg transition-all",
                         isSpeaking 
-                          ? "bg-orange-500 text-white animate-pulse" 
+                          ? "bg-[#0a0a0a] text-white animate-pulse" 
                           : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                       )}
                     >
@@ -943,7 +943,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
                         </>
                       ) : (
                         <>
-                          <Volume2 className="w-3 h-3 text-orange-500" />
+                          <Volume2 className="w-3 h-3 text-stone-400" />
                           Listen (Realistic Voice)
                         </>
                       )}
@@ -976,10 +976,10 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
 
               {msg.action?.type === 'recommendation' && (
                 <div className="mt-2 bg-orange-500/10 border border-orange-500/25 rounded-xl p-3 max-w-sm text-xs space-y-1">
-                  <div className="flex items-center gap-2 text-text-orange-300 font-bold">
-                    <Info className="w-4 h-4 text-orange-500" /> Tailored Recommendation
+                  <div className="flex items-center gap-2 text-emerald-700 font-bold">
+                    <Info className="w-4 h-4 text-stone-400" /> Tailored Recommendation
                   </div>
-                  <p className="text-[11px] text-text-orange-300">
+                  <p className="text-[11px] text-emerald-700">
                     1-Click Executive Bundle added to Marketplace queue.
                   </p>
                 </div>
@@ -990,7 +990,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
         {coachTyping && (
           <div className="mr-auto flex flex-col items-start" role="status" aria-live="polite">
             <div className="px-4 py-3 rounded-2xl text-xs bg-white text-slate-500 border border-slate-200/80 rounded-tl-sm shadow-sm inline-flex items-center gap-2">
-              <RadioIcon className="w-3 h-3 animate-pulse text-orange-500" aria-hidden="true" />
+              <RadioIcon className="w-3 h-3 animate-pulse text-stone-400" aria-hidden="true" />
               Quasar Keel is thinking…
             </div>
           </div>
@@ -1004,11 +1004,11 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
         <div className="flex items-center justify-between">
           <button
             onClick={() => setShowHpiModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/10 hover:bg-orange-500/15 text-text-orange-300 border border-orange-500/25 text-[10px] font-bold transition-all"
+            className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 hover:bg-emerald-500/15 text-emerald-700 border border-emerald-500/25 text-[10px] font-bold transition-all"
           >
             <Mic className="w-3 h-3 text-rose-600" />
             <span>Voice HPI &amp; Symptom Intake</span>
-            <span className="text-[9px] px-1.5 py-0.2 bg-orange-500 text-white rounded-full">Dictate</span>
+            <span className="text-[9px] px-1.5 py-0.2 bg-[#0a0a0a] text-white rounded-full">Dictate</span>
           </button>
 
           <span className="text-[10px] text-slate-400 font-medium">
@@ -1029,7 +1029,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
               "w-full pl-3.5 pr-24 py-2.5 border rounded-2xl text-xs focus:outline-none transition-all",
               isListening 
                 ? "border-rose-500 bg-rose-50/50 text-rose-900 placeholder-rose-400 font-medium"
-                : "border-slate-200 bg-slate-50 focus:border-orange-500/100"
+                : "border-slate-200 bg-slate-50 focus:border-[#0a0a0a]"
             )}
           />
 
@@ -1054,7 +1054,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
               type="submit"
               aria-label="Send message"
               disabled={!input.trim() || !aiConsented}
-              className="p-1.5 bg-orange-500 text-white rounded-xl disabled:opacity-40 disabled:bg-slate-300 transition-colors shadow-sm"
+              className="p-1.5 bg-[#0a0a0a] text-white rounded-xl disabled:opacity-40 disabled:bg-slate-300 transition-colors shadow-sm"
             >
               <Send className="w-3.5 h-3.5" aria-hidden="true" />
             </button>

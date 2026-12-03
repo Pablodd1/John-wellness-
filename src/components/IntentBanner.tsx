@@ -4,9 +4,9 @@ import { Sparkles } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 const INTENT_COPY: Record<Intent, { label: string; classes: string }> = {
-  browsing: { label: 'Exploring mode — curated picks are being tuned to your profile', classes: 'bg-orange-500/10 text-orange-300 border-orange-500/25' },
-  comparing: { label: 'Comparing mode — evidence grades and match reasons can help', classes: 'bg-orange-500/10 text-orange-300 border-orange-500/25' },
-  buying: { label: 'Buyer mode — your cart is saved and checkouts are one step faster', classes: 'bg-orange-500/10 text-orange-300 border-orange-500/25' },
+  browsing: { label: 'Exploring mode — curated picks are being tuned to your profile', classes: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25' },
+  comparing: { label: 'Comparing mode — evidence grades and match reasons can help', classes: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25' },
+  buying: { label: 'Buyer mode — your cart is saved and checkouts are one step faster', classes: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25' },
 };
 
 /**

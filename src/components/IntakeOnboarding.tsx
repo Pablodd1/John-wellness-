@@ -279,7 +279,7 @@ export function IntakeOnboarding({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="px-2.5 py-0.5 rounded-md bg-orange-500/100/20 text-indigo-300 border border-orange-500/100/30 text-[10px] font-extrabold uppercase tracking-wider">
+              <span className="px-2.5 py-0.5 rounded-md bg-orange-500/20 text-indigo-300 border border-orange-500/30 text-[10px] font-extrabold uppercase tracking-wider">
                 JohnMatrix &amp; CuasarX AI Intake
               </span>
               <span className="px-2.5 py-0.5 rounded-md bg-orange-500/20 text-emerald-700 border border-orange-500/30 text-[10px] font-bold">
@@ -300,7 +300,7 @@ export function IntakeOnboarding({
               onClick={() => setIntakeMode('form')}
               className={cn(
                 "px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5",
-                intakeMode === 'form' ? "bg-orange-500 text-white shadow-sm" : "text-slate-400 hover:text-white"
+                intakeMode === 'form' ? "bg-[#0a0a0a] text-white shadow-sm" : "text-slate-400 hover:text-white"
               )}
             >
               <ClipboardList className="w-4 h-4" /> Comprehensive Form
@@ -310,7 +310,7 @@ export function IntakeOnboarding({
               onClick={() => setIntakeMode('voice')}
               className={cn(
                 "px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5",
-                intakeMode === 'voice' ? "bg-orange-500 text-white shadow-sm" : "text-slate-400 hover:text-white"
+                intakeMode === 'voice' ? "bg-[#0a0a0a] text-white shadow-sm" : "text-slate-400 hover:text-white"
               )}
             >
               <Mic className="w-4 h-4" /> AI Voice Intake
@@ -320,7 +320,7 @@ export function IntakeOnboarding({
               onClick={() => setIntakeMode('report')}
               className={cn(
                 "px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5",
-                intakeMode === 'report' ? "bg-orange-500 text-white shadow-sm" : "text-slate-400 hover:text-white"
+                intakeMode === 'report' ? "bg-[#0a0a0a] text-white shadow-sm" : "text-slate-400 hover:text-white"
               )}
             >
               <ActivityIcon className="w-4 h-4" /> Baseline Analysis
@@ -352,7 +352,7 @@ export function IntakeOnboarding({
 
       {submittedStatus && (
         <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3 text-xs text-emerald-900 font-bold animate-in fade-in">
-          <CheckCircle2 className="w-5 h-5 text-orange-400 flex-shrink-0" />
+          <CheckCircle2 className="w-5 h-5 text-stone-400 flex-shrink-0" />
           <span>{submittedStatus}</span>
         </div>
       )}
@@ -368,7 +368,7 @@ export function IntakeOnboarding({
                 <Heart className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-extrabold text-base text-[#12211d]">1. Medical History &amp; Pharmacology</h3>
+                <h3 className="font-extrabold text-base text-[#0a0a0a]">1. Medical History &amp; Pharmacology</h3>
                 <p className="text-xs text-slate-500">Chronic conditions, surgical history, medications, peptides &amp; family risks</p>
               </div>
             </div>
@@ -387,7 +387,7 @@ export function IntakeOnboarding({
                     }
                   })}
                   placeholder="e.g. Mild Hypertension, Meniscus Repair, Asthma..."
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-orange-500/100"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0a0a0a]"
                 />
               </div>
 
@@ -404,7 +404,7 @@ export function IntakeOnboarding({
                     }
                   })}
                   placeholder="e.g. Telmisartan 20mg, BPC-157 250mcg, Omega-3..."
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-orange-500/100"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0a0a0a]"
                 />
               </div>
 
@@ -421,7 +421,7 @@ export function IntakeOnboarding({
                     }
                   })}
                   placeholder="e.g. Maternal Type 2 Diabetes, Paternal CVD..."
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-orange-500/100"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0a0a0a]"
                 />
               </div>
 
@@ -438,7 +438,7 @@ export function IntakeOnboarding({
                     }
                   })}
                   placeholder="e.g. Penicillin, Lactose Sensitivity, Shellfish..."
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-orange-500/100"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0a0a0a]"
                 />
               </div>
             </div>
@@ -451,7 +451,7 @@ export function IntakeOnboarding({
                 <Zap className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-extrabold text-base text-[#12211d]">2. Sport, Athletic Discipline &amp; Movement</h3>
+                <h3 className="font-extrabold text-base text-[#0a0a0a]">2. Sport, Athletic Discipline &amp; Movement</h3>
                 <p className="text-xs text-slate-500">Training load, primary athletic focus, Zone 2 hours &amp; active injuries</p>
               </div>
             </div>
@@ -467,7 +467,7 @@ export function IntakeOnboarding({
                     sportsProfile: { ...diagForm.sportsProfile!, primaryDiscipline: e.target.value }
                   })}
                   placeholder="e.g. Marathon, Powerlifting, Zone 2 Cycling..."
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-orange-500/100"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0a0a0a]"
                 />
               </div>
 
@@ -481,7 +481,7 @@ export function IntakeOnboarding({
                     ...diagForm,
                     sportsProfile: { ...diagForm.sportsProfile!, weeklyHours: parseFloat(e.target.value) || 0 }
                   })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-orange-500/100"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0a0a0a]"
                 />
               </div>
 
@@ -495,7 +495,7 @@ export function IntakeOnboarding({
                     ...diagForm,
                     sportsProfile: { ...diagForm.sportsProfile!, zone2WeeklyHours: parseFloat(e.target.value) || 0 }
                   })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-orange-500/100"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0a0a0a]"
                 />
               </div>
 
@@ -509,7 +509,7 @@ export function IntakeOnboarding({
                     sportsProfile: { ...diagForm.sportsProfile!, activeInjuries: e.target.value.split(',').map(s => s.trim()) }
                   })}
                   placeholder="e.g. Patellar Tendinopathy..."
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-orange-500/100"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0a0a0a]"
                 />
               </div>
             </div>
@@ -522,7 +522,7 @@ export function IntakeOnboarding({
                 <Brain className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-extrabold text-base text-[#12211d]">3. Stress Levels, Psychology &amp; Mental Performance</h3>
+                <h3 className="font-extrabold text-base text-[#0a0a0a]">3. Stress Levels, Psychology &amp; Mental Performance</h3>
                 <p className="text-xs text-slate-500">Perceived stress scale (PSS), burnout score, cognitive fatigue &amp; rumination</p>
               </div>
             </div>
@@ -556,7 +556,7 @@ export function IntakeOnboarding({
                     ...diagForm,
                     psychologicalProfile: { ...diagForm.psychologicalProfile!, burnoutIndex: e.target.value as any }
                   })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-orange-500/100"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0a0a0a]"
                 >
                   <option value="Low">Low Burnout (High Energy)</option>
                   <option value="Moderate">Moderate Burnout (Periodic Fatigue)</option>
@@ -575,7 +575,7 @@ export function IntakeOnboarding({
                     ...diagForm,
                     psychologicalProfile: { ...diagForm.psychologicalProfile!, cognitiveFatigueScore: parseInt(e.target.value) || 1 }
                   })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-orange-500/100"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0a0a0a]"
                 />
               </div>
 
@@ -607,15 +607,15 @@ export function IntakeOnboarding({
                 <Dna className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-extrabold text-base text-[#12211d]">4. Gold-Standard Diagnostic Testing &amp; Biomarkers</h3>
+                <h3 className="font-extrabold text-base text-[#0a0a0a]">4. Gold-Standard Diagnostic Testing &amp; Biomarkers</h3>
                 <p className="text-xs text-slate-500">DEXA scan, comprehensive blood panel, EKG findings, VO2 Max &amp; wearable baselines</p>
               </div>
             </div>
 
             {/* Sub-block A: DEXA & Body Composition */}
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
-              <h4 className="text-xs font-extrabold text-[#12211d] flex items-center gap-1.5 uppercase tracking-wider">
-                <Scale className="w-4 h-4 text-orange-400" /> DEXA Scan Body Composition
+              <h4 className="text-xs font-extrabold text-[#0a0a0a] flex items-center gap-1.5 uppercase tracking-wider">
+                <Scale className="w-4 h-4 text-stone-400" /> DEXA Scan Body Composition
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div>
@@ -674,8 +674,8 @@ export function IntakeOnboarding({
 
             {/* Sub-block B: Blood Panel */}
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
-              <h4 className="text-xs font-extrabold text-[#12211d] flex items-center gap-1.5 uppercase tracking-wider">
-                <Dna className="w-4 h-4 text-orange-500" /> Comprehensive Longevity Blood Panel
+              <h4 className="text-xs font-extrabold text-[#0a0a0a] flex items-center gap-1.5 uppercase tracking-wider">
+                <Dna className="w-4 h-4 text-stone-400" /> Comprehensive Longevity Blood Panel
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
                 <div>
@@ -809,7 +809,7 @@ export function IntakeOnboarding({
 
             {/* Sub-block C: Clinical Diagnostics & Wearables */}
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
-              <h4 className="text-xs font-extrabold text-[#12211d] flex items-center gap-1.5 uppercase tracking-wider">
+              <h4 className="text-xs font-extrabold text-[#0a0a0a] flex items-center gap-1.5 uppercase tracking-wider">
                 <Heart className="w-4 h-4 text-rose-600" /> EKG Findings, VO2 Max &amp; Wearables
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
@@ -906,7 +906,7 @@ export function IntakeOnboarding({
             <div className="pt-2 flex justify-end">
               <button
                 type="submit"
-                className="px-8 py-4 bg-orange-500 hover:bg-indigo-700 text-white font-extrabold text-sm rounded-2xl shadow-md transition-all flex items-center gap-2"
+                className="px-8 py-4 bg-[#0a0a0a] hover:bg-indigo-700 text-white font-extrabold text-sm rounded-2xl shadow-md transition-all flex items-center gap-2"
               >
                 <CheckCircle2 className="w-5 h-5" /> Save Baseline Diagnostics &amp; Generate Report
               </button>
@@ -921,7 +921,7 @@ export function IntakeOnboarding({
           <div className="flex items-center justify-between pb-4 border-b border-slate-100">
             <div>
               <span className="text-xs font-bold text-orange-500 uppercase tracking-wider">Conversational Engine</span>
-              <h3 className="text-xl font-bold text-[#12211d]">Interactive Voice Intake with Phi</h3>
+              <h3 className="text-xl font-bold text-[#0a0a0a]">Interactive Voice Intake with Phi</h3>
             </div>
             <div className="text-xs text-slate-500 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200 font-bold">
               Question {currentStepIndex + 1} of {BASE_QUESTIONS.length}
@@ -932,9 +932,9 @@ export function IntakeOnboarding({
             <div className="relative flex items-center justify-center">
               <div className={cn(
                 "w-24 h-24 rounded-3xl flex items-center justify-center transition-all duration-500",
-                isSpeaking ? "bg-orange-500/100 shadow-[0_0_40px_rgba(99,102,241,0.6)] scale-110" :
+                isSpeaking ? "bg-[#0a0a0a] shadow-[0_0_40px_rgba(99,102,241,0.6)] scale-110" :
                 isListening ? "bg-rose-500 shadow-[0_0_40px_rgba(244,63,94,0.6)] animate-pulse" :
-                "bg-orange-500 shadow-md"
+                "bg-[#0a0a0a] shadow-md"
               )}>
                 <Activity className="w-10 h-10 text-white" />
               </div>
@@ -985,10 +985,10 @@ export function IntakeOnboarding({
                     "w-full py-4 rounded-2xl border flex items-center justify-center gap-3 transition-all font-bold text-sm shadow-sm",
                     isListening 
                       ? "bg-rose-50 border-rose-300 text-rose-700 animate-pulse" 
-                      : "bg-orange-500/10 border-orange-500/25 hover:bg-orange-500/15 text-text-orange-300"
+                      : "bg-emerald-500/10 border-emerald-500/25 hover:bg-emerald-500/15 text-emerald-700"
                   )}
                 >
-                  {isListening ? <MicOff className="w-5 h-5 text-rose-600" /> : <Mic className="w-5 h-5 text-orange-500" />}
+                  {isListening ? <MicOff className="w-5 h-5 text-rose-600" /> : <Mic className="w-5 h-5 text-stone-400" />}
                   {isListening ? "Listening... Speak clearly into mic" : "Press to Speak Naturally to Phi"}
                 </button>
               </div>
@@ -997,7 +997,7 @@ export function IntakeOnboarding({
             <div className="bg-orange-500/10/50 border border-orange-500/25 p-6 rounded-2xl space-y-4">
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-bold text-orange-950 flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-orange-500" /> Fact Extraction Confirmation
+                  <ShieldCheck className="w-5 h-5 text-stone-400" /> Fact Extraction Confirmation
                 </h4>
                 <span className="text-xs font-semibold text-orange-400 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
                   97% AI Confidence
@@ -1008,7 +1008,7 @@ export function IntakeOnboarding({
                 {pendingFacts.map(fact => (
                   <div key={fact.id} className="bg-white p-4 rounded-xl border border-orange-500/15 shadow-sm space-y-1">
                     <span className="text-[10px] uppercase font-bold text-orange-500/100 tracking-wider">{fact.category}</span>
-                    <p className="text-sm font-semibold text-[#12211d]">"{fact.value}"</p>
+                    <p className="text-sm font-semibold text-[#0a0a0a]">"{fact.value}"</p>
                   </div>
                 ))}
               </div>
@@ -1017,14 +1017,14 @@ export function IntakeOnboarding({
                 <button
                   type="button"
                   onClick={() => setShowingConfirmation(false)}
-                  className="flex-1 py-2.5 bg-white border border-[#d7e5e1] hover:bg-[#e6f1ee] text-stone-300 text-xs font-semibold rounded-xl"
+                  className="flex-1 py-2.5 bg-white border border-[#e3e3e3] hover:bg-[#f4f4f4] text-stone-300 text-xs font-semibold rounded-xl"
                 >
                   Edit / Re-answer
                 </button>
                 <button
                   type="button"
                   onClick={confirmFact}
-                  className="flex-1 py-2.5 bg-orange-500 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
+                  className="flex-1 py-2.5 bg-[#0a0a0a] hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl"
                 >
                   Confirm &amp; Save Fact
                 </button>
@@ -1040,7 +1040,7 @@ export function IntakeOnboarding({
           <div className="flex items-center justify-between pb-4 border-b border-slate-100">
             <div>
               <span className="text-xs font-bold text-orange-500 uppercase tracking-wider">Analytical Synthesis</span>
-              <h3 className="text-xl font-bold text-[#12211d]">Baseline Diagnostic Health &amp; Athletic Report</h3>
+              <h3 className="text-xl font-bold text-[#0a0a0a]">Baseline Diagnostic Health &amp; Athletic Report</h3>
             </div>
             <span className="px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full text-xs font-bold flex items-center gap-1">
               <Check className="w-3.5 h-3.5" /> Data Completeness: 100%
@@ -1051,7 +1051,7 @@ export function IntakeOnboarding({
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-1">
               <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Cardiometabolic Index</span>
-              <div className="text-2xl font-black text-[#12211d] flex items-baseline gap-1">
+              <div className="text-2xl font-black text-[#0a0a0a] flex items-baseline gap-1">
                 92 <span className="text-xs text-slate-400 font-normal">/ 100</span>
               </div>
               <p className="text-[11px] text-orange-400 font-bold">ApoB {diagForm.bloodwork?.apoB || 78} mg/dL • Optimal</p>
@@ -1059,7 +1059,7 @@ export function IntakeOnboarding({
 
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-1">
               <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Athletic Engine (VO2 Max)</span>
-              <div className="text-2xl font-black text-[#12211d] flex items-baseline gap-1">
+              <div className="text-2xl font-black text-[#0a0a0a] flex items-baseline gap-1">
                 {diagForm.diagnostics?.vo2Max || 51.5} <span className="text-xs text-slate-400 font-normal">mL/kg/min</span>
               </div>
               <p className="text-[11px] text-orange-500 font-bold">Top 5% for Age &amp; Gender</p>
@@ -1067,7 +1067,7 @@ export function IntakeOnboarding({
 
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-1">
               <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Psychophysiological Stress</span>
-              <div className="text-2xl font-black text-[#12211d] flex items-baseline gap-1">
+              <div className="text-2xl font-black text-[#0a0a0a] flex items-baseline gap-1">
                 {diagForm.psychologicalProfile?.perceivedStressScore || 7} <span className="text-xs text-slate-400 font-normal">/ 10</span>
               </div>
               <p className="text-[11px] text-amber-600 font-bold">Burnout: {diagForm.psychologicalProfile?.burnoutIndex || 'Moderate'}</p>
@@ -1075,7 +1075,7 @@ export function IntakeOnboarding({
 
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-1">
               <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">DEXA Lean Mass Index</span>
-              <div className="text-2xl font-black text-[#12211d] flex items-baseline gap-1">
+              <div className="text-2xl font-black text-[#0a0a0a] flex items-baseline gap-1">
                 {diagForm.dexa?.bodyFatPercent || 14.2}% <span className="text-xs text-slate-400 font-normal">Fat</span>
               </div>
               <p className="text-[11px] text-orange-400 font-bold">VAT: {diagForm.dexa?.visceralFatGrams || 340}g (Low Risk)</p>
@@ -1086,17 +1086,17 @@ export function IntakeOnboarding({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
             {/* Left: Medical & Diagnostic Summary */}
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
-              <h4 className="font-bold text-xs text-[#12211d] uppercase tracking-wider flex items-center gap-1.5">
+              <h4 className="font-bold text-xs text-[#0a0a0a] uppercase tracking-wider flex items-center gap-1.5">
                 <Heart className="w-4 h-4 text-rose-600" /> Medical &amp; Clinical Diagnostics Baseline
               </h4>
               <ul className="space-y-2 text-xs text-stone-300">
                 <li className="flex justify-between border-b border-slate-200/80 pb-1.5">
                   <span className="text-slate-500">EKG Status:</span>
-                  <strong className="text-[#12211d]">{diagForm.diagnostics?.ekgFindings}</strong>
+                  <strong className="text-[#0a0a0a]">{diagForm.diagnostics?.ekgFindings}</strong>
                 </li>
                 <li className="flex justify-between border-b border-slate-200/80 pb-1.5">
                   <span className="text-slate-500">Prescription / Peptides:</span>
-                  <strong className="text-[#12211d]">{diagForm.medicalHistory?.medicationsPeptides.join(', ')}</strong>
+                  <strong className="text-[#0a0a0a]">{diagForm.medicalHistory?.medicationsPeptides.join(', ')}</strong>
                 </li>
                 <li className="flex justify-between border-b border-slate-200/80 pb-1.5">
                   <span className="text-slate-500">hs-CRP Inflammation:</span>
@@ -1104,24 +1104,24 @@ export function IntakeOnboarding({
                 </li>
                 <li className="flex justify-between pb-1">
                   <span className="text-slate-500">Free Testosterone:</span>
-                  <strong className="text-[#12211d]">{diagForm.bloodwork?.testosteroneFree} pg/mL</strong>
+                  <strong className="text-[#0a0a0a]">{diagForm.bloodwork?.testosteroneFree} pg/mL</strong>
                 </li>
               </ul>
             </div>
 
             {/* Right: Sports & Psychology Summary */}
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
-              <h4 className="font-bold text-xs text-[#12211d] uppercase tracking-wider flex items-center gap-1.5">
+              <h4 className="font-bold text-xs text-[#0a0a0a] uppercase tracking-wider flex items-center gap-1.5">
                 <Zap className="w-4 h-4 text-amber-600" /> Sports &amp; Psychological Performance
               </h4>
               <ul className="space-y-2 text-xs text-stone-300">
                 <li className="flex justify-between border-b border-slate-200/80 pb-1.5">
                   <span className="text-slate-500">Primary Discipline:</span>
-                  <strong className="text-[#12211d]">{diagForm.sportsProfile?.primaryDiscipline}</strong>
+                  <strong className="text-[#0a0a0a]">{diagForm.sportsProfile?.primaryDiscipline}</strong>
                 </li>
                 <li className="flex justify-between border-b border-slate-200/80 pb-1.5">
                   <span className="text-slate-500">Weekly Training Volume:</span>
-                  <strong className="text-[#12211d]">{diagForm.sportsProfile?.weeklyHours}h ({diagForm.sportsProfile?.zone2WeeklyHours}h Zone 2)</strong>
+                  <strong className="text-[#0a0a0a]">{diagForm.sportsProfile?.weeklyHours}h ({diagForm.sportsProfile?.zone2WeeklyHours}h Zone 2)</strong>
                 </li>
                 <li className="flex justify-between border-b border-slate-200/80 pb-1.5">
                   <span className="text-slate-500">Cognitive Fatigue Score:</span>

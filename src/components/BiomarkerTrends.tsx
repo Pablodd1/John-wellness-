@@ -52,6 +52,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 
+
 // 6-Month Longitudinal Blood Panel Dataset (Monthly Draw Telemetry)
 interface BloodMarkerDataPoint {
   month: string; // e.g. "Mar '26"
@@ -204,7 +205,7 @@ const MARKER_DEFINITIONS: Record<MarkerKey, MarkerMetadata> = {
     optimalRange: '50 - 80 ng/mL',
     minOptimal: 50,
     maxOptimal: 80,
-    color: '#10b981', // Emerald
+    color: '#0a0a0a', // ink
     gradientId: 'vitDGrad',
     direction: 'higher_is_better',
     description: 'Secosteroid hormone regulating >1,000 genomic pathways, immune cytokine modulation, bone mineral density, and testosterone synthesis.',
@@ -230,7 +231,7 @@ const MARKER_DEFINITIONS: Record<MarkerKey, MarkerMetadata> = {
     optimalRange: '< 0.50 mg/L',
     minOptimal: 0,
     maxOptimal: 0.50,
-    color: '#f43f5e', // Rose
+    color: '#e2452a', // signal
     gradientId: 'hsCrpGrad',
     direction: 'lower_is_better',
     description: 'Acute-phase hepatic reactant and gold-standard systemic arterial and vascular inflammatory marker.',
@@ -256,7 +257,7 @@ const MARKER_DEFINITIONS: Record<MarkerKey, MarkerMetadata> = {
     optimalRange: '< 70 mg/dL',
     minOptimal: 40,
     maxOptimal: 70,
-    color: '#6366f1', // Indigo
+    color: '#616161', // gray
     gradientId: 'apoBGrad',
     direction: 'lower_is_better',
     description: 'Direct measurement of all atherogenic lipoprotein particles (LDL, VLDL, IDL, Lp(a)). Far superior to standard LDL-C.',
@@ -282,7 +283,7 @@ const MARKER_DEFINITIONS: Record<MarkerKey, MarkerMetadata> = {
     optimalRange: '2.0 - 5.0 uIU/mL',
     minOptimal: 2.0,
     maxOptimal: 5.0,
-    color: '#06b6d4', // Cyan
+    color: '#3d3d3d', // graphite
     gradientId: 'insulinGrad',
     direction: 'lower_is_better',
     description: 'Key biomarker of peripheral metabolic flexibility, glycogen storage kinetics, and visceral fat accumulation.',
@@ -308,7 +309,7 @@ const MARKER_DEFINITIONS: Record<MarkerKey, MarkerMetadata> = {
     optimalRange: '75 - 90 mg/dL',
     minOptimal: 75,
     maxOptimal: 90,
-    color: '#0f9d76', // Blue
+    color: '#1d5b45', // emerald
     gradientId: 'glucoseGrad',
     direction: 'lower_is_better',
     description: 'Morning serum glucose level indicating baseline hepatic gluconeogenesis and insulin-mediated glucose clearance.',
@@ -334,7 +335,7 @@ const MARKER_DEFINITIONS: Record<MarkerKey, MarkerMetadata> = {
     optimalRange: '10.0 - 16.0 mcg/dL',
     minOptimal: 10.0,
     maxOptimal: 16.0,
-    color: '#f59e0b', // Amber
+    color: '#8a5a00', // ochre
     gradientId: 'cortisolGrad',
     direction: 'lower_is_better',
     description: 'Adrenal glucocorticoid hormone reflecting hypothalamic-pituitary-adrenal (HPA) axis tone and chronic stress burden.',
@@ -370,7 +371,7 @@ const MARKER_DEFINITIONS: Record<MarkerKey, MarkerMetadata> = {
     optimalRange: '> 8.0%',
     minOptimal: 8.0,
     maxOptimal: 14.0,
-    color: '#14b8a6', // Teal
+    color: '#8a8a8a', // light gray
     gradientId: 'omegaGrad',
     direction: 'higher_is_better',
     description: 'Erythrocyte membrane EPA+DHA content correlated with cellular resilience, heart rhythm stability, and cognitive aging velocity.',
@@ -582,13 +583,13 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: "easeOut" }}
-        className="bg-white text-[#12211d] p-6 sm:p-7 rounded-2xl border border-[#d7e5e1] space-y-4"
+        className="bg-white text-[#0a0a0a] p-6 sm:p-7 rounded-2xl border border-[#e3e3e3] space-y-4"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <span className="badge-clinical">
-                <TestTubes className="w-3 h-3 text-orange-400" /> Longitudinal Clinical Lab Telemetry
+                <TestTubes className="w-3 h-3 text-stone-400" /> Longitudinal Clinical Lab Telemetry
               </span>
               <span className="badge-neutral font-mono">
                 6-Month Serial Blood Panels
@@ -598,7 +599,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
               </span>
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-bold text-[#12211d] tracking-tight flex items-center gap-2 font-serif-title">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#0a0a0a] tracking-tight flex items-center gap-2 font-serif-title">
               Biomarker Progress &amp; Serial Lab Tracking
             </h2>
             <p className="text-xs text-stone-400 max-w-3xl leading-relaxed">
@@ -607,24 +608,24 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
           </div>
 
           {/* Health Score Pill */}
-          <div className="bg-white px-3.5 py-2.5 rounded-xl border border-[#d7e5e1] flex items-center gap-2.5 self-start lg:self-auto">
-            <div className="w-7 h-7 rounded-lg bg-orange-500/10 text-orange-300 flex items-center justify-center font-bold">
+          <div className="bg-white px-3.5 py-2.5 rounded-xl border border-[#e3e3e3] flex items-center gap-2.5 self-start lg:self-auto">
+            <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-700 flex items-center justify-center font-bold">
               <CheckCircle2 className="w-4 h-4" />
             </div>
             <div>
               <span className="text-[10px] text-stone-500 uppercase font-semibold block">Biomarker Health Score</span>
-              <span className="text-xs font-bold text-[#12211d]">96 / 100 (Optimal Tier)</span>
+              <span className="text-xs font-bold text-[#0a0a0a]">96 / 100 (Optimal Tier)</span>
             </div>
           </div>
         </div>
 
         {/* Highlight Summary Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-white/[0.08]">
-          <div className="bg-white p-3 rounded-xl border border-[#d7e5e1]">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-[#e3e3e3]">
+          <div className="bg-white p-3 rounded-xl border border-[#e3e3e3]">
             <span className="text-[10px] uppercase font-semibold text-stone-500 tracking-wider flex items-center gap-1">
-              <Droplets className="w-3 h-3 text-orange-400" /> 25-OH Vitamin D
+              <Droplets className="w-3 h-3 text-stone-400" /> 25-OH Vitamin D
             </span>
-            <div className="text-lg font-bold text-[#12211d] mt-0.5 flex items-baseline gap-1">
+            <div className="text-lg font-bold text-[#0a0a0a] mt-0.5 flex items-baseline gap-1">
               72.8 <span className="text-[11px] text-stone-500 font-normal">ng/mL</span>
               <span className="badge-clinical text-[10px] ml-1">
                 +113%
@@ -633,11 +634,11 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
             <p className="text-[10px] text-stone-500 mt-0.5">Target: 50-80 ng/mL • Optimal</p>
           </div>
 
-          <div className="bg-white p-3 rounded-xl border border-[#d7e5e1]">
+          <div className="bg-white p-3 rounded-xl border border-[#e3e3e3]">
             <span className="text-[10px] uppercase font-semibold text-stone-500 tracking-wider flex items-center gap-1">
               <Flame className="w-3 h-3 text-amber-700" /> hs-CRP Inflammation
             </span>
-            <div className="text-lg font-bold text-[#12211d] mt-0.5 flex items-baseline gap-1">
+            <div className="text-lg font-bold text-[#0a0a0a] mt-0.5 flex items-baseline gap-1">
               0.28 <span className="text-[11px] text-stone-500 font-normal">mg/L</span>
               <span className="badge-clinical text-[10px] ml-1">
                 -88%
@@ -646,11 +647,11 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
             <p className="text-[10px] text-stone-500 mt-0.5">Target: &lt;0.5 mg/L • Ultra-Low</p>
           </div>
 
-          <div className="bg-white p-3 rounded-xl border border-[#d7e5e1]">
+          <div className="bg-white p-3 rounded-xl border border-[#e3e3e3]">
             <span className="text-[10px] uppercase font-semibold text-stone-500 tracking-wider flex items-center gap-1">
-              <Heart className="w-3 h-3 text-orange-400" /> Atherogenic ApoB
+              <Heart className="w-3 h-3 text-stone-400" /> Atherogenic ApoB
             </span>
-            <div className="text-lg font-bold text-[#12211d] mt-0.5 flex items-baseline gap-1">
+            <div className="text-lg font-bold text-[#0a0a0a] mt-0.5 flex items-baseline gap-1">
               68 <span className="text-[11px] text-stone-500 font-normal">mg/dL</span>
               <span className="badge-clinical text-[10px] ml-1">
                 -35%
@@ -659,11 +660,11 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
             <p className="text-[10px] text-stone-500 mt-0.5">Target: &lt;70 mg/dL • Optimal</p>
           </div>
 
-          <div className="bg-white p-3 rounded-xl border border-[#d7e5e1]">
+          <div className="bg-white p-3 rounded-xl border border-[#e3e3e3]">
             <span className="text-[10px] uppercase font-semibold text-stone-500 tracking-wider flex items-center gap-1">
               <Activity className="w-3 h-3 text-stone-400" /> Fasting Insulin
             </span>
-            <div className="text-lg font-bold text-[#12211d] mt-0.5 flex items-baseline gap-1">
+            <div className="text-lg font-bold text-[#0a0a0a] mt-0.5 flex items-baseline gap-1">
               3.9 <span className="text-[11px] text-stone-500 font-normal">uIU/mL</span>
               <span className="badge-clinical text-[10px] ml-1">
                 -50%
@@ -684,8 +685,8 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
             className={cn(
               "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer",
               activeMetricView === 'blood_panel_progress'
-                ? "bg-orange-600 text-white"
-                : "bg-white text-stone-400 border border-[#d7e5e1] hover:bg-white"
+                ? "bg-[#0a0a0a] text-white"
+                : "bg-white text-stone-400 border border-[#e3e3e3] hover:bg-[#f4f4f4]"
             )}
           >
             <TestTubes className="w-3.5 h-3.5" /> 
@@ -697,8 +698,8 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
             className={cn(
               "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer",
               activeMetricView === 'hrv_rhr'
-                ? "bg-orange-600 text-white"
-                : "bg-white text-stone-400 border border-[#d7e5e1] hover:bg-white"
+                ? "bg-[#0a0a0a] text-white"
+                : "bg-white text-stone-400 border border-[#e3e3e3] hover:bg-[#f4f4f4]"
             )}
           >
             <Activity className="w-3.5 h-3.5" /> HRV &amp; Resting HR
@@ -709,8 +710,8 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
             className={cn(
               "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer",
               activeMetricView === 'blood_pressure'
-                ? "bg-orange-600 text-white"
-                : "bg-white text-stone-400 border border-[#d7e5e1] hover:bg-white"
+                ? "bg-[#0a0a0a] text-white"
+                : "bg-white text-stone-400 border border-[#e3e3e3] hover:bg-[#f4f4f4]"
             )}
           >
             <HeartPulse className="w-3.5 h-3.5" /> Blood Pressure
@@ -721,8 +722,8 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
             className={cn(
               "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer",
               activeMetricView === 'glucose'
-                ? "bg-orange-600 text-white"
-                : "bg-white text-stone-400 border border-[#d7e5e1] hover:bg-white"
+                ? "bg-[#0a0a0a] text-white"
+                : "bg-white text-stone-400 border border-[#e3e3e3] hover:bg-[#f4f4f4]"
             )}
           >
             <Zap className="w-3.5 h-3.5" /> Fasting CGM
@@ -733,8 +734,8 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
             className={cn(
               "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer",
               activeMetricView === 'sleep'
-                ? "bg-orange-600 text-white"
-                : "bg-white text-stone-400 border border-[#d7e5e1] hover:bg-white"
+                ? "bg-[#0a0a0a] text-white"
+                : "bg-white text-stone-400 border border-[#e3e3e3] hover:bg-[#f4f4f4]"
             )}
           >
             <Moon className="w-3.5 h-3.5" /> Sleep Architecture
@@ -745,8 +746,8 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
             className={cn(
               "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer",
               activeMetricView === 'readiness'
-                ? "bg-orange-600 text-white"
-                : "bg-white text-stone-400 border border-[#d7e5e1] hover:bg-white"
+                ? "bg-[#0a0a0a] text-white"
+                : "bg-white text-stone-400 border border-[#e3e3e3] hover:bg-[#f4f4f4]"
             )}
           >
             <Gauge className="w-3.5 h-3.5" /> Daily Readiness
@@ -803,19 +804,19 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
             className="space-y-6"
           >
             {/* DYNAMIC BIOMARKER DEFICIENCY & ONE-CLICK ADD ALL ACTION BANNER */}
-            <div className="bg-white text-[#12211d] p-5 sm:p-6 rounded-2xl border border-[#d7e5e1] space-y-4">
+            <div className="bg-white text-[#0a0a0a] p-5 sm:p-6 rounded-2xl border border-[#e3e3e3] space-y-4">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="space-y-2 max-w-2xl">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="badge-clinical">
-                      <Sparkles className="w-3 h-3 text-orange-400" /> Targeted Clinical Protocol
+                      <Sparkles className="w-3 h-3 text-stone-400" /> Targeted Clinical Protocol
                     </span>
                     <span className="badge-neutral font-mono">
                       {allTargetedSupplements.length} Targeted Bio-Compounds Identified
                     </span>
                   </div>
 
-                  <h3 className="text-base sm:text-lg font-bold text-[#12211d] tracking-tight">
+                  <h3 className="text-base sm:text-lg font-bold text-[#0a0a0a] tracking-tight">
                     Targeted Regimen Stack Based on Your 6-Month Bloodwork
                   </h3>
                   <p className="text-xs text-stone-400 leading-relaxed">
@@ -824,16 +825,16 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                 </div>
 
                 {/* One-Click Add All Action Box */}
-                <div className="bg-white p-4 rounded-xl border border-[#d7e5e1] flex flex-col justify-between gap-2.5 w-full lg:w-76 flex-shrink-0">
-                  <div className="flex items-baseline justify-between border-b border-white/[0.08] pb-2">
+                <div className="bg-white p-4 rounded-xl border border-[#e3e3e3] flex flex-col justify-between gap-2.5 w-full lg:w-76 flex-shrink-0">
+                  <div className="flex items-baseline justify-between border-b border-[#e3e3e3] pb-2">
                     <div>
                       <span className="text-xs text-stone-400 block">Complete Protocol ({allTargetedSupplements.length} items):</span>
                       <div className="flex items-baseline gap-2">
-                        <span className="text-xl font-bold text-[#12211d]">${bundleDiscountedPrice}</span>
+                        <span className="text-xl font-bold text-[#0a0a0a]">${bundleDiscountedPrice}</span>
                         <span className="text-xs text-stone-500 line-through font-mono">${totalBundlePrice.toFixed(2)}</span>
                       </div>
                     </div>
-                    <span className="text-[10px] font-semibold text-orange-300 bg-orange-500/10 px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded">
                       Save 15%
                     </span>
                   </div>
@@ -843,7 +844,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                     className={cn(
                       "w-full py-2.5 px-4 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer",
                       batchAddedSuccess
-                        ? "bg-orange-600 text-white"
+                        ? "bg-[#0a0a0a] text-white"
                         : "btn-ink"
                     )}
                   >
@@ -862,12 +863,12 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
 
                   <div className="flex items-center justify-between text-[10px] text-stone-500">
                     <span className="flex items-center gap-1">
-                      <ShieldCheck className="w-3 h-3 text-orange-400" /> Cold-Chain Direct
+                      <ShieldCheck className="w-3 h-3 text-stone-400" /> Cold-Chain Direct
                     </span>
                     {onNavigateToTab && (
                       <button 
                         onClick={() => onNavigateToTab('supplements')}
-                        className="text-[#12211d] hover:underline font-medium flex items-center gap-0.5 cursor-pointer"
+                        className="text-[#0a0a0a] hover:underline font-medium flex items-center gap-0.5 cursor-pointer"
                       >
                         View Regimen <ChevronRight className="w-3 h-3" />
                       </button>
@@ -877,23 +878,23 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
               </div>
 
               {/* Targeted Supplement Quick Pills */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-3 border-t border-[#d7e5e1]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-3 border-t border-[#e3e3e3]">
                 {allTargetedSupplements.slice(0, 4).map(s => {
                   const isItemAdded = addedSuppIds.includes(s.id);
                   return (
                     <div 
                       key={s.id}
-                      className="p-2.5 rounded-lg bg-white border border-[#d7e5e1] flex items-center justify-between gap-2 text-xs"
+                      className="p-2.5 rounded-lg bg-white border border-[#e3e3e3] flex items-center justify-between gap-2 text-xs"
                     >
                       <div className="overflow-hidden">
-                        <span className="font-semibold text-[#12211d] block truncate text-[11px]">{s.name}</span>
+                        <span className="font-semibold text-[#0a0a0a] block truncate text-[11px]">{s.name}</span>
                         <span className="text-[10px] text-stone-400 truncate block">{s.targetedDeficiency}</span>
                       </div>
                       <button
                         onClick={() => handleAddSingleSupplement(s)}
                         className={cn(
                           "p-1.5 rounded-md flex-shrink-0 transition-colors text-[10px] font-semibold flex items-center gap-1 cursor-pointer",
-                          isItemAdded ? "bg-orange-600 text-white" : "btn-stone"
+                          isItemAdded ? "bg-[#0a0a0a] text-white" : "btn-stone"
                         )}
                         title={`Add ${s.name}`}
                       >
@@ -914,8 +915,8 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-extrabold text-[#12211d] flex items-center gap-2">
-                    <TestTubes className="w-4 h-4 text-orange-400" />
+                  <h3 className="text-sm font-extrabold text-[#0a0a0a] flex items-center gap-2">
+                    <TestTubes className="w-4 h-4 text-stone-400" />
                     Select Blood Panel Biomarker for Longitudinal Trajectory
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -924,13 +925,13 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                 </div>
 
                 {/* Secondary Comparison Dropdown */}
-                <div className="flex items-center gap-2 self-start sm:self-auto">
-                  <span className="text-xs text-slate-500 font-bold">Compare vs:</span>
+                <div className="flex items-center gap-2 self-start sm:self-auto min-w-0 max-w-full">
+                  <span className="text-xs text-slate-500 font-bold flex-shrink-0">Compare vs:</span>
                   <select
                     value={compareSecondaryKey}
                     onChange={(e) => setCompareSecondaryKey(e.target.value as MarkerKey | 'none')}
                     aria-label="Compare with secondary biomarker"
-                    className="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="min-w-0 max-w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   >
                     <option value="none">No Secondary Marker</option>
                     {Object.values(MARKER_DEFINITIONS).filter(m => m.key !== selectedMarkerKey).map(m => (
@@ -1009,7 +1010,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                   <span className="px-2.5 py-0.5 rounded-lg text-white text-[10px] font-extrabold uppercase tracking-wide" style={{ backgroundColor: primaryMarker.color }}>
                     Primary Target
                   </span>
-                  <h3 className="font-black text-lg text-[#12211d]">
+                  <h3 className="font-black text-lg text-[#0a0a0a]">
                     {primaryMarker.name}
                   </h3>
                   <span className="text-xs font-bold text-slate-500">
@@ -1059,11 +1060,11 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                     )}
                   </defs>
 
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#ececec" vertical={false} />
                   
                   <XAxis 
                     dataKey="month" 
-                    stroke="#64748b" 
+                    stroke="#616161" 
                     fontSize={12} 
                     tickLine={false}
                     tick={{ fontWeight: 600 }}
@@ -1127,14 +1128,14 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
 
                   <Tooltip 
                     contentStyle={{ 
-                      backgroundColor: '#0f172a', 
-                      borderColor: '#334155', 
-                      borderRadius: '16px', 
+                      backgroundColor: '#111111', 
+                      borderColor: '#333333', 
+                      borderRadius: '0', 
                       color: '#fff', 
                       fontSize: '12px',
-                      boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.3)'
+                      boxShadow: 'none'
                     }}
-                    labelStyle={{ fontWeight: 'black', color: '#38bdf8', marginBottom: '4px' }}
+                    labelStyle={{ fontWeight: 'black', color: '#c4c4c4', marginBottom: '4px' }}
                     formatter={(value: any, name: any) => {
                       return [`${value} ${primaryMarker.unit}`, name];
                     }}
@@ -1176,7 +1177,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
             <div className="p-4 sm:p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Pill className="w-4 h-4 text-orange-400" />
+                  <Pill className="w-4 h-4 text-stone-400" />
                   <h4 className="text-xs font-black uppercase text-slate-900 tracking-wider">
                     Targeted Compound Protocol for {primaryMarker.name}
                   </h4>
@@ -1208,7 +1209,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                         className={cn(
                           "w-full py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm",
                           isItemAdded
-                            ? "bg-orange-400 text-white"
+                            ? "bg-[#0a0a0a] text-white"
                             : "bg-slate-900 hover:bg-slate-800 text-white"
                         )}
                       >
@@ -1219,7 +1220,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                           </>
                         ) : (
                           <>
-                            <ShoppingCart className="w-3.5 h-3.5 text-orange-400" />
+                            <ShoppingCart className="w-3.5 h-3.5 text-stone-400" />
                             Add Supplement to Regimen (${supp.price.toFixed(2)})
                           </>
                         )}
@@ -1233,7 +1234,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
             {/* Protocol Milestones Timeline */}
             <div className="space-y-3 pt-2">
               <h4 className="text-xs uppercase font-black text-slate-400 tracking-wider flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-orange-400" />
+                <Layers className="w-4 h-4 text-stone-400" />
                 Intervention Milestones &amp; Protocol Correlation
               </h4>
 
@@ -1242,7 +1243,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                   <div key={d.month} className="p-3.5 bg-slate-50 hover:bg-slate-100/80 rounded-2xl border border-slate-200 space-y-1.5 transition-colors">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-orange-500"></span>
+                        <span className="w-2 h-2 rounded-full bg-[#0a0a0a]"></span>
                         {d.month} • {d.protocolMilestone}
                       </span>
                       <span className="text-[10px] font-bold text-slate-400">{d.drawDate}</span>
@@ -1260,8 +1261,8 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
             </div>
 
             {/* Clinical MD Insights Box */}
-            <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-900 to-[#1e293b] text-white rounded-2xl border border-slate-800 flex items-start gap-4">
-              <div className="w-10 h-10 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center flex-shrink-0">
+            <div className="p-4 sm:p-5 bg-[#0a0a0a] text-white border border-[#0a0a0a] flex items-start gap-4">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-700 flex items-center justify-center flex-shrink-0">
                 <Sparkles className="w-5 h-5" />
               </div>
               <div className="space-y-1">
@@ -1300,7 +1301,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                 <div className="p-2 bg-emerald-50 text-orange-400 rounded-xl">
                   <Activity className="w-5 h-5" />
                 </div>
-                <h3 className="font-extrabold text-base text-[#12211d]">Autonomic Nervous System: HRV vs Resting Heart Rate</h3>
+                <h3 className="font-extrabold text-base text-[#0a0a0a]">Autonomic Nervous System: HRV vs Resting Heart Rate</h3>
               </div>
               <p className="text-xs text-slate-500 mt-1">
                 rMSSD Heart Rate Variability (green area) inversely correlated with Resting Heart Rate (purple line).
@@ -1309,10 +1310,10 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
 
             <div className="flex items-center gap-4 text-xs font-bold">
               <span className="flex items-center gap-1.5 text-orange-500">
-                <span className="w-3 h-3 rounded-full bg-orange-500 inline-block"></span> HRV (ms)
+                <span className="w-3 h-3 rounded-full bg-[#0a0a0a] inline-block"></span> HRV (ms)
               </span>
               <span className="flex items-center gap-1.5 text-indigo-700">
-                <span className="w-3 h-3 rounded-full bg-orange-500 inline-block"></span> RHR (bpm)
+                <span className="w-3 h-3 rounded-full bg-[#0a0a0a] inline-block"></span> RHR (bpm)
               </span>
             </div>
           </div>
@@ -1322,27 +1323,27 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
               <AreaChart data={trendData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="hrvGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.0}/>
+                    <stop offset="5%" stopColor="#0a0a0a" stopOpacity={0.4}/>
+                    <stop offset="95%" stopColor="#0a0a0a" stopOpacity={0.0}/>
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="date" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis yAxisId="left" stroke="#10b981" fontSize={11} domain={[40, 100]} tickLine={false} />
-                <YAxis yAxisId="right" orientation="right" stroke="#6366f1" fontSize={11} domain={[35, 75]} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#ececec" />
+                <XAxis dataKey="date" stroke="#8a8a8a" fontSize={11} tickLine={false} />
+                <YAxis yAxisId="left" stroke="#0a0a0a" fontSize={11} domain={[40, 100]} tickLine={false} />
+                <YAxis yAxisId="right" orientation="right" stroke="#616161" fontSize={11} domain={[35, 75]} tickLine={false} />
                 <Tooltip 
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '16px', color: '#fff', fontSize: '12px' }}
-                  labelStyle={{ fontWeight: 'bold', color: '#94a3b8' }}
+                  contentStyle={{ backgroundColor: '#111111', borderColor: '#333333', borderRadius: '0', color: '#fff', fontSize: '12px' }}
+                  labelStyle={{ fontWeight: 'bold', color: '#8a8a8a' }}
                 />
-                <ReferenceLine yAxisId="left" y={60} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: 'Target Baseline (60ms)', fill: '#d97706', fontSize: 10 }} />
-                <Area yAxisId="left" type="monotone" dataKey="hrv" name="HRV (ms)" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#hrvGradient)" />
-                <Line yAxisId="right" type="monotone" dataKey="rhr" name="Resting HR (bpm)" stroke="#6366f1" strokeWidth={2.5} dot={{ r: 3, fill: '#6366f1' }} />
+                <ReferenceLine yAxisId="left" y={60} stroke="#0a0a0a" strokeDasharray="3 3" label={{ value: 'Target Baseline (60ms)', fill: '#c9371d', fontSize: 10 }} />
+                <Area yAxisId="left" type="monotone" dataKey="hrv" name="HRV (ms)" stroke="#0a0a0a" strokeWidth={3} fillOpacity={1} fill="url(#hrvGradient)" />
+                <Line yAxisId="right" type="monotone" dataKey="rhr" name="Resting HR (bpm)" stroke="#616161" strokeWidth={2.5} dot={{ r: 3, fill: '#616161' }} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
 
           <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex items-start gap-3 text-xs text-slate-700">
-            <Sparkles className="w-5 h-5 text-orange-500 flex-shrink-0 mt-0.5" />
+            <Sparkles className="w-5 h-5 text-stone-400 flex-shrink-0 mt-0.5" />
             <div>
               <span className="font-extrabold text-slate-900 block mb-0.5">CuasarX AI Medical Correlation Analysis:</span>
               <p className="leading-relaxed">
@@ -1371,7 +1372,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                 <div className="p-2 bg-orange-500/10 text-orange-500 rounded-xl">
                   <HeartPulse className="w-5 h-5" />
                 </div>
-                <h3 className="font-extrabold text-base text-[#12211d]">Systolic &amp; Diastolic Blood Pressure Dynamics</h3>
+                <h3 className="font-extrabold text-base text-[#0a0a0a]">Systolic &amp; Diastolic Blood Pressure Dynamics</h3>
               </div>
               <p className="text-xs text-slate-500 mt-1">
                 Omron Connect paired telemetry tracking arterial pressure trends over {timeframe} days.
@@ -1380,7 +1381,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
 
             <div className="flex items-center gap-4 text-xs font-bold">
               <span className="flex items-center gap-1.5 text-indigo-700">
-                <span className="w-3 h-3 rounded-full bg-orange-500 inline-block"></span> Systolic (mmHg)
+                <span className="w-3 h-3 rounded-full bg-[#0a0a0a] inline-block"></span> Systolic (mmHg)
               </span>
               <span className="flex items-center gap-1.5 text-cyan-700">
                 <span className="w-3 h-3 rounded-full bg-cyan-500 inline-block"></span> Diastolic (mmHg)
@@ -1391,16 +1392,16 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={trendData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="date" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#64748b" fontSize={11} domain={[60, 140]} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#ececec" />
+                <XAxis dataKey="date" stroke="#8a8a8a" fontSize={11} tickLine={false} />
+                <YAxis stroke="#616161" fontSize={11} domain={[60, 140]} tickLine={false} />
                 <Tooltip 
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '16px', color: '#fff', fontSize: '12px' }}
+                  contentStyle={{ backgroundColor: '#111111', borderColor: '#333333', borderRadius: '0', color: '#fff', fontSize: '12px' }}
                 />
-                <ReferenceLine y={120} stroke="#ef4444" strokeDasharray="3 3" label={{ value: 'Systolic Limit (120)', fill: '#ef4444', fontSize: 10 }} />
-                <ReferenceLine y={80} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: 'Diastolic Limit (80)', fill: '#f59e0b', fontSize: 10 }} />
-                <Line type="monotone" dataKey="systolic" name="Systolic" stroke="#6366f1" strokeWidth={3} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="diastolic" name="Diastolic" stroke="#06b6d4" strokeWidth={2.5} dot={{ r: 3 }} />
+                <ReferenceLine y={120} stroke="#c9371d" strokeDasharray="3 3" label={{ value: 'Systolic Limit (120)', fill: '#c9371d', fontSize: 10 }} />
+                <ReferenceLine y={80} stroke="#0a0a0a" strokeDasharray="3 3" label={{ value: 'Diastolic Limit (80)', fill: '#0a0a0a', fontSize: 10 }} />
+                <Line type="monotone" dataKey="systolic" name="Systolic" stroke="#616161" strokeWidth={3} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="diastolic" name="Diastolic" stroke="#8a8a8a" strokeWidth={2.5} dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -1425,7 +1426,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                 <div className="p-2 bg-cyan-50 text-cyan-600 rounded-xl">
                   <Zap className="w-5 h-5" />
                 </div>
-                <h3 className="font-extrabold text-base text-[#12211d]">CGM Continuous Fasting Glucose Stability</h3>
+                <h3 className="font-extrabold text-base text-[#0a0a0a]">CGM Continuous Fasting Glucose Stability</h3>
               </div>
               <p className="text-xs text-slate-500 mt-1">
                 Dexcom G7 telemetry showing glycemic variability and time in target range (70-110 mg/dL).
@@ -1438,18 +1439,18 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
               <AreaChart data={trendData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="glucoseGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.0}/>
+                    <stop offset="5%" stopColor="#8a8a8a" stopOpacity={0.4}/>
+                    <stop offset="95%" stopColor="#8a8a8a" stopOpacity={0.0}/>
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="date" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#06b6d4" fontSize={11} domain={[60, 140]} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#ececec" />
+                <XAxis dataKey="date" stroke="#8a8a8a" fontSize={11} tickLine={false} />
+                <YAxis stroke="#8a8a8a" fontSize={11} domain={[60, 140]} tickLine={false} />
                 <Tooltip 
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '16px', color: '#fff', fontSize: '12px' }}
+                  contentStyle={{ backgroundColor: '#111111', borderColor: '#333333', borderRadius: '0', color: '#fff', fontSize: '12px' }}
                 />
-                <ReferenceLine y={100} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: 'Fasting Threshold (100 mg/dL)', fill: '#d97706', fontSize: 10 }} />
-                <Area type="monotone" dataKey="glucose" name="Glucose (mg/dL)" stroke="#06b6d4" strokeWidth={3} fillOpacity={1} fill="url(#glucoseGradient)" />
+                <ReferenceLine y={100} stroke="#0a0a0a" strokeDasharray="3 3" label={{ value: 'Fasting Threshold (100 mg/dL)', fill: '#c9371d', fontSize: 10 }} />
+                <Area type="monotone" dataKey="glucose" name="Glucose (mg/dL)" stroke="#8a8a8a" strokeWidth={3} fillOpacity={1} fill="url(#glucoseGradient)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -1474,7 +1475,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                 <div className="p-2 bg-purple-50 text-purple-600 rounded-xl">
                   <Moon className="w-5 h-5" />
                 </div>
-                <h3 className="font-extrabold text-base text-[#12211d]">Sleep Quality &amp; Deep Stage Duration</h3>
+                <h3 className="font-extrabold text-base text-[#0a0a0a]">Sleep Quality &amp; Deep Stage Duration</h3>
               </div>
               <p className="text-xs text-slate-500 mt-1">
                 Oura Ring Gen 3 bedtime stage telemetry tracking sleep score vs deep sleep minutes.
@@ -1485,13 +1486,13 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={trendData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="date" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#a855f7" fontSize={11} domain={[0, 120]} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#ececec" />
+                <XAxis dataKey="date" stroke="#8a8a8a" fontSize={11} tickLine={false} />
+                <YAxis stroke="#0a0a0a" fontSize={11} domain={[0, 120]} tickLine={false} />
                 <Tooltip 
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '16px', color: '#fff', fontSize: '12px' }}
+                  contentStyle={{ backgroundColor: '#111111', borderColor: '#333333', borderRadius: '0', color: '#fff', fontSize: '12px' }}
                 />
-                <Bar dataKey="deepSleepMins" name="Deep Sleep (mins)" fill="#8b5cf6" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="deepSleepMins" name="Deep Sleep (mins)" fill="#0a0a0a" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -1516,7 +1517,7 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
                 <div className="p-2 bg-amber-50 text-amber-600 rounded-xl">
                   <Gauge className="w-5 h-5" />
                 </div>
-                <h3 className="font-extrabold text-base text-[#12211d]">Daily Readiness Score Correlation</h3>
+                <h3 className="font-extrabold text-base text-[#0a0a0a]">Daily Readiness Score Correlation</h3>
               </div>
               <p className="text-xs text-slate-500 mt-1">
                 Calculated multi-variable readiness engine combining WHOOP Strain, Oura Sleep, and HRV.
@@ -1529,17 +1530,17 @@ export function BiomarkerTrends({ user, onAddToCart, onNavigateToTab }: Biomarke
               <AreaChart data={trendData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="readinessGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0}/>
+                    <stop offset="5%" stopColor="#0a0a0a" stopOpacity={0.4}/>
+                    <stop offset="95%" stopColor="#0a0a0a" stopOpacity={0.0}/>
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="date" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#f59e0b" fontSize={11} domain={[40, 100]} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#ececec" />
+                <XAxis dataKey="date" stroke="#8a8a8a" fontSize={11} tickLine={false} />
+                <YAxis stroke="#0a0a0a" fontSize={11} domain={[40, 100]} tickLine={false} />
                 <Tooltip 
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '16px', color: '#fff', fontSize: '12px' }}
+                  contentStyle={{ backgroundColor: '#111111', borderColor: '#333333', borderRadius: '0', color: '#fff', fontSize: '12px' }}
                 />
-                <Area type="monotone" dataKey="readiness" name="Readiness Score" stroke="#f59e0b" strokeWidth={3} fillOpacity={1} fill="url(#readinessGradient)" />
+                <Area type="monotone" dataKey="readiness" name="Readiness Score" stroke="#0a0a0a" strokeWidth={3} fillOpacity={1} fill="url(#readinessGradient)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>

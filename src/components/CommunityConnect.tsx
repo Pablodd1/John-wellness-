@@ -30,10 +30,10 @@ export function CommunityConnect({ user, onEvaluateWithAi = () => {} }: Communit
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-orange-950 to-slate-900 text-white p-6 rounded-3xl border border-slate-800 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-[#0a0a0a] text-white p-6 border border-[#0a0a0a] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <span className="p-1.5 bg-orange-500/100/20 text-indigo-400 rounded-xl border border-orange-500/100/30">
+            <span className="p-1.5 bg-orange-500/20 text-indigo-400 rounded-xl border border-orange-500/30">
               <Users className="w-5 h-5" />
             </span>
             <h2 className="text-xl font-bold tracking-tight">Biohacking Community &amp; Operator Lounge</h2>
@@ -57,7 +57,7 @@ export function CommunityConnect({ user, onEvaluateWithAi = () => {} }: Communit
             onClick={() => setActiveTab('group_chat')}
             className={`flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-2 ${
               activeTab === 'group_chat'
-                ? 'bg-orange-500 text-white shadow-sm'
+                ? 'bg-[#0a0a0a] text-white shadow-sm'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
@@ -68,7 +68,7 @@ export function CommunityConnect({ user, onEvaluateWithAi = () => {} }: Communit
             onClick={() => setActiveTab('peer_matches')}
             className={`flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-2 ${
               activeTab === 'peer_matches'
-                ? 'bg-orange-500 text-white shadow-sm'
+                ? 'bg-[#0a0a0a] text-white shadow-sm'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
@@ -85,10 +85,10 @@ export function CommunityConnect({ user, onEvaluateWithAi = () => {} }: Communit
           {/* Persona Context Card */}
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <HumanAvatar name={user.name} size={48} className="w-12 h-12 rounded-full border-2 border-orange-500/100" />
+              <HumanAvatar name={user.name} size={48} className="w-12 h-12 rounded-full border-2 border-[#0a0a0a]" />
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-[#12211d] text-sm">{user.name}</h3>
+                  <h3 className="font-bold text-[#0a0a0a] text-sm">{user.name}</h3>
                   <span className="text-[10px] font-extrabold bg-orange-500/10 text-indigo-700 px-2 py-0.5 rounded-md border border-orange-500/25">
                     {user.lifestylePersona}
                   </span>
@@ -101,19 +101,19 @@ export function CommunityConnect({ user, onEvaluateWithAi = () => {} }: Communit
             <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold w-full sm:w-auto">
               <button
                 onClick={() => setActiveFilter('all')}
-                className={`px-3 py-1.5 rounded-lg transition-all flex-1 sm:flex-none ${activeFilter === 'all' ? 'bg-white text-[#12211d] shadow-sm' : 'text-stone-400 hover:text-[#12211d]'}`}
+                className={`px-3 py-1.5 rounded-lg transition-all flex-1 sm:flex-none ${activeFilter === 'all' ? 'bg-white text-[#0a0a0a] shadow-sm' : 'text-stone-400 hover:text-[#0a0a0a]'}`}
               >
                 All Matches
               </button>
               <button
                 onClick={() => setActiveFilter('workout')}
-                className={`px-3 py-1.5 rounded-lg transition-all flex-1 sm:flex-none ${activeFilter === 'workout' ? 'bg-white text-[#12211d] shadow-sm' : 'text-stone-400 hover:text-[#12211d]'}`}
+                className={`px-3 py-1.5 rounded-lg transition-all flex-1 sm:flex-none ${activeFilter === 'workout' ? 'bg-white text-[#0a0a0a] shadow-sm' : 'text-stone-400 hover:text-[#0a0a0a]'}`}
               >
                 Workout Peers
               </button>
               <button
                 onClick={() => setActiveFilter('coworking')}
-                className={`px-3 py-1.5 rounded-lg transition-all flex-1 sm:flex-none ${activeFilter === 'coworking' ? 'bg-white text-[#12211d] shadow-sm' : 'text-stone-400 hover:text-[#12211d]'}`}
+                className={`px-3 py-1.5 rounded-lg transition-all flex-1 sm:flex-none ${activeFilter === 'coworking' ? 'bg-white text-[#0a0a0a] shadow-sm' : 'text-stone-400 hover:text-[#0a0a0a]'}`}
               >
                 Executive Co-Working
               </button>
@@ -124,7 +124,7 @@ export function CommunityConnect({ user, onEvaluateWithAi = () => {} }: Communit
           {invitedPeer && (
             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between text-xs text-emerald-900 animate-in fade-in">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-orange-400 flex-shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-stone-400 flex-shrink-0" />
                 <span>
                   <strong>Invitation Sent to {invitedPeer}!</strong> Meeting request dispatched with synchronized low-stress window &amp; shared supplement protocol.
                 </span>
@@ -142,16 +142,16 @@ export function CommunityConnect({ user, onEvaluateWithAi = () => {} }: Communit
                     <div className="flex items-center gap-3">
                       <div className="relative">
                         <HumanAvatar name={peer.name} size={48} className="w-12 h-12 rounded-2xl" />
-                        <span className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white ${peer.onlineStatus === 'active' ? 'bg-orange-500' : 'bg-amber-500'}`} />
+                        <span className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white ${peer.onlineStatus === 'active' ? 'bg-[#0a0a0a]' : 'bg-amber-500'}`} />
                       </div>
                       <div>
-                        <h4 className="font-bold text-[#12211d] text-sm leading-tight">{peer.name}</h4>
+                        <h4 className="font-bold text-[#0a0a0a] text-sm leading-tight">{peer.name}</h4>
                         <p className="text-[11px] text-slate-500">{peer.role}</p>
                       </div>
                     </div>
 
-                    <span className="text-xs font-extrabold bg-orange-500/10 text-text-orange-300 px-2.5 py-1 rounded-xl border border-orange-500/25 flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 text-orange-500/100" />
+                    <span className="text-xs font-extrabold bg-emerald-500/10 text-emerald-700 px-2.5 py-1 rounded-xl border border-emerald-500/25 flex items-center gap-1">
+                      <Sparkles className="w-3 h-3 text-stone-400/100" />
                       {peer.compatibilityScore}% Match
                     </span>
                   </div>
@@ -202,9 +202,9 @@ export function CommunityConnect({ user, onEvaluateWithAi = () => {} }: Communit
                   {peer.coWorkingAvailable && (
                     <button
                       onClick={() => handleSendInvite(`${peer.name} (Co-Working Lounge)`)}
-                      className="w-full py-2 px-3 bg-orange-500/10 hover:bg-orange-500/15 text-text-orange-300 rounded-xl font-bold text-xs border border-orange-500/25 transition-colors flex items-center justify-center gap-2"
+                      className="w-full py-2 px-3 bg-emerald-500/10 hover:bg-emerald-500/15 text-emerald-700 rounded-xl font-bold text-xs border border-emerald-500/25 transition-colors flex items-center justify-center gap-2"
                     >
-                      <Briefcase className="w-3.5 h-3.5 text-orange-500" />
+                      <Briefcase className="w-3.5 h-3.5 text-stone-400" />
                       Schedule Executive Co-Working Session
                     </button>
                   )}

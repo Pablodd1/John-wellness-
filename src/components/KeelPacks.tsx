@@ -91,8 +91,8 @@ export function KeelPacks({ user, onAddToCart }: { user: UserProfile; onAddToCar
     <section aria-labelledby="keel-packs-heading" className="space-y-3">
       <div className="flex items-end justify-between flex-wrap gap-2">
         <div>
-          <h2 id="keel-packs-heading" className="text-lg font-bold text-[#12211d] font-serif-title flex items-center gap-2">
-            <Luggage className="w-4 h-4 text-orange-400" aria-hidden="true" />
+          <h2 id="keel-packs-heading" className="text-lg font-bold text-[#0a0a0a] font-serif-title flex items-center gap-2">
+            <Luggage className="w-4 h-4 text-stone-400" aria-hidden="true" />
             My AM · MID · PM KEEL Packs
           </h2>
           <p className="text-xs text-stone-400 mt-1 max-w-2xl">
@@ -103,7 +103,7 @@ export function KeelPacks({ user, onAddToCart }: { user: UserProfile; onAddToCar
         <span className={cn(
           'text-[10px] font-bold px-2 py-1 rounded-full border',
           mode === 'live' ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25'
-            : 'bg-white text-stone-400 border-[#d7e5e1]'
+            : 'bg-white text-stone-400 border-[#e3e3e3]'
         )}>
           {mode === 'live' ? 'OK Capsule · live' : mode === 'demo' ? 'Preview · fulfillment on onboarding' : 'Checking…'}
         </span>
@@ -117,11 +117,11 @@ export function KeelPacks({ user, onAddToCart }: { user: UserProfile; onAddToCar
             <div key={pack.key} className="soft-card p-4 flex flex-col gap-3">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-9 h-9 rounded-xl bg-white border border-[#d7e5e1] grid place-items-center">
-                    <Icon className="w-4 h-4 text-orange-300" aria-hidden="true" />
+                  <span className="w-9 h-9 rounded-xl bg-white border border-[#e3e3e3] grid place-items-center">
+                    <Icon className="w-4 h-4 text-stone-400" aria-hidden="true" />
                   </span>
                   <div>
-                    <h3 className="text-sm font-bold text-[#12211d] tracking-wide">{pack.label}</h3>
+                    <h3 className="text-sm font-bold text-[#0a0a0a] tracking-wide">{pack.label}</h3>
                     <span className="text-[11px] text-stone-400">{pack.tagline}</span>
                   </div>
                 </div>
@@ -135,15 +135,15 @@ export function KeelPacks({ user, onAddToCart }: { user: UserProfile; onAddToCar
               ) : (
                 <ul className="space-y-1.5" aria-label={`${pack.label} contents`}>
                   {pack.items.map((p) => (
-                    <li key={p.id} className="flex items-baseline justify-between gap-2 text-[11.5px]">
+                    <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 text-[11.5px]">
                       <span className="text-stone-200 truncate">{p.name}</span>
-                      <span className="text-stone-500 font-mono flex-shrink-0">{p.dailyDosage || '1'}</span>
+                      <span className="text-stone-500 font-mono whitespace-nowrap text-right">{p.dailyDosage || '1'}</span>
                     </li>
                   ))}
                 </ul>
               )}
 
-              <div className="mt-auto pt-2 border-t border-white/[0.06] flex items-center justify-between">
+              <div className="mt-auto pt-2 border-t border-[#e3e3e3] flex items-center justify-between">
                 <span className="text-[10px] text-stone-500">
                   30 sealed pouches · ${estimateCost(pack.items).toFixed(0)} est.
                 </span>
@@ -153,8 +153,8 @@ export function KeelPacks({ user, onAddToCart }: { user: UserProfile; onAddToCar
                   className={cn(
                     'px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer',
                     isAdded
-                      ? 'bg-white text-orange-300 border border-orange-500/25'
-                      : 'bg-orange-600 opacity-85 hover:opacity-100 hover:bg-orange-500 text-white'
+                      ? 'bg-white text-emerald-700 border border-emerald-500/25'
+                      : 'bg-[#0a0a0a] hover:bg-[#e2452a] text-white'
                   )}
                 >
                   {isAdded ? (

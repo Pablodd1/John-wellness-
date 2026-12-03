@@ -170,7 +170,7 @@ export function TelemedicineVisit({
         localStreamRef.current = null;
 
         const frame = DailyIframe.createFrame(dailyContainerRef.current, {
-          iframeStyle: { width: '100%', height: '100%', border: '0', borderRadius: '16px' },
+          iframeStyle: { width: '100%', height: '100%', border: '0', borderRadius: '0' },
           showLeaveButton: false,
           userName: mode === 'clinician' ? 'Clinician (this device)' : (patient.name || 'Patient'),
         });
@@ -308,8 +308,8 @@ export function TelemedicineVisit({
       const w = canvas.width;
       const h = canvas.height;
       const bg = ctx.createLinearGradient(0, 0, w, h);
-      bg.addColorStop(0, '#101b15');
-      bg.addColorStop(1, '#1d2b24');
+      bg.addColorStop(0, '#111111');
+      bg.addColorStop(1, '#1c1c1c');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
@@ -334,11 +334,11 @@ export function TelemedicineVisit({
         ctx.stroke();
       }
 
-      ctx.fillStyle = '#3d5643';
+      ctx.fillStyle = '#3d3d3d';
       ctx.beginPath();
       ctx.arc(w / 2, 300 + bobbing, 86, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#12211d';
+      ctx.fillStyle = '#0a0a0a';
       ctx.font = 'bold 64px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -431,19 +431,19 @@ export function TelemedicineVisit({
   const controlBtn = 'p-3 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
 
   return (
-    <div className="fixed inset-0 z-[90] bg-[#0d1210]/97 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[90] bg-[#0a0a0a]/97 backdrop-blur-sm">
       <div
         ref={containerRef}
         role="dialog"
         aria-modal="true"
         aria-label={`Telemedicine video visit with ${remoteName}`}
         tabIndex={-1}
-        className="h-full flex flex-col focus:outline-none text-[#12211d]"
+        className="h-full flex flex-col focus:outline-none text-[#0a0a0a]"
       >
         <p className="sr-only" role="status">{phaseStatus[phase]}</p>
 
         {/* Header */}
-        <header className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-[#d7e5e1]">
+        <header className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-[#e3e3e3]">
           <div className="flex items-center gap-3 min-w-0">
             <div className="p-2 rounded-xl bg-white/10">
               <Video className="w-4 h-4" aria-hidden="true" />
@@ -478,7 +478,7 @@ export function TelemedicineVisit({
             <div className="h-full overflow-y-auto flex items-start sm:items-center justify-center p-4">
               <form
                 onSubmit={handleConsentSubmit}
-                className="bg-white text-[#12211d] rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4"
+                className="bg-white text-[#0a0a0a] rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4"
               >
                 <div className="flex items-center gap-2 text-orange-400">
                   <ShieldCheck className="w-5 h-5" aria-hidden="true" />
@@ -491,28 +491,28 @@ export function TelemedicineVisit({
                     before delivering care this way.
                   </p>
                   <ul className="space-y-1.5" aria-label="Key points of the telehealth consent">
-                    <li className="flex gap-2"><Check className="w-3.5 h-3.5 text-orange-400 flex-shrink-0 mt-0.5" aria-hidden="true" /> Telehealth uses video/audio technology — quality can vary and connections may drop or delay.</li>
-                    <li className="flex gap-2"><Check className="w-3.5 h-3.5 text-orange-400 flex-shrink-0 mt-0.5" aria-hidden="true" /> The visit is not recorded. Your clinician documents notes in your chart as with an in-person visit.</li>
-                    <li className="flex gap-2"><Check className="w-3.5 h-3.5 text-orange-400 flex-shrink-0 mt-0.5" aria-hidden="true" /> <span><strong className="text-red-600">Telehealth is not for emergencies.</strong> For chest pain, breathing trouble, or any emergency, hang up and call 911.</span></li>
-                    <li className="flex gap-2"><Check className="w-3.5 h-3.5 text-orange-400 flex-shrink-0 mt-0.5" aria-hidden="true" /> You may withdraw consent at any time — before or during a visit — and switch to in-person care without penalty.</li>
-                    <li className="flex gap-2"><Check className="w-3.5 h-3.5 text-orange-400 flex-shrink-0 mt-0.5" aria-hidden="true" /> This demo runs entirely on your device: camera and microphone streams never leave your computer.</li>
+                    <li className="flex gap-2"><Check className="w-3.5 h-3.5 text-stone-400 flex-shrink-0 mt-0.5" aria-hidden="true" /> Telehealth uses video/audio technology — quality can vary and connections may drop or delay.</li>
+                    <li className="flex gap-2"><Check className="w-3.5 h-3.5 text-stone-400 flex-shrink-0 mt-0.5" aria-hidden="true" /> The visit is not recorded. Your clinician documents notes in your chart as with an in-person visit.</li>
+                    <li className="flex gap-2"><Check className="w-3.5 h-3.5 text-stone-400 flex-shrink-0 mt-0.5" aria-hidden="true" /> <span><strong className="text-red-600">Telehealth is not for emergencies.</strong> For chest pain, breathing trouble, or any emergency, hang up and call 911.</span></li>
+                    <li className="flex gap-2"><Check className="w-3.5 h-3.5 text-stone-400 flex-shrink-0 mt-0.5" aria-hidden="true" /> You may withdraw consent at any time — before or during a visit — and switch to in-person care without penalty.</li>
+                    <li className="flex gap-2"><Check className="w-3.5 h-3.5 text-stone-400 flex-shrink-0 mt-0.5" aria-hidden="true" /> This demo runs entirely on your device: camera and microphone streams never leave your computer.</li>
                   </ul>
                 </div>
 
-                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[#d7e5e1] bg-white cursor-pointer">
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[#e3e3e3] bg-white cursor-pointer">
                   <input
                     type="checkbox"
                     checked={consentChecked}
                     onChange={(e) => setConsentChecked(e.target.checked)}
                     className="accent-orange-500 w-4 h-4 mt-0.5"
                   />
-                  <span className="text-xs text-[#12211d] font-medium">
+                  <span className="text-xs text-[#0a0a0a] font-medium">
                     I have read and accept this telehealth informed consent, including the emergency guidance above.
                   </span>
                 </label>
 
                 <div>
-                  <label htmlFor="visit-signature" className="block font-bold text-xs text-[#12211d] mb-1">
+                  <label htmlFor="visit-signature" className="block font-bold text-xs text-[#0a0a0a] mb-1">
                     Electronic signature <span className="text-red-600">*</span>
                   </label>
                   <input
@@ -521,7 +521,7 @@ export function TelemedicineVisit({
                     value={signature}
                     onChange={(e) => setSignature(e.target.value)}
                     autoComplete="name"
-                    className="w-full px-3 py-2 rounded-lg border border-[#d7e5e1] bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white"
+                    className="w-full px-3 py-2 rounded-lg border border-[#e3e3e3] bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white"
                   />
                   <span className="text-[10px] text-stone-400 block mt-1">Typing your full name adopts and signs this consent electronically.</span>
                 </div>
@@ -551,13 +551,13 @@ export function TelemedicineVisit({
             </div>
           ) : (
             <div className="h-full flex items-center justify-center p-4">
-              <div className="bg-white text-[#12211d] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+              <div className="bg-white text-[#0a0a0a] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
                 <div className="flex items-center gap-2 text-amber-700">
                   <AlertTriangle className="w-5 h-5" aria-hidden="true" />
                   <h3 className="text-sm font-bold">Patient consent required before connecting</h3>
                 </div>
                 <p className="text-xs text-stone-400 leading-relaxed">
-                  <strong className="text-[#12211d]">{patient.name}</strong> has no telehealth informed consent on file.
+                  <strong className="text-[#0a0a0a]">{patient.name}</strong> has no telehealth informed consent on file.
                   You cannot connect until the patient reviews and signs the consent on their own device — you cannot
                   sign on their behalf.
                 </p>
@@ -586,7 +586,7 @@ export function TelemedicineVisit({
           {/* ---------- WAITING ROOM ---------- */}
           {phase === 'waiting' && (
             <div className="h-full flex flex-col items-center justify-center p-4 gap-5">
-              <div className="relative w-full max-w-2xl aspect-video bg-[#141b17] rounded-2xl overflow-hidden border border-[#d7e5e1] shadow-2xl">
+              <div className="relative w-full max-w-2xl aspect-video bg-[#111111] rounded-2xl overflow-hidden border border-[#e3e3e3] shadow-2xl">
                 <video
                   ref={localVideoRef}
                   autoPlay
@@ -605,15 +605,15 @@ export function TelemedicineVisit({
                 <span className="absolute bottom-2.5 left-3 text-[10px] font-bold bg-black/50 px-2 py-1 rounded-md">You ({mode === 'clinician' ? 'clinician' : 'patient'})</span>
               </div>
 
-              <div className="bg-white/5 border border-[#d7e5e1] rounded-2xl p-4 sm:p-5 max-w-2xl w-full space-y-3">
+              <div className="bg-white/5 border border-[#e3e3e3] rounded-2xl p-4 sm:p-5 max-w-2xl w-full space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-white/70">Device check</h3>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <li className="flex items-center gap-2 text-white/85">
-                    <span className={cn('w-2 h-2 rounded-full', micStatus === 'ready' ? 'bg-orange-400' : micStatus === 'checking' ? 'bg-amber-400' : 'bg-rose-400')} aria-hidden="true" />
+                    <span className={cn('w-2 h-2 rounded-full', micStatus === 'ready' ? 'bg-[#0a0a0a]' : micStatus === 'checking' ? 'bg-amber-400' : 'bg-rose-400')} aria-hidden="true" />
                     Microphone: {micStatus === 'ready' ? 'Ready' : micStatus === 'checking' ? 'Checking…' : micStatus === 'denied' ? 'Blocked' : 'Unsupported'}
                   </li>
                   <li className="flex items-center gap-2 text-white/85">
-                    <span className={cn('w-2 h-2 rounded-full', cameraStatus === 'ready' ? 'bg-orange-400' : cameraStatus === 'checking' ? 'bg-amber-400' : 'bg-rose-400')} aria-hidden="true" />
+                    <span className={cn('w-2 h-2 rounded-full', cameraStatus === 'ready' ? 'bg-[#0a0a0a]' : cameraStatus === 'checking' ? 'bg-amber-400' : 'bg-rose-400')} aria-hidden="true" />
                     Camera: {cameraStatus === 'ready' ? 'Ready' : cameraStatus === 'checking' ? 'Checking…' : cameraStatus === 'denied' ? 'Blocked — audio-only' : 'Unsupported'}
                   </li>
                 </ul>
@@ -625,13 +625,13 @@ export function TelemedicineVisit({
               <div className="flex items-center gap-3">
                 <button
                   onClick={handleClose}
-                  className="px-4 py-2.5 rounded-full border border-[#c9ddd7] hover:bg-white/10 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                  className="px-4 py-2.5 rounded-full border border-[#cfcfcf] hover:bg-white/10 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                 >
                   Leave
                 </button>
                 <button
                   onClick={handleJoin}
-                  className="px-5 py-2.5 rounded-full bg-orange-500 hover:bg-orange-400 text-white text-xs font-bold inline-flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                  className="px-5 py-2.5 rounded-full bg-[#0a0a0a] hover:bg-[#e2452a] text-white text-xs font-bold inline-flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                 >
                   <Video className="w-4 h-4" aria-hidden="true" /> Join visit
                 </button>
@@ -642,7 +642,7 @@ export function TelemedicineVisit({
           {/* ---------- CONNECTING / IN CALL ---------- */}
           {inCall && (
             <div className="h-full p-3 sm:p-5">
-              <div className="relative h-full max-w-5xl mx-auto rounded-2xl overflow-hidden bg-[#141b17] border border-[#d7e5e1] shadow-2xl">
+              <div className="relative h-full max-w-5xl mx-auto rounded-2xl overflow-hidden bg-[#111111] border border-[#e3e3e3] shadow-2xl">
                 {/* Live Daily.co video when a real room was created */}
                 {dailyRoomUrl && dailyState !== 'failed' && (
                   <div ref={dailyContainerRef} className="absolute inset-0" aria-label="Live video call frame" />
@@ -683,7 +683,7 @@ export function TelemedicineVisit({
                 )}
 
                 {/* Local PiP */}
-                <div className="absolute bottom-3 right-3 w-32 sm:w-44 aspect-video rounded-xl overflow-hidden border border-[#c9ddd7] bg-[#0d1210] shadow-lg">
+                <div className="absolute bottom-3 right-3 w-32 sm:w-44 aspect-video rounded-xl overflow-hidden border border-[#cfcfcf] bg-[#0a0a0a] shadow-lg">
                   <video
                     ref={localVideoRef}
                     autoPlay
@@ -707,7 +707,7 @@ export function TelemedicineVisit({
           {/* ---------- ENDED ---------- */}
           {phase === 'ended' && (
             <div className="h-full flex items-center justify-center p-4">
-              <div className="bg-white text-[#12211d] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+              <div className="bg-white text-[#0a0a0a] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
                 <div className="flex items-center gap-2 text-orange-400">
                   <Check className="w-5 h-5" aria-hidden="true" />
                   <h3 className="text-sm font-bold">Visit ended</h3>
@@ -736,7 +736,7 @@ export function TelemedicineVisit({
         {/* Controls (visible during connecting / in call). The Daily frame
             manages its own mic/cam, so device controls are hidden in that mode. */}
         {inCall && (
-          <footer className="flex items-center justify-center gap-2.5 sm:gap-3.5 px-4 py-4 border-t border-[#d7e5e1]">
+          <footer className="flex items-center justify-center gap-2.5 sm:gap-3.5 px-4 py-4 border-t border-[#e3e3e3]">
             {dailyState !== 'active' && (
               <>
             <button
@@ -768,7 +768,7 @@ export function TelemedicineVisit({
               aria-pressed={sharing}
               aria-label={sharing ? 'Stop screen sharing' : 'Share your screen'}
               title={sharing ? 'Stop sharing' : 'Share screen'}
-              className={cn(controlBtn, sharing ? 'bg-[#785328] hover:bg-amber-600' : 'bg-white/10 hover:bg-white/20')}
+              className={cn(controlBtn, sharing ? 'bg-[#c9371d] hover:bg-amber-600' : 'bg-white/10 hover:bg-white/20')}
             >
               <MonitorUp className="w-5 h-5" aria-hidden="true" />
             </button>

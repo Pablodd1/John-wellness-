@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0e100f" />
+    <meta name="theme-color" content="#ffffff" />
     <title>CuasarX Longevity By Keel — Precision Bio-Intelligence &amp; Regimens</title>
     <meta name="description" content="CuasarX Longevity By Keel: Clinical longevity marketplace, daily supplement management, organ system biological age modeling, and bio-intelligence optimization." />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   </head>
-  <body class="bg-[#0e100f] bg-office text-[#f4f2ec] antialiased selection:bg-orange-600 selection:text-white">
+  <body class="bg-white text-[#0a0a0a] antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
 
@@ -18,11 +18,12 @@
       Quasar Keel — voice receptionist (VoiceLayer, generic drop-in; site data is
       fed by the app via VoiceLayer.setSignals, advice via the aiAnswer hook
       which is gated by the user's AI-processing consent).
-      Hide: minimize to the edge tab, "Turn off voice help", or ?voicelayer=off.
-      Voice interactions are logged as intent events only when Product
-      Analytics consent is on (see Privacy & Consent).
-    -->
-    <link rel="stylesheet" href="/voicelayer/voicelayer.css">
+    Hide: minimize to the edge tab, "Turn off voice help", or ?voicelayer=off.
+    Voice interactions are logged as intent events only when Product
+    Analytics consent is on (see Privacy & Consent).
+    The widget loads voicelayer.css inside its own shadow root — do not link it here
+    (its page-wide element rules would outrank the app's utilities; see src/index.css).
+  -->
     <script>
       window.VoiceLayerConfig = {
         apiBase: (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:8790/api/voice' : (window.__VOICELAYER_API_BASE || '/api/voice'),

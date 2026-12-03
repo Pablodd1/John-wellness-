@@ -269,13 +269,13 @@ export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
   return (
     <div className="max-w-2xl mx-auto flex flex-col h-[calc(100vh-190px)] min-h-[480px]">
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-[#d7e5e1]">
+      <div className="flex items-center justify-between pb-3 border-b border-[#e3e3e3]">
         <div className="flex items-center gap-2.5">
           <span className="p-2 rounded-xl bg-orange-500/15 border border-orange-500/25">
-            <Zap className="w-4 h-4 text-orange-400" aria-hidden="true" />
+            <Zap className="w-4 h-4 text-stone-400" aria-hidden="true" />
           </span>
           <div>
-            <h1 className="text-sm font-bold text-[#12211d]">Quick Assist</h1>
+            <h1 className="text-sm font-bold text-[#0a0a0a]">Quick Assist</h1>
             <p className="text-[10px] text-stone-500">Connected to everything — calendar, meds, orders, readings, catalog</p>
           </div>
         </div>
@@ -285,7 +285,7 @@ export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
           aria-label={speakOn ? 'Turn voice replies off' : 'Turn voice replies on'}
           title={speakOn ? 'Voice replies on' : 'Voice replies off'}
           className={cn('p-2 rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500',
-            speakOn ? 'bg-orange-500/20 text-orange-400' : 'text-stone-400 hover:bg-white/5')}
+            speakOn ? 'bg-emerald-500/20 text-emerald-700' : 'text-stone-400 hover:bg-white/5')}
         >
           {speakOn ? <Volume2 className="w-4 h-4" aria-hidden="true" /> : <VolumeX className="w-4 h-4" aria-hidden="true" />}
         </button>
@@ -298,8 +298,8 @@ export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
             <div className={cn(
               'max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed whitespace-pre-wrap',
               m.role === 'user'
-                ? 'bg-orange-600 text-white rounded-br-sm'
-                : 'bg-white border border-[#d7e5e1] text-[#12211d] rounded-bl-sm'
+                ? 'bg-[#0a0a0a] text-white rounded-br-sm'
+                : 'bg-white border border-[#e3e3e3] text-[#0a0a0a] rounded-bl-sm'
             )}>
               {m.text}
               <span className={cn('block mt-1 text-[9px]', m.role === 'user' ? 'text-white/60' : 'text-stone-500')}>
@@ -310,8 +310,8 @@ export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
         ))}
         {busy && (
           <div className="flex justify-start">
-            <div className="px-3.5 py-2.5 rounded-2xl bg-white border border-[#d7e5e1] text-xs text-stone-400 inline-flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse" aria-hidden="true" />
+            <div className="px-3.5 py-2.5 rounded-2xl bg-white border border-[#e3e3e3] text-xs text-stone-400 inline-flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0a0a0a] animate-pulse" aria-hidden="true" />
               Checking your data…
             </div>
           </div>
@@ -325,7 +325,7 @@ export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
           <button
             key={c}
             onClick={() => ask(c)}
-            className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white border border-[#d7e5e1] text-stone-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white border border-[#e3e3e3] text-stone-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
           >
             {c}
           </button>
@@ -335,7 +335,7 @@ export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
       {/* Input */}
       <form
         onSubmit={(e) => { e.preventDefault(); const v = input; setInput(''); ask(v); }}
-        className="flex items-center gap-2 p-2 rounded-2xl bg-white border border-[#d7e5e1] focus-within:border-orange-500/40 transition-colors"
+        className="flex items-center gap-2 p-2 rounded-2xl bg-white border border-[#e3e3e3] focus-within:border-orange-500/40 transition-colors"
       >
         <button
           type="button"
@@ -354,13 +354,13 @@ export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={listening ? 'Listening…' : 'Ask anything, or command: "open insights"…'}
-          className="flex-1 bg-transparent text-xs text-[#12211d] placeholder-stone-500 focus:outline-none"
+          className="flex-1 bg-transparent text-xs text-[#0a0a0a] placeholder-stone-500 focus:outline-none"
         />
         <button
           type="submit"
           disabled={!input.trim() || busy}
           aria-label="Send"
-          className="p-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+          className="p-2.5 rounded-xl bg-[#0a0a0a] hover:bg-[#e2452a] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
         >
           <Send className="w-4 h-4" aria-hidden="true" />
         </button>

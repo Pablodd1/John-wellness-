@@ -54,17 +54,17 @@ export function AuthGate() {
     }
   };
 
-  const field = 'w-full pl-9 pr-3 py-2.5 rounded-xl text-xs bg-white border border-[#d7e5e1] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white';
+  const field = 'w-full pl-9 pr-3 py-2.5 rounded-xl text-xs bg-white border border-[#e3e3e3] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white';
 
   return (
     <div className="min-h-screen flex items-start justify-center p-4 pt-[38vh] pb-12">
-      <div className="bg-white rounded-3xl border border-[#d7e5e1] shadow-sm p-6 sm:p-8 w-full max-w-md space-y-5">
+      <div className="bg-white rounded-3xl border border-[#e3e3e3] shadow-sm p-6 sm:p-8 w-full max-w-md space-y-5">
         <div className="flex items-center gap-3">
           <div className="p-2.5 bg-orange-500/10 rounded-xl border border-orange-500/25">
-            <ShieldCheck className="w-6 h-6 text-orange-400" aria-hidden="true" />
+            <ShieldCheck className="w-6 h-6 text-stone-400" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-[#12211d]">
+            <h1 className="text-lg font-bold text-[#0a0a0a]">
               {mode === 'signin' ? 'Sign in to your account' : 'Create your account'}
             </h1>
             <p className="text-[11px] text-stone-400 leading-relaxed">
@@ -127,7 +127,7 @@ export function AuthGate() {
             </p>
           )}
           {notice && (
-            <p role="status" className="text-[11px] text-orange-300 font-semibold p-2.5 rounded-lg border border-orange-500/25 bg-orange-500/10">
+            <p role="status" className="text-[11px] text-emerald-700 font-semibold p-2.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10">
               {notice}
             </p>
           )}
@@ -146,7 +146,7 @@ export function AuthGate() {
         <button
           onClick={handleGuest}
           disabled={busy}
-          className="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
+          className="w-full py-3 rounded-xl bg-[#0a0a0a] hover:bg-[#e2452a] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
         >
           <Zap className="w-4 h-4" aria-hidden="true" />
           {busy ? 'Entering…' : 'Skip — enter as guest tester (1 click)'}
@@ -155,12 +155,12 @@ export function AuthGate() {
         <button
           type="button"
           onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(null); setNotice(null); }}
-          className="w-full text-[11px] font-semibold text-stone-400 hover:text-[#12211d] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded"
+          className="w-full text-[11px] font-semibold text-stone-400 hover:text-[#0a0a0a] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded"
         >
           {mode === 'signin' ? 'No account yet? Create one' : 'Already have an account? Sign in'}
         </button>
 
-        <p className="text-[10px] text-stone-400 flex items-start gap-1.5 p-2.5 rounded-lg bg-white border border-[#d7e5e1]">
+        <p className="text-[10px] text-stone-400 flex items-start gap-1.5 p-2.5 rounded-lg bg-white border border-[#e3e3e3]">
           <Database className="w-3 h-3 flex-shrink-0 mt-0.5" aria-hidden="true" />
           <span>Your account is protected: information is sent over an encrypted connection, and each member can only ever see their own information.</span>
         </p>

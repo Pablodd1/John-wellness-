@@ -107,12 +107,12 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
       {/* ======================================================== */}
       {/* 1. HERO HEADER: AOSM SYSTEM & LONGEVITY ADVANTAGE       */}
       {/* ======================================================== */}
-      <div className="bg-white text-[#12211d] rounded-2xl p-6 sm:p-7 border border-[#d7e5e1] space-y-6">
+      <div className="bg-white text-[#0a0a0a] rounded-2xl p-6 sm:p-7 border border-[#e3e3e3] space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
               <span className="badge-clinical">
-                <Sparkles className="w-3 h-3 text-orange-400" /> Biological Longevity Engine
+                <Sparkles className="w-3 h-3 text-stone-400" /> Biological Longevity Engine
               </span>
               <span className="badge-neutral font-mono">
                 AOSM Technology
@@ -122,7 +122,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
               </span>
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-bold text-[#12211d] tracking-tight leading-tight font-serif-title">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#0a0a0a] tracking-tight leading-tight font-serif-title">
               Advanced Organ System Modeling (AOSM)
             </h1>
             
@@ -132,14 +132,14 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
           </div>
 
           {/* Biological Age Box */}
-          <div className="bg-white border border-[#d7e5e1] rounded-xl p-4 flex-shrink-0 w-full lg:w-76 space-y-3">
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
+          <div className="bg-white border border-[#e3e3e3] rounded-xl p-4 flex-shrink-0 w-full lg:w-76 space-y-3">
+            <div className="flex items-center justify-between border-b border-[#e3e3e3] pb-2.5">
               <div>
                 <span className="text-[10px] uppercase font-semibold text-stone-500 block tracking-wider">
                   Biological System Age
                 </span>
                 <div className="flex items-baseline gap-1.5 mt-0.5">
-                  <span className="text-2xl font-bold text-[#12211d]">
+                  <span className="text-2xl font-bold text-[#0a0a0a]">
                     {executiveReport.overallBiologicalAge}
                   </span>
                   <span className="text-xs text-stone-500 font-mono">
@@ -152,27 +152,27 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
                 <span className="text-[10px] uppercase font-semibold text-stone-500 block tracking-wider">
                   Advantage
                 </span>
-                <span className="text-xs font-semibold text-orange-300 bg-orange-500/10 px-2 py-0.5 rounded border border-orange-500/25 inline-block mt-0.5 font-mono">
+                <span className="text-xs font-semibold text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/25 inline-block mt-0.5 font-mono">
                   -{executiveReport.longevityAdvantageYears} yrs
                 </span>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="bg-white p-2 rounded-lg border border-[#d7e5e1]">
+              <div className="bg-white p-2 rounded-lg border border-[#e3e3e3]">
                 <span className="text-[10px] text-stone-500 block font-medium">Pace of Aging</span>
-                <span className="text-sm font-bold text-[#12211d]">
+                <span className="text-sm font-bold text-[#0a0a0a]">
                   {executiveReport.paceOfAging}x
                 </span>
                 <span className="text-[9px] text-stone-500 block font-mono">yr / calendar yr</span>
               </div>
 
-              <div className="bg-white p-2 rounded-lg border border-[#d7e5e1]">
+              <div className="bg-white p-2 rounded-lg border border-[#e3e3e3]">
                 <span className="text-[10px] text-stone-500 block font-medium">System Reserve</span>
-                <span className="text-sm font-bold text-orange-300">
+                <span className="text-sm font-bold text-emerald-700">
                   {executiveReport.overallReserveScore}%
                 </span>
-                <span className="text-[9px] text-orange-300 font-medium block">Optimal Reserve</span>
+                <span className="text-[9px] text-emerald-700 font-medium block">Optimal Reserve</span>
               </div>
             </div>
 
@@ -196,7 +196,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
         </div>
 
         {/* 4-Step Journey */}
-        <div className="pt-4 border-t border-white/[0.08]">
+        <div className="pt-4 border-t border-[#e3e3e3]">
           <span className="text-[10px] uppercase font-semibold text-stone-500 block tracking-wider mb-2.5">
             The 4-Step AOSM Concierge Journey
           </span>
@@ -209,13 +209,13 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
             ].map(st => (
               <div 
                 key={st.step}
-                className="bg-white border border-[#d7e5e1] rounded-xl p-3 flex items-start gap-2.5"
+                className="bg-white border border-[#e3e3e3] rounded-xl p-3 flex items-start gap-2.5"
               >
-                <div className="w-6 h-6 rounded-md bg-orange-600 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">
+                <div className="w-6 h-6 rounded-md bg-[#0a0a0a] text-white flex items-center justify-center font-bold text-xs flex-shrink-0">
                   {st.step}
                 </div>
                 <div className="min-w-0">
-                  <span className="font-semibold text-xs text-[#12211d] block truncate">{st.title}</span>
+                  <span className="font-semibold text-xs text-[#0a0a0a] block truncate">{st.title}</span>
                   <p className="text-[11px] text-stone-400 leading-tight mt-0.5">{st.desc}</p>
                 </div>
               </div>
@@ -227,14 +227,14 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
       {/* ======================================================== */}
       {/* 2. SUB-VIEW SELECTOR                                     */}
       {/* ======================================================== */}
-      <div className="flex flex-wrap gap-1.5 p-1 bg-white rounded-xl border border-[#d7e5e1]">
+      <div className="flex flex-wrap gap-1.5 p-1 bg-white rounded-xl border border-[#e3e3e3]">
         <button
           onClick={() => setActiveView('map')}
           className={cn(
             "flex-1 min-w-[150px] px-3 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer",
             activeView === 'map'
-              ? "bg-orange-600 text-white"
-              : "text-stone-400 hover:text-[#12211d] hover:bg-white"
+              ? "bg-[#0a0a0a] text-white"
+              : "text-stone-400 hover:text-[#0a0a0a] hover:bg-[#f4f4f4]"
           )}
         >
           <Dna className="w-3.5 h-3.5" />
@@ -246,8 +246,8 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
           className={cn(
             "flex-1 min-w-[150px] px-3 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer",
             activeView === 'roadmap'
-              ? "bg-orange-600 text-white"
-              : "text-stone-400 hover:text-[#12211d] hover:bg-white"
+              ? "bg-[#0a0a0a] text-white"
+              : "text-stone-400 hover:text-[#0a0a0a] hover:bg-[#f4f4f4]"
           )}
         >
           <Compass className="w-3.5 h-3.5" />
@@ -259,8 +259,8 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
           className={cn(
             "flex-1 min-w-[150px] px-3 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer",
             activeView === 'report'
-              ? "bg-orange-600 text-white"
-              : "text-stone-400 hover:text-[#12211d] hover:bg-white"
+              ? "bg-[#0a0a0a] text-white"
+              : "text-stone-400 hover:text-[#0a0a0a] hover:bg-[#f4f4f4]"
           )}
         >
           <FileText className="w-3.5 h-3.5" />
@@ -275,8 +275,8 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-black text-[#12211d] flex items-center gap-2">
-                <Layers className="w-5 h-5 text-orange-400" />
+              <h2 className="text-lg font-black text-[#0a0a0a] flex items-center gap-2">
+                <Layers className="w-5 h-5 text-stone-400" />
                 <span>Nine Major Organ Systems Biological Telemetry</span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -286,7 +286,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
 
             <div className="flex items-center gap-2 text-xs">
               <span className="flex items-center gap-1 text-slate-600">
-                <span className="w-2.5 h-2.5 rounded-full bg-orange-500"></span> Preserved Reserve
+                <span className="w-2.5 h-2.5 rounded-full bg-[#0a0a0a]"></span> Preserved Reserve
               </span>
               <span className="flex items-center gap-1 text-slate-600 ml-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Accelerated / Action Needed
@@ -308,7 +308,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
                   onClick={() => setSelectedOrgan(organ)}
                   className={cn(
                     "bg-white rounded-2xl border p-5 transition-all cursor-pointer relative flex flex-col justify-between space-y-4 hover:shadow-lg",
-                    isSelected ? "border-orange-500 ring-2 ring-orange-500/20 shadow-md" : "border-slate-200 hover:border-slate-300"
+                    isSelected ? "border-[#0a0a0a] ring-2 ring-orange-500/20 shadow-md" : "border-slate-200 hover:border-slate-300"
                   )}
                 >
                   <div className="space-y-3">
@@ -322,7 +322,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
                           <Icon className="w-5 h-5" />
                         </div>
                         <div>
-                          <h3 className="font-extrabold text-[#12211d] text-sm leading-tight">
+                          <h3 className="font-extrabold text-[#0a0a0a] text-sm leading-tight">
                             {organ.name}
                           </h3>
                           <span className="text-[11px] text-slate-400 font-medium block">
@@ -362,7 +362,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
                             <div 
                               className={cn(
                                 "h-full rounded-full",
-                                organ.biologicalReservePercent >= 80 ? "bg-orange-500" : "bg-amber-500"
+                                organ.biologicalReservePercent >= 80 ? "bg-[#0a0a0a]" : "bg-amber-500"
                               )}
                               style={{ width: `${organ.biologicalReservePercent}%` }}
                             />
@@ -417,7 +417,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
             <div className="bg-slate-900 text-white rounded-3xl p-6 border border-slate-800 shadow-xl space-y-4">
               <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="p-3 bg-orange-500/20 text-orange-400 rounded-xl border border-orange-500/30">
+                  <div className="p-3 bg-emerald-500/20 text-emerald-700 rounded-xl border border-emerald-500/30">
                     <Activity className="w-6 h-6" />
                   </div>
                   <div>
@@ -467,7 +467,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   onClick={() => setActiveView('roadmap')}
-                  className="px-4 py-2 bg-orange-500 hover:bg-orange-500/100 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
+                  className="px-4 py-2 bg-[#0a0a0a] hover:bg-[#e2452a] text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
                 >
                   <Compass className="w-4 h-4" />
                   <span>View in 90-Day Roadmap</span>
@@ -485,8 +485,8 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-black text-[#12211d] flex items-center gap-2">
-                <Compass className="w-5 h-5 text-orange-500" />
+              <h2 className="text-lg font-black text-[#0a0a0a] flex items-center gap-2">
+                <Compass className="w-5 h-5 text-stone-400" />
                 <span>Personalized 90-Day Longevity Roadmap</span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -512,7 +512,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
                   key={phase.phaseNumber}
                   className={cn(
                     "bg-white rounded-3xl border p-6 shadow-sm transition-all space-y-5",
-                    phase.status === 'in_progress' ? "border-indigo-300 ring-2 ring-orange-500/100/10" : "border-slate-200"
+                    phase.status === 'in_progress' ? "border-indigo-300 ring-2 ring-orange-500/10" : "border-slate-200"
                   )}
                 >
                   {/* Phase Header */}
@@ -520,7 +520,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
                     <div className="flex items-center gap-3">
                       <div className={cn(
                         "w-10 h-10 rounded-2xl flex items-center justify-center font-black text-sm",
-                        phase.status === 'in_progress' ? "bg-orange-500 text-white" : "bg-slate-100 text-slate-700"
+                        phase.status === 'in_progress' ? "bg-[#0a0a0a] text-white" : "bg-slate-100 text-slate-700"
                       )}>
                         P{phase.phaseNumber}
                       </div>
@@ -536,7 +536,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
                             {phase.status === 'in_progress' ? 'Active Regimen' : 'Upcoming Phase'}
                           </span>
                         </div>
-                        <h3 className="text-base sm:text-lg font-black text-[#12211d]">
+                        <h3 className="text-base sm:text-lg font-black text-[#0a0a0a]">
                           {phase.title}
                         </h3>
                         <p className="text-xs text-slate-500">
@@ -552,7 +552,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
                       </div>
                       <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
                         <div 
-                          className="h-full bg-orange-500 rounded-full transition-all duration-300"
+                          className="h-full bg-[#0a0a0a] rounded-full transition-all duration-300"
                           style={{ width: `${percent}%` }}
                         />
                       </div>
@@ -583,7 +583,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
                               </span>
                               <div className={cn(
                                 "w-5 h-5 rounded-full flex items-center justify-center border transition-colors",
-                                item.completed ? "bg-orange-400 border-orange-400 text-white" : "border-slate-300 bg-white"
+                                item.completed ? "bg-[#0a0a0a] border-orange-400 text-white" : "border-slate-300 bg-white"
                               )}>
                                 {item.completed && <Check className="w-3 h-3 stroke-[3]" />}
                               </div>
@@ -610,7 +610,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
                     <Target className="w-5 h-5 text-indigo-700 flex-shrink-0" />
                     <div>
                       <span className="font-bold text-orange-950">Phase Milestone Target:</span>
-                      <p className="text-text-orange-300 mt-0.5">{phase.keyMilestone}</p>
+                      <p className="text-emerald-700 mt-0.5">{phase.keyMilestone}</p>
                     </div>
                   </div>
                 </div>
@@ -628,14 +628,14 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="bg-orange-400 text-white text-[10px] font-black px-2.5 py-0.5 rounded uppercase">
+                <span className="bg-[#0a0a0a] text-white text-[10px] font-black px-2.5 py-0.5 rounded uppercase">
                   Verified Executive Summary
                 </span>
                 <span className="text-xs text-slate-400">
                   Ref: AOSM-2026-Q3
                 </span>
               </div>
-              <h2 className="text-2xl font-black text-[#12211d]">
+              <h2 className="text-2xl font-black text-[#0a0a0a]">
                 Executive Healthspan &amp; Biological Reserve Report
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -656,8 +656,8 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
 
           {/* Top Opportunities Grid */}
           <div className="space-y-3">
-            <h3 className="font-extrabold text-[#12211d] text-sm flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-orange-400" />
+            <h3 className="font-extrabold text-[#0a0a0a] text-sm flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-stone-400" />
               <span>Priority Health Opportunities (AOSM High-Impact Focus)</span>
             </h3>
 
@@ -687,7 +687,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
 
           {/* Organ Systems Overview Table */}
           <div className="space-y-3 pt-4 border-t border-slate-100">
-            <h3 className="font-extrabold text-[#12211d] text-sm">
+            <h3 className="font-extrabold text-[#0a0a0a] text-sm">
               Comprehensive 9-Organ Systems Scorecard
             </h3>
 
@@ -706,8 +706,8 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
                 <tbody className="divide-y divide-slate-100">
                   {organSystems.map(s => (
                     <tr key={s.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-3 font-bold text-[#12211d]">{s.name}</td>
-                      <td className="py-3 px-3 font-black text-[#12211d]">{s.biologicalAge} yrs</td>
+                      <td className="py-3 px-3 font-bold text-[#0a0a0a]">{s.name}</td>
+                      <td className="py-3 px-3 font-black text-[#0a0a0a]">{s.biologicalAge} yrs</td>
                       <td className="py-3 px-3 font-bold">
                         <span className={cn(
                           "px-2 py-0.5 rounded text-[11px]",
@@ -717,7 +717,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
                         </span>
                       </td>
                       <td className="py-3 px-3">
-                        <span className="font-bold text-[#12211d]">{s.biologicalReservePercent}%</span>
+                        <span className="font-bold text-[#0a0a0a]">{s.biologicalReservePercent}%</span>
                       </td>
                       <td className="py-3 px-3 font-semibold capitalize text-slate-600">{s.agingVelocity}</td>
                       <td className="py-3 px-3 text-slate-600 max-w-[260px] truncate">{s.priorityAction}</td>
@@ -741,13 +741,13 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
                 <span className="text-[10px] bg-slate-900 text-white font-extrabold px-2.5 py-0.5 rounded uppercase">
                   AOSM Clinical Telemetry Document
                 </span>
-                <h2 className="text-xl font-black text-[#12211d] mt-1">
+                <h2 className="text-xl font-black text-[#0a0a0a] mt-1">
                   Executive Healthspan &amp; 9-Organ Systems Roadmap
                 </h2>
               </div>
               <button 
                 onClick={() => setReportModalOpen(false)}
-                className="p-2 text-slate-400 hover:text-[#12211d] rounded-lg hover:bg-white"
+                className="p-2 text-slate-400 hover:text-[#0a0a0a] rounded-lg hover:bg-[#f4f4f4]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -757,7 +757,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
               <div>
                 <span className="text-[10px] text-slate-500 font-bold uppercase">Chronological Age</span>
-                <span className="text-lg font-black text-[#12211d] block mt-0.5">{user.age || 42} years</span>
+                <span className="text-lg font-black text-[#0a0a0a] block mt-0.5">{user.age || 42} years</span>
               </div>
               <div>
                 <span className="text-[10px] text-slate-500 font-bold uppercase">Biological Age</span>
@@ -775,7 +775,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
 
             {/* 9 Organ Systems Summary */}
             <div className="space-y-3">
-              <h3 className="font-extrabold text-[#12211d] text-sm">
+              <h3 className="font-extrabold text-[#0a0a0a] text-sm">
                 9 Organ Systems Biological Profile
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -794,7 +794,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
             {/* Clinical Sign-Off */}
             <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-orange-500" />
+                <CheckCircle2 className="w-5 h-5 text-stone-400" />
                 <div>
                   <span className="font-bold text-emerald-950">AOSM Protocol Verified &amp; Signed</span>
                   <p className="text-emerald-800 text-[11px]">Next Recommended Biomarker Draw: November 2026</p>
@@ -802,7 +802,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
               </div>
               <button 
                 onClick={() => setReportModalOpen(false)}
-                className="px-4 py-2 bg-orange-500 text-white font-bold rounded-xl text-xs"
+                className="px-4 py-2 bg-[#0a0a0a] text-white font-bold rounded-xl text-xs"
               >
                 Close Report
               </button>
@@ -819,16 +819,16 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-5">
             <div className="flex items-start justify-between border-b border-slate-100 pb-4">
               <div>
-                <span className="bg-orange-500 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">
+                <span className="bg-[#0a0a0a] text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">
                   AOSM Early Access Plan • $399
                 </span>
-                <h3 className="text-lg font-extrabold text-[#12211d] mt-1">
+                <h3 className="text-lg font-extrabold text-[#0a0a0a] mt-1">
                   Complete Longevity Assessment Enrollment
                 </h3>
               </div>
               <button 
                 onClick={() => { setEnrollModalOpen(false); setEnrollStep(1); }}
-                className="p-1.5 text-slate-400 hover:text-[#12211d] rounded-lg"
+                className="p-1.5 text-slate-400 hover:text-[#0a0a0a] rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -844,19 +844,19 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
                   <span className="font-bold text-slate-800 block">Package Inclusions:</span>
                   <ul className="space-y-1.5 text-slate-600">
                     <li className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-orange-400" />
+                      <Check className="w-3.5 h-3.5 text-stone-400" />
                       <span>Dedicated private concierge intake onboarding call</span>
                     </li>
                     <li className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-orange-400" />
+                      <Check className="w-3.5 h-3.5 text-stone-400" />
                       <span>Comprehensive biological sample kit &amp; lab requisition</span>
                     </li>
                     <li className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-orange-400" />
+                      <Check className="w-3.5 h-3.5 text-stone-400" />
                       <span>9-Major Organ System Biological Age Telemetry Map</span>
                     </li>
                     <li className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-orange-400" />
+                      <Check className="w-3.5 h-3.5 text-stone-400" />
                       <span>Personalized 90-day phased longevity roadmap &amp; protocol</span>
                     </li>
                   </ul>
@@ -864,12 +864,12 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
 
                 <div className="flex items-center justify-between pt-2">
                   <div>
-                    <span className="text-2xl font-black text-[#12211d]">$399</span>
+                    <span className="text-2xl font-black text-[#0a0a0a]">$399</span>
                     <span className="text-slate-400 text-xs ml-1.5 line-through">$599</span>
                   </div>
                   <button
                     onClick={() => setEnrollStep(2)}
-                    className="px-5 py-2.5 bg-orange-400 hover:bg-orange-500 text-white font-extrabold rounded-xl text-xs shadow-md transition-all flex items-center gap-1.5"
+                    className="px-5 py-2.5 bg-[#0a0a0a] hover:bg-[#e2452a] text-white font-extrabold rounded-xl text-xs shadow-md transition-all flex items-center gap-1.5"
                   >
                     <span>Reserve Early Access Spot</span>
                     <ChevronRight className="w-4 h-4" />
@@ -883,7 +883,7 @@ export function OrganSystemModeling({ user, onNavigateToMarketplace }: OrganSyst
                 <div className="w-12 h-12 bg-emerald-100 text-orange-500 rounded-full flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
-                <h4 className="text-base font-extrabold text-[#12211d]">
+                <h4 className="text-base font-extrabold text-[#0a0a0a]">
                   Reservation Confirmed!
                 </h4>
                 <p className="text-slate-600 max-w-sm mx-auto">

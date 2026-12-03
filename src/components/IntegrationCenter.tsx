@@ -74,8 +74,8 @@ export function IntegrationCenter({ user }: { user: UserProfile }) {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Database className="w-6 h-6 text-orange-500" />
-            <h2 className="text-2xl font-bold text-[#12211d]">Multimodal Integration Center</h2>
+            <Database className="w-6 h-6 text-stone-400" />
+            <h2 className="text-2xl font-bold text-[#0a0a0a]">Multimodal Integration Center</h2>
           </div>
           <p className="text-slate-500 text-sm">
             Sync wearables, medical lab PDFs, and AI chat logs to build a unified physiological dataset.
@@ -97,7 +97,7 @@ export function IntegrationCenter({ user }: { user: UserProfile }) {
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
           <span className="text-xs text-slate-500 block mb-1 font-medium">Active Connected Devices</span>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-[#12211d]">{connectedCount}</span>
+            <span className="text-3xl font-extrabold text-[#0a0a0a]">{connectedCount}</span>
             <span className="text-xs text-slate-400">/ {wearables.length} sources</span>
           </div>
         </div>
@@ -113,7 +113,7 @@ export function IntegrationCenter({ user }: { user: UserProfile }) {
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
           <span className="text-xs text-slate-500 block mb-1 font-medium">Documents & AI Imports</span>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-[#12211d]">{documents.length}</span>
+            <span className="text-3xl font-extrabold text-[#0a0a0a]">{documents.length}</span>
             <span className="text-xs text-slate-400">files extracted</span>
           </div>
         </div>
@@ -121,7 +121,7 @@ export function IntegrationCenter({ user }: { user: UserProfile }) {
 
       {/* Wearables Grid */}
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-[#12211d]">Wearable & Biometric Connectors</h3>
+        <h3 className="text-lg font-semibold text-[#0a0a0a]">Wearable & Biometric Connectors</h3>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {wearables.map(wearable => (
@@ -142,7 +142,7 @@ export function IntegrationCenter({ user }: { user: UserProfile }) {
                       <Activity className="w-5 h-5" />
                     </div>
                     <div>
-                      <h4 className="font-bold text-[#12211d] text-base">{wearable.name}</h4>
+                      <h4 className="font-bold text-[#0a0a0a] text-base">{wearable.name}</h4>
                       <span className="text-xs text-slate-400">Last synced: {wearable.lastSynced}</span>
                     </div>
                   </div>
@@ -151,7 +151,7 @@ export function IntegrationCenter({ user }: { user: UserProfile }) {
                     onClick={() => toggleConnection(wearable.id)}
                     className={cn(
                       "w-12 h-6 rounded-full transition-colors relative p-1",
-                      wearable.connected ? "bg-orange-500" : "bg-slate-300"
+                      wearable.connected ? "bg-[#0a0a0a]" : "bg-slate-300"
                     )}
                   >
                     <div className={cn(
@@ -164,7 +164,7 @@ export function IntegrationCenter({ user }: { user: UserProfile }) {
                 <div className="space-y-2 mt-4 text-xs">
                   <div className="flex justify-between text-slate-600">
                     <span>Records Imported:</span>
-                    <span className="font-semibold text-[#12211d]">{wearable.recordsCount}</span>
+                    <span className="font-semibold text-[#0a0a0a]">{wearable.recordsCount}</span>
                   </div>
 
                   {wearable.connected && (
@@ -174,7 +174,7 @@ export function IntegrationCenter({ user }: { user: UserProfile }) {
                         <span className="font-bold text-orange-400">{wearable.dataQualityScore}%</span>
                       </div>
                       <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-orange-500 rounded-full" style={{ width: `${wearable.dataQualityScore}%` }} />
+                        <div className="h-full bg-[#0a0a0a] rounded-full" style={{ width: `${wearable.dataQualityScore}%` }} />
                       </div>
                     </div>
                   )}
@@ -195,14 +195,14 @@ export function IntegrationCenter({ user }: { user: UserProfile }) {
 
       {/* Document & Health Record Upload */}
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-[#12211d]">Medical PDFs, Bloodwork & AI Imports</h3>
+        <h3 className="text-lg font-semibold text-[#0a0a0a]">Medical PDFs, Bloodwork & AI Imports</h3>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Upload Dropzone */}
           <div 
             className={cn(
               "md:col-span-1 border-2 border-dashed rounded-2xl p-6 text-center flex flex-col items-center justify-center bg-slate-50 hover:bg-slate-100/80 transition-all cursor-pointer relative",
-              dragActive ? "border-orange-500/100 bg-orange-500/10/50" : "border-slate-300"
+              dragActive ? "border-[#0a0a0a] bg-orange-500/10/50" : "border-slate-300"
             )}
             onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
             onDragLeave={() => setDragActive(false)}
@@ -217,11 +217,11 @@ export function IntegrationCenter({ user }: { user: UserProfile }) {
             <div className="p-3 bg-white text-orange-500 rounded-full shadow-sm mb-3">
               <UploadCloud className="w-6 h-6" />
             </div>
-            <h4 className="text-sm font-bold text-[#12211d] mb-1">Upload Laboratory & Medical Files</h4>
+            <h4 className="text-sm font-bold text-[#0a0a0a] mb-1">Upload Laboratory & Medical Files</h4>
             <p className="text-xs text-slate-500 mb-3">
               PDF blood panels, DEXA Scans, DNA/Genetics, Gut Bacteria, Heavy Metals, or chat history.
             </p>
-            <span className="px-3 py-1 bg-orange-500 text-white rounded-lg text-xs font-semibold">Browse Files</span>
+            <span className="px-3 py-1 bg-[#0a0a0a] text-white rounded-lg text-xs font-semibold">Browse Files</span>
           </div>
 
           {/* Document list */}
@@ -233,7 +233,7 @@ export function IntegrationCenter({ user }: { user: UserProfile }) {
                     <FileText className="w-5 h-5" />
                   </div>
                   <div>
-                    <h5 className="text-sm font-bold text-[#12211d]">{doc.name}</h5>
+                    <h5 className="text-sm font-bold text-[#0a0a0a]">{doc.name}</h5>
                     <p className="text-xs text-slate-400">Uploaded {doc.uploadDate} • {doc.factsExtracted} clinical facts extracted</p>
                   </div>
                 </div>

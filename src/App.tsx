@@ -23,6 +23,7 @@ import { CartPage } from './components/CartPage';
 import { KeelPacks } from './components/KeelPacks';
 import { SubscriptionsPanel } from './components/SubscriptionsPanel';
 import { CuasarLogo } from './components/CuasarLogo';
+import { HumanAvatar } from './components/HumanAvatar';
 import { ConsentCenter } from './components/ConsentCenter';
 import { TelemedicineVisit } from './components/TelemedicineVisit';
 import { FirstRunConsent } from './components/FirstRunConsent';
@@ -50,7 +51,6 @@ import {
   TrendingUp, 
   User, 
   Stethoscope, 
-  Clock, 
   Search, 
   Mic, 
   ChevronDown, 
@@ -119,6 +119,7 @@ function AppInner() {
   const [chatOpen, setChatOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [emergencyModalOpen, setEmergencyModalOpen] = useState(false);
+  const [personaMenuOpen, setPersonaMenuOpen] = useState(false);
 
   // Search
 
@@ -919,334 +920,307 @@ function AppInner() {
   }
 
 
-  return (
-    <div className="flex flex-col min-h-screen text-[#12211d] font-sans pb-16 md:pb-0">
-      
-      {/* ======================================================== */}
-      {/* 0. SOFT EDITORIAL TOP RIBBON                             */}
-      {/* ======================================================== */}
-      <div className="bg-white text-stone-400 text-[11px] px-4 py-1.5 border-b border-[#d7e5e1] flex items-center justify-between select-none">
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5 font-medium">
-            <Truck className="w-3.5 h-3.5 text-orange-400" /> Complimentary cold-chain courier on orders $99+
-          </span>
-          <span className="hidden lg:inline text-[#5f7772]">|</span>
-          <span className="hidden lg:flex items-center gap-1 text-stone-400">
-            <Clock className="w-3.5 h-3.5 text-amber-700" /> Order within <strong className="text-[#12211d] font-semibold">2h 45m</strong> for next-morning delivery
-          </span>
-        </div>
+  // One list feeds the sidebar (≥1280), the tab row (<1280) and the path bar
+  const navItems: { key: string; label: string; active: boolean; go: () => void }[] = [
+    { key: 'profile', label: 'Profile', active: activeTab === 'profile', go: () => setActiveTab('profile') },
+    { key: 'supplements', label: 'My Regimen', active: activeTab === 'supplements', go: () => setActiveTab('supplements') },
+    { key: 'cart', label: 'The Cart', active: activeTab === 'cart', go: () => setActiveTab('cart') },
+    { key: 'research', label: 'Research Base', active: activeTab === 'research', go: () => setActiveTab('research') },
+    { key: 'command', label: 'Quick Assist', active: activeTab === 'command', go: () => setActiveTab('command') },
+    { key: 'community', label: 'Peer Network', active: activeTab === 'community', go: () => setActiveTab('community') },
+    { key: 'consent', label: 'Privacy & Consent', active: activeTab === 'consent', go: () => setActiveTab('consent') },
+    { key: 'admin', label: 'Physician Portal', active: activeTab === 'admin', go: () => setActiveTab('admin') },
+    { key: 'operator', label: 'Insights', active: activeTab === 'operator', go: () => setActiveTab('operator') },
+    { key: 'marketplace', label: 'Marketplace', active: activeTab === 'marketplace' && marketplaceDepartment === 'all', go: () => { setActiveTab('marketplace'); setMarketplaceDepartment('all'); } },
+    { key: 'vitamins', label: 'Micronutrients', active: activeTab === 'marketplace' && marketplaceDepartment === 'vitamins', go: navigateToVitamins },
+  ];
 
-        <div className="flex items-center gap-4 flex-shrink-0">
-          <span
+  const quickActions: { label: string; icon: React.ElementType; run: () => void }[] = [
+    { label: 'Video Visit', icon: Video, run: () => openVideoVisit('patient', activeUser) },
+    { label: 'Voice Assistant', icon: Mic, run: () => (window as unknown as { VoiceLayer?: { show?: () => void } }).VoiceLayer?.show?.() },
+    { label: 'Wellness Assistant', icon: MessageSquare, run: () => setChatOpen(true) },
+    { label: 'Safety Guide', icon: AlertTriangle, run: () => setEmergencyModalOpen(true) },
+  ];
+
+  // honest data-source indicator (products are seeded to match the bundled demo data)
+  const dataStatus = (className: string) => (
+    <span role="status" className={cn('inline-flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.06em] whitespace-nowrap', className)}>
+      <span
+        aria-hidden="true"
+        className={cn('w-[7px] h-[7px] flex-shrink-0', catalogSource === 'database' ? 'bg-[#e2452a]' : catalogSource === 'demo' ? 'bg-[#8a5a00]' : 'bg-[#c9c9c9]')}
+      />
+      {catalogSource === 'database' ? 'Database connected' : catalogSource === 'demo' ? 'Demo data' : 'Checking…'}
+    </span>
+  );
+
+  const personaMenu = (position: string) => (
+    <div
+      role="menu"
+      aria-label="Switch persona"
+      onKeyDown={(e) => { if (e.key === 'Escape') setPersonaMenuOpen(false); }}
+      className={cn('bg-white border border-[#0a0a0a]', position)}
+    >
+      <p className="k px-4 pt-3 pb-2 border-b border-[#e3e3e3]">Active member · {activeUser.lifestylePersona}</p>
+      <p className="k px-4 pt-3 pb-1">Switch persona</p>
+      <div className="pb-1">
+        {SYNTHETIC_USERS.map(u => (
+          <button
+            key={u.id}
+            role="menuitem"
+            onClick={() => { setActiveUser(u); setPersonaMenuOpen(false); }}
             className={cn(
-              'hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-bold',
-              catalogSource === 'database' && 'bg-orange-500/10 text-orange-300 border-orange-500/25',
-              catalogSource === 'demo' && 'bg-amber-500/10 text-amber-700 border-amber-500/25',
-              catalogSource === 'checking' && 'bg-white text-stone-400 border-[#d7e5e1]'
+              'w-full grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2 text-left text-xs cursor-pointer transition-colors',
+              activeUser.id === u.id ? 'bg-[#0a0a0a] text-white' : 'hover:bg-[#f4f4f4]'
             )}
-            role="status"
           >
-            <Database className="w-3 h-3" aria-hidden="true" />
-            {catalogSource === 'database' ? 'Database connected' : catalogSource === 'demo' ? 'Demo data' : 'Checking…'}
-          </span>
-          {authUser ? (
-            <span className="text-stone-400 flex items-center gap-2">
-              <span className="hidden sm:inline" title={authEmail ?? undefined}>
-                <strong className="text-[#12211d] font-semibold">{activeUser.name}</strong>
-                <span className="text-[10px] text-stone-500"> · {authEmail}</span>
+            <span className="truncate font-medium">{u.name}</span>
+            <span className={cn('font-mono text-[10px] uppercase tracking-[0.06em]', activeUser.id === u.id ? 'text-[#ff8a6b]' : 'text-[#616161]')}>
+              {activeUser.id === u.id ? 'Active' : u.lifestylePersona.split(' ')[0]}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="p-3 border-t border-[#e3e3e3]">
+        <button
+          onClick={() => { setActiveTab('profile'); setPersonaMenuOpen(false); }}
+          className="w-full h-9 bg-[#0a0a0a] text-white hover:bg-[#e2452a] text-xs font-semibold cursor-pointer transition-colors"
+        >
+          Manage Biomarker Profile
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col min-h-screen text-[#0a0a0a] font-sans pb-16 md:pb-0 xl:pb-0 xl:grid xl:grid-cols-[232px_minmax(0,1fr)]">
+
+      {/* ======================================================== */}
+      {/* 0a. SIDEBAR (≥1280) — numbered rows, active row inverted */}
+      {/* ======================================================== */}
+      <aside aria-label="Primary" className="hidden xl:flex xl:flex-col xl:sticky xl:top-0 xl:h-screen bg-white border-r border-[#e3e3e3]">
+        <div className="px-5 py-[18px] border-b border-[#e3e3e3]">
+          <button onClick={() => setActiveTab('marketplace')} className="cursor-pointer text-left hover:opacity-70 transition-opacity" title="CuasarX home">
+            <CuasarLogo size="sm" showSubtitle={true} />
+          </button>
+        </div>
+        <nav aria-label="Sections" className="flex-1 overflow-y-auto">
+          {navItems.map((item, i) => (
+            <button
+              key={item.key}
+              onClick={item.go}
+              aria-current={item.active ? 'page' : undefined}
+              className={cn(
+                "w-full grid grid-cols-[36px_minmax(0,1fr)] items-center px-5 py-[13px] text-left text-[13.5px] border-b border-[#e3e3e3] transition-colors cursor-pointer",
+                item.active ? "bg-[#0a0a0a] text-white" : "text-[#0a0a0a] hover:bg-[#f4f4f4]"
+              )}
+            >
+              <span className={cn("font-mono text-[11px]", item.active ? "text-[#ff8a6b]" : "text-[#616161]")}>{String(i + 1).padStart(2, '0')}</span>
+              <span className="truncate">{item.label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="border-t border-[#e3e3e3]">
+          {/* pb keeps the fixed feedback button (bottom-left) off the cart and sign-out cells */}
+          <div className="pb-[60px]">
+          <div className="relative">
+            <button
+              onClick={() => setPersonaMenuOpen(v => !v)}
+              aria-expanded={personaMenuOpen}
+              aria-haspopup="menu"
+              className="w-full flex items-center gap-3 px-5 py-4 text-left cursor-pointer hover:bg-[#f4f4f4] transition-colors"
+            >
+              <span className="w-9 h-9 flex-shrink-0"><HumanAvatar name={activeUser.name} size={36} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold leading-tight truncate">{activeUser.name}</span>
+                <span className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[#616161] truncate mt-0.5">{activeUser.lifestylePersona}</span>
               </span>
-              <button
-                onClick={() => signOut()}
-                className="text-[10px] text-[#12211d] hover:text-black font-semibold underline underline-offset-2 transition-colors cursor-pointer"
-              >
-                Sign out
-              </button>
-            </span>
-          ) : (
-            <span className="text-stone-400">
-              Active Persona: <strong className="text-[#12211d] font-semibold">{activeUser.name}</strong>
-            </span>
-          )}
-          <button
-            onClick={() => openVideoVisit('patient', activeUser)}
-            className="text-[10px] text-[#12211d] hover:text-black font-semibold underline underline-offset-2 transition-colors cursor-pointer inline-flex items-center gap-1"
-          >
-            <Video className="w-3 h-3" aria-hidden="true" /> Video Visit
-          </button>
-          <button
-            data-voicelayer-open="1"
-            onClick={() => (window as unknown as { VoiceLayer?: { show?: () => void } }).VoiceLayer?.show?.()}
-            className="text-[10px] text-orange-300 hover:text-black font-semibold underline underline-offset-2 transition-colors cursor-pointer"
-          >
-            Voice Assistant
-          </button>
-          <button
-            onClick={() => setChatOpen(true)}
-            className="text-[10px] text-[#12211d]/85 hover:text-black font-semibold underline underline-offset-2 transition-colors cursor-pointer"
-          >
-            Wellness Assistant
-          </button>
+              <ChevronDown className={cn("w-4 h-4 text-[#616161] transition-transform flex-shrink-0", personaMenuOpen && "rotate-180")} aria-hidden="true" />
+            </button>
+            {personaMenuOpen && personaMenu('absolute bottom-full left-0 right-0 mb-1.5 z-50')}
+          </div>
+          <div className="grid grid-cols-2 border-t border-[#e3e3e3]">
+            <button
+              onClick={() => setCartOpen(true)}
+              title="View Cart"
+              className="flex items-center justify-between gap-2 px-5 h-12 bg-[#0a0a0a] text-white hover:bg-[#e2452a] text-xs font-semibold cursor-pointer transition-colors"
+            >
+              <span className="flex items-center gap-2"><ShoppingCart className="w-4 h-4" aria-hidden="true" />Cart</span>
+              <span className="font-mono font-medium">{totalCartCount}</span>
+            </button>
+            <button
+              onClick={() => signOut()}
+              disabled={!authUser}
+              className="h-12 px-5 border-l border-[#e3e3e3] text-left text-xs font-semibold cursor-pointer hover:bg-[#f4f4f4] transition-colors disabled:cursor-default disabled:text-[#9a9a9a] disabled:hover:bg-transparent"
+            >
+              Sign out
+            </button>
+          </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Content column: everything to the right of the sidebar */}
+      <div className="flex flex-col flex-1 min-w-0">
+
+      {/* ======================================================== */}
+      {/* 0b. TOP BAR (≥1280) — path · data status · quick actions  */}
+      {/* ======================================================== */}
+      <div className="hidden xl:flex items-center justify-between gap-6 px-7 h-[52px] bg-white border-b border-[#e3e3e3] sticky top-0 z-40">
+        <p className="font-mono text-[12px] text-[#616161] truncate">
+          cuasarx / {activeUser.name.toLowerCase().replace(/\s+/g, '-')} /{' '}
+          <span className="text-[#0a0a0a] font-medium">{navItems.find(n => n.active)?.key ?? activeTab}</span>
+        </p>
+        <div className="flex items-center flex-shrink-0">
+          {dataStatus('mr-4 text-[#616161]')}
+          {quickActions.map(a => (
+            <button
+              key={a.label}
+              onClick={a.run}
+              className="h-[52px] px-4 border-l border-[#e3e3e3] font-mono text-[11px] uppercase tracking-[0.06em] text-[#0a0a0a] hover:bg-[#f4f4f4] hover:text-[#e2452a] cursor-pointer transition-colors"
+            >
+              {a.label}
+            </button>
+          ))}
         </div>
       </div>
 
       {/* ======================================================== */}
-      {/* 1. MINIMALIST MAIN HEADER (With CuasarX Logo)            */}
+      {/* 1. HEADER (<1280) — ribbon · brand row · tab row          */}
       {/* ======================================================== */}
-      <header className="bg-white sticky top-0 z-50 border-b border-[#d7e5e1]">
-        
-        {/* Main Row */}
-        <div className="max-w-[1540px] mx-auto px-3 md:px-6 py-2.5 flex items-center justify-between gap-3 md:gap-5">
-          
-          {/* Mobile Menu Button */}
-          <button 
+      <header className="xl:hidden bg-white sticky top-0 z-50 border-b border-[#e3e3e3]">
+
+        {/* Ribbon: shipping notice · data status · account · quick actions */}
+        <div className="border-b border-[#e3e3e3] h-8 px-3 md:px-6 flex items-center justify-between gap-3 select-none">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <span className="hidden sm:flex items-center gap-1.5 min-w-0 font-mono text-[10.5px] uppercase tracking-[0.06em] text-[#616161] whitespace-nowrap">
+              <Truck className="w-3.5 h-3.5 text-[#757575] flex-shrink-0" aria-hidden="true" /> <span className="truncate">Complimentary cold-chain courier on orders $99+</span>
+            </span>
+          </div>
+
+          <div className="flex items-center flex-shrink-0">
+            {dataStatus('hidden lg:inline-flex h-5 px-2 border border-[#e3e3e3] text-[#616161]')}
+            {authUser ? (
+              <>
+                <span className="hidden sm:inline-flex items-baseline gap-1.5 px-3 font-mono text-[10.5px] uppercase tracking-[0.06em] text-[#616161]" title={authEmail ?? undefined}>
+                  <span className="text-[#0a0a0a] font-medium">{activeUser.name}</span>
+                  <span className="hidden min-[1180px]:inline">· {authEmail}</span>
+                </span>
+                <button
+                  onClick={() => signOut()}
+                  className="h-8 px-2 sm:px-3 font-mono text-[10.5px] uppercase tracking-[0.06em] text-[#0a0a0a] hover:text-[#e2452a] hover:bg-[#f4f4f4] cursor-pointer transition-colors"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <span className="hidden sm:inline-flex px-3 font-mono text-[10.5px] uppercase tracking-[0.06em] text-[#616161]">
+                Active persona: <span className="text-[#0a0a0a] font-medium ml-1">{activeUser.name}</span>
+              </span>
+            )}
+            {quickActions.map(a => {
+              const Icon = a.icon;
+              return (
+                <button
+                  key={a.label}
+                  onClick={a.run}
+                  aria-label={a.label}
+                  title={a.label}
+                  className="h-8 min-w-[44px] px-0 inline-flex items-center justify-center font-mono text-[10.5px] uppercase tracking-[0.06em] text-[#0a0a0a] hover:text-[#e2452a] hover:bg-[#f4f4f4] cursor-pointer transition-colors"
+                >
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Brand row */}
+        <div className="max-w-[1540px] mx-auto px-3 md:px-6 h-14 flex items-center justify-between gap-2 md:gap-4">
+          <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-1.5 text-[#12211d] hover:bg-white rounded-lg flex items-center transition-colors"
+            className="md:hidden -ml-2 p-2 hover:bg-[#f4f4f4] cursor-pointer transition-colors"
             title="Open Menu"
+            aria-label="Open Menu"
+            aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
 
-          {/* Pro Designed Vector Brand Logo: CuasarX Longevity By Keel */}
-          <div 
-            onClick={() => setActiveTab('marketplace')}
-            className="cursor-pointer p-1 rounded-lg hover:opacity-90 transition-opacity flex-shrink-0"
-          >
+          <button onClick={() => setActiveTab('marketplace')} className="cursor-pointer hover:opacity-70 transition-opacity flex-shrink-0" title="CuasarX home">
             <CuasarLogo size="sm" showSubtitle={true} />
-          </div>
+          </button>
 
-          {/* Persona Switcher */}
-          <div className="relative group p-1 hover:bg-white rounded-lg cursor-pointer transition-colors flex-shrink-0">
-            <div className="text-left leading-tight">
-              <span className="text-[10px] text-stone-500 block font-medium">Profile</span>
-              <span className="text-xs font-semibold text-[#12211d] flex items-center gap-1">
-                {activeUser.name.split(' ')[0]} <ChevronDown className="w-3 h-3 text-stone-500 group-hover:rotate-180 transition-transform" />
+          {/* Persona switcher */}
+          <div className="relative flex-shrink-0">
+            <button
+              onClick={() => setPersonaMenuOpen(v => !v)}
+              aria-expanded={personaMenuOpen}
+              aria-haspopup="menu"
+              className="flex items-center gap-2 px-2 py-1.5 hover:bg-[#f4f4f4] cursor-pointer transition-colors text-left"
+            >
+              <span className="leading-tight">
+                <span className="k block">Profile</span>
+                <span className="text-xs font-semibold">{activeUser.name.split(' ')[0]}</span>
               </span>
-            </div>
-
-            {/* Dropdown */}
-            <div className="absolute right-0 top-full mt-1.5 w-60 bg-white text-[#12211d] rounded-xl shadow-xl border border-[#d7e5e1] p-2.5 hidden group-hover:block z-50 animate-in fade-in">
-              <div className="border-b border-white/[0.08] pb-2 mb-2">
-                <span className="text-[10px] font-semibold text-stone-500 uppercase tracking-wider block">Active Member</span>
-                <span className="text-xs font-bold text-[#12211d] block">{activeUser.name}</span>
-                <span className="text-[11px] text-orange-400 font-medium">{activeUser.lifestylePersona}</span>
-              </div>
-              <span className="text-[10px] font-semibold text-stone-500 uppercase tracking-wider block mb-1">Switch Persona:</span>
-              <div className="space-y-0.5">
-                {SYNTHETIC_USERS.map(u => (
-                  <button
-                    key={u.id}
-                    onClick={() => setActiveUser(u)}
-                    className={cn(
-                      "w-full text-left p-1.5 rounded-lg text-xs font-medium flex items-center justify-between transition-colors",
-                      activeUser.id === u.id ? "bg-white text-[#12211d] font-semibold" : "hover:bg-white text-stone-400"
-                    )}
-                  >
-                    <span>{u.name}</span>
-                    {activeUser.id === u.id && <CheckCircle2 className="w-3.5 h-3.5 text-orange-400" />}
-                  </button>
-                ))}
-              </div>
-              <div className="pt-2 mt-2 border-t border-white/[0.08]">
-                <button 
-                  onClick={() => setActiveTab('profile')}
-                  className="w-full py-1.5 bg-orange-600 text-white rounded-lg text-xs font-semibold text-center block hover:bg-orange-500 transition-colors"
-                >
-                  Manage Biomarker Profile
-                </button>
-              </div>
-            </div>
+              <ChevronDown className={cn("w-3 h-3 text-[#616161] transition-transform", personaMenuOpen && "rotate-180")} aria-hidden="true" />
+            </button>
+            {personaMenuOpen && personaMenu('absolute right-0 top-full mt-1.5 w-60 z-50')}
           </div>
 
-          {/* Subscriptions / Regimen Shortcut */}
-          <div 
+          {/* Regimens shortcut */}
+          <button
             onClick={() => setActiveTab('supplements')}
-            className="hidden md:flex flex-col p-1 hover:bg-white rounded-lg cursor-pointer transition-colors flex-shrink-0 text-left leading-tight"
+            className="hidden md:block px-2 py-1.5 hover:bg-[#f4f4f4] cursor-pointer transition-colors text-left leading-tight flex-shrink-0"
           >
-            <span className="text-[10px] text-stone-500 font-medium">Daily</span>
-            <span className="text-xs font-semibold text-[#12211d] flex items-center gap-1">
-              <Repeat className="w-3 h-3 text-stone-400" /> Regimens
-            </span>
-          </div>
+            <span className="k block">Daily</span>
+            <span className="text-xs font-semibold">Regimens</span>
+          </button>
 
-          {/* Cart Button */}
-          <button 
+          {/* Cart */}
+          <button
             onClick={() => setCartOpen(true)}
-            className="flex items-center gap-2 px-3 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg cursor-pointer transition-all flex-shrink-0"
+            className="flex items-center gap-2 px-3 h-9 bg-[#0a0a0a] text-white hover:bg-[#e2452a] cursor-pointer transition-colors flex-shrink-0"
             title="View Cart"
+            aria-label={`View cart: ${totalCartCount} items`}
           >
-            <ShoppingCart className="w-4 h-4 text-white" />
+            <ShoppingCart className="w-4 h-4" aria-hidden="true" />
             <span className="text-xs font-semibold">{totalCartCount}</span>
-            <span className="hidden sm:inline text-xs font-mono text-[#5f7772]">(${totalCartAmount.toFixed(0)})</span>
+            <span className="hidden sm:inline font-mono text-[11px] text-white/70">(${totalCartAmount.toFixed(0)})</span>
           </button>
         </div>
 
-        {/* ======================================================== */}
-        {/* 2. SUB-NAVIGATION DEPARTMENT ROW                         */}
-        {/* ======================================================== */}
-        <div className="bg-white border-t border-[#d7e5e1] text-xs px-3 md:px-6 py-1.5 flex items-center justify-between overflow-x-auto scrollbar-none">
-          <div className="flex items-center gap-1 md:gap-2 flex-shrink-0">
+        {/* Tab row */}
+        <div className="border-t border-[#e3e3e3] px-2 md:px-4 h-11 flex items-stretch justify-between gap-2 overflow-x-auto scrollbar-none">
+          <nav aria-label="Sections" className="flex items-stretch flex-shrink-0">
+            {navItems.map(item => (
+              <button
+                key={item.key}
+                onClick={item.go}
+                aria-current={item.active ? 'page' : undefined}
+                className={cn(
+                  "px-3 text-xs whitespace-nowrap transition-colors cursor-pointer",
+                  item.active ? "bg-[#0a0a0a] text-white font-semibold" : "text-[#3d3d3d] font-medium hover:bg-[#f4f4f4] hover:text-[#0a0a0a]"
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
 
-            <button
-              onClick={() => setActiveTab('profile')}
-              aria-current={activeTab === 'profile' ? 'page' : undefined}
-              className={cn(
-                "px-2.5 py-1 rounded-md transition-all font-medium flex items-center gap-1.5 cursor-pointer",
-                activeTab === 'profile'
-                  ? "bg-orange-600 text-white font-semibold shadow-xs"
-                  : "text-stone-400 hover:text-[#12211d] hover:bg-white"
-              )}
-            >
-              <span>Profile</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('supplements')}
-              aria-current={activeTab === 'supplements' ? 'page' : undefined}
-              className={cn(
-                "px-2.5 py-1 rounded-md transition-all font-medium flex items-center gap-1.5 cursor-pointer",
-                activeTab === 'supplements'
-                  ? "bg-orange-600 text-white font-semibold shadow-xs"
-                  : "text-stone-400 hover:text-[#12211d] hover:bg-white"
-              )}
-            >
-              <span>My Regimen</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('cart')}
-              aria-current={activeTab === 'cart' ? 'page' : undefined}
-              className={cn(
-                "px-2.5 py-1 rounded-md transition-all font-medium flex items-center gap-1.5 cursor-pointer",
-                activeTab === 'cart'
-                  ? "bg-orange-600 text-white font-semibold shadow-xs"
-                  : "text-stone-400 hover:text-[#12211d] hover:bg-white"
-              )}
-            >
-              <span>The Cart</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('research')}
-              aria-current={activeTab === 'research' ? 'page' : undefined}
-              className={cn(
-                "px-2.5 py-1 rounded-md transition-all font-medium flex items-center gap-1.5 cursor-pointer",
-                activeTab === 'research'
-                  ? "bg-orange-600 text-white font-semibold shadow-xs"
-                  : "text-stone-400 hover:text-[#12211d] hover:bg-white"
-              )}
-            >
-              <FlaskConical className="w-3 h-3" aria-hidden="true" />
-              <span>Research Base</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('command')}
-              aria-current={activeTab === 'command' ? 'page' : undefined}
-              className={cn(
-                "px-2.5 py-1 rounded-md transition-all font-medium flex items-center gap-1.5 cursor-pointer",
-                activeTab === 'command'
-                  ? "bg-[#f97316] text-white font-semibold shadow-xs"
-                  : "text-[#5c5851] hover:text-[#12211d] hover:bg-[#eef4f2]"
-              )}
-            >
-              <Zap className="w-3 h-3" aria-hidden="true" />
-              <span>Quick Assist</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('community')}
-              aria-current={activeTab === 'community' ? 'page' : undefined}
-              className={cn(
-                "px-2.5 py-1 rounded-md transition-all font-medium flex items-center gap-1.5 cursor-pointer",
-                activeTab === 'community'
-                  ? "bg-orange-600 text-white font-semibold shadow-xs"
-                  : "text-stone-400 hover:text-[#12211d] hover:bg-white"
-              )}
-            >
-              <span>Peer Network</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('consent')}
-              aria-current={activeTab === 'consent' ? 'page' : undefined}
-              className={cn(
-                "px-2.5 py-1 rounded-md transition-all font-medium flex items-center gap-1.5 cursor-pointer",
-                activeTab === 'consent'
-                  ? "bg-orange-600 text-white font-semibold shadow-xs"
-                  : "text-stone-400 hover:text-[#12211d] hover:bg-white"
-              )}
-            >
-              <Shield className="w-3 h-3" aria-hidden="true" />
-              <span>Privacy &amp; Consent</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('admin')}
-              aria-current={activeTab === 'admin' ? 'page' : undefined}
-              className={cn(
-                "flex items-center gap-1 px-2.5 py-1 rounded-md transition-all font-medium cursor-pointer",
-                activeTab === 'admin'
-                  ? "bg-orange-600 text-white font-semibold shadow-xs"
-                  : "text-stone-400 hover:text-[#12211d] hover:bg-white"
-              )}
-            >
-              <span>Physician Portal</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('operator')}
-              aria-current={activeTab === 'operator' ? 'page' : undefined}
-              className={cn(
-                "flex items-center gap-1 px-2.5 py-1 rounded-md transition-all font-medium cursor-pointer",
-                activeTab === 'operator'
-                  ? "bg-orange-600 text-white font-semibold shadow-xs"
-                  : "text-stone-400 hover:text-[#12211d] hover:bg-white"
-              )}
-            >
-              <span>Insights</span>
-            </button>
-
-            <button
-              onClick={() => { setActiveTab('marketplace'); setMarketplaceDepartment('all'); }}
-              aria-current={activeTab === 'marketplace' && marketplaceDepartment === 'all' ? 'page' : undefined}
-              className={cn(
-                "px-2.5 py-1 rounded-md transition-all font-medium flex items-center gap-1.5 cursor-pointer",
-                activeTab === 'marketplace' && marketplaceDepartment === 'all'
-                  ? "bg-orange-600 text-white font-semibold shadow-xs"
-                  : "text-stone-400 hover:text-[#12211d] hover:bg-white"
-              )}
-            >
-              <span>Marketplace</span>
-            </button>
-
-            <button
-              onClick={navigateToVitamins}
-              className={cn(
-                "px-2.5 py-1 rounded-md transition-all font-medium flex items-center gap-1.5 cursor-pointer",
-                activeTab === 'marketplace' && marketplaceDepartment === 'vitamins'
-                  ? "bg-orange-600 text-white font-semibold shadow-xs"
-                  : "text-stone-400 hover:text-[#12211d] hover:bg-white"
-              )}
-            >
-              <span>Micronutrients (#vitamins)</span>
-            </button>
-          </div>
-
-          {/* Right Actions */}
-          <div className="flex items-center gap-2 flex-shrink-0 pl-2">
+          <div className="flex items-center gap-2 flex-shrink-0">
             <button
               onClick={() => setEmergencyModalOpen(true)}
-              className="px-2 py-1 text-red-600 hover:bg-red-500/10 rounded text-[11px] font-semibold transition-colors cursor-pointer flex items-center gap-1"
+              className="h-8 px-2.5 border border-[#e2452a] text-[#c9371d] hover:bg-[#fdf3f0] text-[11px] font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5"
             >
-              <AlertTriangle className="w-3 h-3 text-red-600" />
+              <AlertTriangle className="w-3 h-3" aria-hidden="true" />
               <span>Safety Guide</span>
             </button>
 
             <button
               onClick={() => setChatOpen(!chatOpen)}
-              className="px-2.5 py-1 bg-white hover:bg-white text-[#12211d] border border-[#d7e5e1] rounded text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+              className="h-8 px-2.5 border border-[#0a0a0a] text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white text-[11px] font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5"
             >
-              <MessageSquare className="w-3 h-3 text-stone-400" />
+              <MessageSquare className="w-3 h-3" aria-hidden="true" />
               <span>CuasarX AI</span>
             </button>
           </div>
@@ -1257,7 +1231,7 @@ function AppInner() {
       <IntentBanner />
 
       {/* ======================================================== */}
-      {/* 3. MOBILE MENU DRAWER                                    */}
+      {/* 2. MOBILE MENU DRAWER                                    */}
       {/* ======================================================== */}
       <AnimatePresence>
         {mobileMenuOpen && (
@@ -1275,83 +1249,59 @@ function AppInner() {
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="fixed top-0 bottom-0 left-0 w-80 max-w-[85vw] bg-white z-50 shadow-xl flex flex-col overflow-y-auto border-r border-[#d7e5e1]"
+              aria-label="Menu"
+              className="fixed top-0 bottom-0 left-0 w-80 max-w-[85vw] bg-white z-50 flex flex-col overflow-hidden border-r border-[#0a0a0a]"
             >
-              <div className="p-4 flex items-center justify-between border-b border-white/[0.08]">
+              <div className="px-5 py-[18px] flex items-center justify-between border-b border-[#e3e3e3]">
                 <CuasarLogo size="sm" showSubtitle={true} />
-                <button onClick={() => setMobileMenuOpen(false)} className="p-1 text-stone-400 hover:text-[#12211d]">
+                <button onClick={() => setMobileMenuOpen(false)} className="p-2 -mr-2 hover:bg-[#f4f4f4] cursor-pointer transition-colors" aria-label="Close menu">
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="p-4 space-y-4 text-xs text-[#12211d] flex-1">
+              <div className="flex-1 overflow-y-auto text-xs text-[#0a0a0a]">
+                <p className="k px-5 pt-5 pb-2">Sections</p>
                 <div>
-                  <h4 className="font-semibold text-xs uppercase tracking-wider text-stone-500 mb-2">
-                    Departments
-                  </h4>
-                  <div className="space-y-0.5">
-                    {[
-                      { tab: 'marketplace', dept: 'all', label: "Featured Curation" },
-                      { tab: 'marketplace', dept: 'vitamins', label: 'Micronutrients (#vitamins)' },
-                      { tab: 'supplements', dept: undefined, label: 'Daily Regimens & Auto-Refills' },
-                      { tab: 'trends', dept: undefined, label: 'Biomarker Telemetry' },
-                      { tab: 'research', dept: undefined, label: 'Performance Research Base' },
-                      { tab: 'command', dept: undefined, label: 'Quick Assist (Chat & Voice)' },
-                      { tab: 'profile', dept: undefined, label: 'Organ Health (AOSM) & DNA' },
-                      { tab: 'community', dept: undefined, label: 'Peer Network' },
-                      { tab: 'consent', dept: undefined, label: 'Privacy & Consent' },
-                      { tab: 'admin', dept: undefined, label: 'Physician Clinical Monitor' },
-                      { tab: 'operator', dept: undefined, label: 'Telemetry Health' },
-                    ].map(item => {
-                      const active = activeTab === item.tab && (item.dept === undefined || marketplaceDepartment === item.dept);
-                      return (
-                        <button
-                          key={`${item.tab}-${item.dept || 'default'}`}
-                          onClick={() => { 
-                            setActiveTab(item.tab as any); 
-                            if (item.dept) setMarketplaceDepartment(item.dept);
-                            setMobileMenuOpen(false); 
-                          }}
-                          className={cn(
-                            "w-full flex items-center justify-between p-2 rounded-lg text-left transition-colors font-medium",
-                            active ? "bg-white text-[#12211d] font-semibold" : "hover:bg-white text-stone-400"
-                          )}
-                        >
-                          <span>{item.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {navItems.map((item, i) => (
+                    <button
+                      key={item.key}
+                      onClick={() => { item.go(); setMobileMenuOpen(false); }}
+                      aria-current={item.active ? 'page' : undefined}
+                      className={cn(
+                        "w-full grid grid-cols-[36px_minmax(0,1fr)] items-center px-5 py-3 text-left border-b border-[#e3e3e3] text-[13px] transition-colors cursor-pointer",
+                        item.active ? "bg-[#0a0a0a] text-white" : "hover:bg-[#f4f4f4]"
+                      )}
+                    >
+                      <span className={cn("font-mono text-[11px]", item.active ? "text-[#ff8a6b]" : "text-[#616161]")}>{String(i + 1).padStart(2, '0')}</span>
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
                 </div>
 
-                <div className="pt-3 border-t border-white/[0.08] space-y-2">
+                <div className="p-5">
                   <button
                     onClick={() => { setMobileMenuOpen(false); openVideoVisit('patient', activeUser); }}
-                    className="w-full py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                    className="w-full h-10 bg-[#0a0a0a] hover:bg-[#e2452a] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Video className="w-3.5 h-3.5" aria-hidden="true" /> Start Video Visit
                   </button>
                 </div>
 
-                <div className="pt-3 border-t border-white/[0.08]">
-                  <h4 className="font-semibold text-xs uppercase tracking-wider text-stone-500 mb-2">
-                    Switch Persona
-                  </h4>
-                  <div className="space-y-1">
-                    {SYNTHETIC_USERS.map(u => (
-                      <button
-                        key={u.id}
-                        onClick={() => { setActiveUser(u); setMobileMenuOpen(false); }}
-                        className={cn(
-                          "w-full text-left p-2 rounded-lg text-xs font-medium flex items-center justify-between",
-                          activeUser.id === u.id ? "bg-orange-600 text-white font-semibold" : "hover:bg-white text-stone-400"
-                        )}
-                      >
-                        <span>{u.name}</span>
-                        <span className="text-[10px] opacity-70">{u.lifestylePersona.split(' ')[0]}</span>
-                      </button>
-                    ))}
-                  </div>
+                <p className="k px-5 pb-2">Switch persona</p>
+                <div className="border-t border-[#e3e3e3]">
+                  {SYNTHETIC_USERS.map(u => (
+                    <button
+                      key={u.id}
+                      onClick={() => { setActiveUser(u); setMobileMenuOpen(false); }}
+                      className={cn(
+                        "w-full grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 py-2.5 text-left text-xs border-b border-[#e3e3e3] cursor-pointer transition-colors",
+                        activeUser.id === u.id ? "bg-[#0a0a0a] text-white" : "hover:bg-[#f4f4f4]"
+                      )}
+                    >
+                      <span className="truncate font-medium">{u.name}</span>
+                      <span className={cn("font-mono text-[10px] uppercase tracking-[0.06em]", activeUser.id === u.id ? "text-[#ff8a6b]" : "text-[#616161]")}>{u.lifestylePersona.split(' ')[0]}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
             </motion.aside>
@@ -1380,8 +1330,8 @@ function AppInner() {
             <KeelPacks user={activeUser} onAddToCart={handleAddProductsToCart} />
             <SupplementManager user={activeUser} onAddToCart={handleAddProductsToCart} />
             <section aria-labelledby="regimen-autodelivery" className="space-y-2">
-              <h2 id="regimen-autodelivery" className="text-sm font-bold text-[#12211d] flex items-center gap-2">
-                <Repeat className="w-4 h-4 text-orange-400" aria-hidden="true" />
+              <h2 id="regimen-autodelivery" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
+                <Repeat className="w-4 h-4 text-stone-400" aria-hidden="true" />
                 Auto-deliveries &amp; buy more
               </h2>
               <p className="text-xs text-stone-400">
@@ -1446,8 +1396,8 @@ function AppInner() {
 
             {/* PROFILE 5: longitudinal readiness & blood panel telemetry */}
             <section aria-labelledby="profile-labs" className="space-y-2">
-              <h2 id="profile-labs" className="text-lg font-bold text-[#12211d] font-serif-title flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-orange-400" aria-hidden="true" />
+              <h2 id="profile-labs" className="text-lg font-bold text-[#0a0a0a] font-serif-title flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-stone-400" aria-hidden="true" />
                 Readiness &amp; blood panels over time
               </h2>
               <p className="text-xs text-stone-400 max-w-2xl">
@@ -1462,14 +1412,14 @@ function AppInner() {
 
             {/* PROFILE 6: recommendations tuned to the two lifestyle tracks */}
             <section aria-labelledby="profile-lifestyle" className="space-y-3">
-              <h2 id="profile-lifestyle" className="text-lg font-bold text-[#12211d] font-serif-title flex items-center gap-2">
-                <Compass className="w-4 h-4 text-orange-400" aria-hidden="true" />
+              <h2 id="profile-lifestyle" className="text-lg font-bold text-[#0a0a0a] font-serif-title flex items-center gap-2">
+                <Compass className="w-4 h-4 text-stone-400" aria-hidden="true" />
                 Recommendations for your life
               </h2>
               <div className="grid gap-3 md:grid-cols-2">
-                <div className="rounded-xl border border-[#d7e5e1] bg-white p-4 space-y-2">
-                  <h3 className="text-xs font-bold text-[#12211d] flex items-center gap-1.5">
-                    <Dumbbell className="w-3.5 h-3.5 text-orange-400" aria-hidden="true" /> Athletic performance track
+                <div className="rounded-xl border border-[#e3e3e3] bg-white p-4 space-y-2">
+                  <h3 className="text-xs font-bold text-[#0a0a0a] flex items-center gap-1.5">
+                    <Dumbbell className="w-3.5 h-3.5 text-stone-400" aria-hidden="true" /> Athletic performance track
                   </h3>
                   <p className="text-[11px] text-stone-400 leading-relaxed">
                     Train on high-readiness days, protect sleep before hard sessions, keep protein
@@ -1478,21 +1428,21 @@ function AppInner() {
                   <div className="flex gap-2 pt-1">
                     <button
                       onClick={() => setActiveTab('supplements')}
-                      className="px-3 py-1.5 bg-orange-600 opacity-85 hover:opacity-100 text-white rounded-lg text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                      className="px-3 py-1.5 bg-[#0a0a0a] text-white rounded-lg text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                     >
                       Open my regimen
                     </button>
                     <button
                       onClick={() => { setActiveTab('marketplace'); setMarketplaceDepartment('all'); }}
-                      className="px-3 py-1.5 bg-white border border-[#d7e5e1] text-[#12211d] rounded-lg text-[11px] font-semibold hover:bg-[#e6f1ee] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                      className="px-3 py-1.5 bg-white border border-[#e3e3e3] text-[#0a0a0a] rounded-lg text-[11px] font-semibold hover:bg-[#f4f4f4] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                     >
                       Performance stack
                     </button>
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#d7e5e1] bg-white p-4 space-y-2">
-                  <h3 className="text-xs font-bold text-[#12211d] flex items-center gap-1.5">
-                    <Briefcase className="w-3.5 h-3.5 text-orange-400" aria-hidden="true" /> Busy-professional stress track
+                <div className="rounded-xl border border-[#e3e3e3] bg-white p-4 space-y-2">
+                  <h3 className="text-xs font-bold text-[#0a0a0a] flex items-center gap-1.5">
+                    <Briefcase className="w-3.5 h-3.5 text-stone-400" aria-hidden="true" /> Busy-professional stress track
                   </h3>
                   <p className="text-[11px] text-stone-400 leading-relaxed">
                     For long work weeks and family load: anchor wake time, evening wind-down,
@@ -1501,13 +1451,13 @@ function AppInner() {
                   <div className="flex gap-2 pt-1">
                     <button
                       onClick={() => setActiveTab('research')}
-                      className="px-3 py-1.5 bg-orange-600 opacity-85 hover:opacity-100 text-white rounded-lg text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                      className="px-3 py-1.5 bg-[#0a0a0a] text-white rounded-lg text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                     >
                       Stress &amp; sleep research
                     </button>
                     <button
                       onClick={() => { setActiveTab('marketplace'); setMarketplaceDepartment('all'); }}
-                      className="px-3 py-1.5 bg-white border border-[#d7e5e1] text-[#12211d] rounded-lg text-[11px] font-semibold hover:bg-[#e6f1ee] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                      className="px-3 py-1.5 bg-white border border-[#e3e3e3] text-[#0a0a0a] rounded-lg text-[11px] font-semibold hover:bg-[#f4f4f4] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                     >
                       Recovery stack
                     </button>
@@ -1546,6 +1496,7 @@ function AppInner() {
         )}
         {activeTab === 'operator' && <InsightsDashboard />}
       </main>
+      </div>
 
       {/* ======================================================== */}
       {/* 5. SLIDE-OVER CART DRAWER                                */}
@@ -1572,13 +1523,13 @@ function AppInner() {
             exit={{ opacity: 0, scale: 0.9, y: 10 }}
             onClick={() => setChatOpen(true)}
             className={cn(
-              'hidden md:flex fixed right-6 bottom-6 z-40 text-white px-4 py-2.5 rounded-full shadow-lg items-center gap-2 text-xs font-semibold transition-all cursor-pointer opacity-85',
+              'hidden md:flex fixed right-6 bottom-6 z-40 text-white px-4 h-10 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.06em] transition-colors cursor-pointer',
               coachNudge
-                ? 'bg-orange-500 hover:bg-orange-600 ring-2 ring-orange-500 ring-offset-2 animate-pulse'
-                : 'bg-orange-600 hover:bg-orange-500'
+                ? 'bg-[#0a0a0a] hover:bg-[#e2452a] ring-2 ring-orange-500 ring-offset-2 animate-pulse'
+                : 'bg-[#0a0a0a] hover:bg-[#e2452a]'
             )}
           >
-            <Mic className={cn('w-3.5 h-3.5', coachNudge ? 'text-white' : 'text-[#5f7772]')} aria-hidden="true" />
+            <Mic className={cn('w-3.5 h-3.5', coachNudge ? 'text-white' : 'text-white/70')} aria-hidden="true" />
             <span>{coachNudge ? 'Quasar Keel has a suggestion — chat now' : 'CuasarX AI'}</span>
           </motion.button>
         )}
@@ -1594,7 +1545,10 @@ function AppInner() {
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: '100%', opacity: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-            className="fixed right-0 top-0 bottom-0 w-full sm:w-96 md:w-[420px] bg-white z-50 shadow-2xl border-l border-[#d7e5e1] overflow-hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="CuasarX AI assistant"
+            className="fixed right-0 top-0 bottom-0 w-full sm:w-96 md:w-[420px] bg-white z-50 border-l border-[#0a0a0a] overflow-hidden"
           >
             <PhiChat 
               user={activeUser} 
@@ -1615,18 +1569,18 @@ function AppInner() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#d7e5e1] space-y-4"
+              className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#e3e3e3] space-y-4"
             >
-              <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+              <div className="flex items-center justify-between pb-3 border-b border-[#e3e3e3]">
                 <div className="flex items-center gap-2 text-red-600">
                   <AlertTriangle className="w-5 h-5" />
-                  <h3 className="font-bold text-sm text-[#12211d]">
+                  <h3 className="font-bold text-sm text-[#0a0a0a]">
                     Clinical Safety &amp; Emergency Protocol
                   </h3>
                 </div>
                 <button 
                   onClick={() => setEmergencyModalOpen(false)}
-                  className="p-1 text-stone-500 hover:text-[#12211d] rounded"
+                  className="p-1 text-stone-500 hover:text-[#0a0a0a] rounded"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1642,24 +1596,24 @@ function AppInner() {
               </div>
 
               <div className="space-y-2 text-xs text-stone-400">
-                <span className="font-semibold text-[#12211d] block">Emergency Resources:</span>
+                <span className="font-semibold text-[#0a0a0a] block">Emergency Resources:</span>
                 <div className="space-y-1.5">
-                  <div className="p-2.5 bg-white rounded-lg border border-[#d7e5e1] flex items-center justify-between">
+                  <div className="p-2.5 bg-white rounded-lg border border-[#e3e3e3] flex items-center justify-between">
                     <span>Immediate Emergency Dispatch:</span>
                     <a href="tel:911" className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded font-semibold flex items-center gap-1 text-xs">
                       <PhoneCall className="w-3 h-3" /> Call 911
                     </a>
                   </div>
-                  <div className="p-2.5 bg-white rounded-lg border border-[#d7e5e1] flex items-center justify-between">
+                  <div className="p-2.5 bg-white rounded-lg border border-[#e3e3e3] flex items-center justify-between">
                     <span>24/7 Clinical Triage Line:</span>
-                    <span className="font-mono font-semibold text-[#12211d]">1-800-BIO-HACK</span>
+                    <span className="font-mono font-semibold text-[#0a0a0a]">1-800-BIO-HACK</span>
                   </div>
                 </div>
               </div>
 
               <button
                 onClick={() => setEmergencyModalOpen(false)}
-                className="w-full py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-semibold transition-colors"
+                className="w-full py-2 bg-[#0a0a0a] hover:bg-[#e2452a] text-white rounded-lg text-xs font-semibold transition-colors"
               >
                 Close Safety Guide
               </button>
@@ -1704,58 +1658,41 @@ function AppInner() {
       {/* ======================================================== */}
       {/* 9. MOBILE BOTTOM NAVIGATION DOCK                         */}
       {/* ======================================================== */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 h-14 bg-white border-t border-[#d7e5e1] z-40 flex items-center justify-around text-stone-400 px-2">
-        <button 
-          onClick={() => setActiveTab('profile')}
-          className={cn(
-            "flex flex-col items-center justify-center flex-1 py-1 transition-colors",
-            activeTab === 'profile' ? "text-[#12211d] font-bold" : "hover:text-[#12211d]"
-          )}
-        >
-          <User className="w-4 h-4" />
-          <span className="text-[10px] mt-0.5 font-medium">Profile</span>
-        </button>
-
-        <button 
-          onClick={() => setActiveTab('supplements')}
-          className={cn(
-            "flex flex-col items-center justify-center flex-1 py-1 transition-colors",
-            activeTab === 'supplements' ? "text-[#12211d] font-bold" : "hover:text-[#12211d]"
-          )}
-        >
-          <Pill className="w-4 h-4" />
-          <span className="text-[10px] mt-0.5 font-medium">Regimen</span>
-        </button>
-
-        <button 
-          onClick={() => setChatOpen(true)}
-          className="flex flex-col items-center justify-center -mt-4 bg-orange-600 text-white w-10 h-10 rounded-full shadow-md active:scale-95 transition-transform"
-          title="Wellness Assistant"
-        >
-          <Mic className="w-4 h-4" />
-        </button>
-
-        <button 
-          onClick={() => setActiveTab('cart')}
-          className={cn(
-            "flex flex-col items-center justify-center flex-1 py-1 transition-colors",
-            activeTab === 'cart' ? "text-[#12211d] font-bold" : "hover:text-[#12211d]"
-          )}
-        >
-          <ShoppingCart className="w-4 h-4" />
-          <span className="text-[10px] mt-0.5 font-medium">Cart</span>
-        </button>
-
-        <button 
-          onClick={() => setActiveTab('marketplace')}
-          className={cn(
-            "flex flex-col items-center justify-center flex-1 py-1 transition-colors",
-            activeTab === 'marketplace' ? "text-[#12211d] font-bold" : "hover:text-[#12211d]"
-          )}
-        >
-          <ShoppingBag className="w-4 h-4" />
-          <span className="text-[10px] mt-0.5 font-medium">Market</span>
-        </button>
+      <nav aria-label="Primary" className="md:hidden fixed bottom-0 left-0 right-0 h-14 bg-white border-t border-[#0a0a0a] z-40 flex items-center">
+        {[
+          { tab: 'profile', label: 'Profile', icon: User, active: activeTab === 'profile', go: () => setActiveTab('profile') },
+          { tab: 'supplements', label: 'Regimen', icon: Pill, active: activeTab === 'supplements', go: () => setActiveTab('supplements') },
+          { tab: 'cart', label: 'Cart', icon: ShoppingCart, active: activeTab === 'cart', go: () => setActiveTab('cart') },
+          { tab: 'marketplace', label: 'Market', icon: ShoppingBag, active: activeTab === 'marketplace', go: () => setActiveTab('marketplace') },
+        ].map((item, i) => {
+          const Icon = item.icon;
+          return (
+            <React.Fragment key={item.tab}>
+              {i === 2 && (
+                <button
+                  onClick={() => setChatOpen(true)}
+                  className="flex flex-col items-center justify-center -mt-4 w-10 h-10 bg-[#0a0a0a] text-white active:scale-95 transition-transform cursor-pointer flex-shrink-0"
+                  title="Wellness Assistant"
+                  aria-label="Wellness Assistant"
+                >
+                  <Mic className="w-4 h-4" aria-hidden="true" />
+                </button>
+              )}
+              <button
+                onClick={item.go}
+                aria-current={item.active ? 'page' : undefined}
+                className={cn(
+                  "relative flex flex-col items-center justify-center flex-1 h-full gap-0.5 transition-colors cursor-pointer",
+                  item.active ? "text-[#0a0a0a]" : "text-[#757575] hover:text-[#0a0a0a]"
+                )}
+              >
+                {item.active && <span className="absolute top-0 left-1/2 -translate-x-1/2 w-6 h-[3px] bg-[#e2452a]" aria-hidden="true" />}
+                <Icon className="w-4 h-4" aria-hidden="true" />
+                <span className="text-[10px] font-medium">{item.label}</span>
+              </button>
+            </React.Fragment>
+          );
+        })}
       </nav>
     </div>
   );

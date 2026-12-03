@@ -22,7 +22,7 @@ export function UserSelector({
       >
         <HumanAvatar name={selectedUser.name} size={40} className="w-10 h-10 rounded-full border border-slate-300" />
         <div className="flex-1 hidden md:block">
-          <p className="text-sm font-semibold text-[#12211d]">{selectedUser.name}</p>
+          <p className="text-sm font-semibold text-[#0a0a0a]">{selectedUser.name}</p>
           <p className="text-xs text-slate-500 truncate">{selectedUser.role}</p>
         </div>
         <ChevronDown className="w-4 h-4 text-slate-400 hidden md:block" />
@@ -43,12 +43,12 @@ export function UserSelector({
                 }}
                 className={cn(
                   "flex items-center gap-3 w-full p-3 text-left hover:bg-slate-50 transition-colors border-l-2",
-                  selectedUser.id === user.id ? "border-orange-500/100 bg-orange-500/10/50" : "border-transparent"
+                  selectedUser.id === user.id ? "border-[#0a0a0a] bg-orange-500/10/50" : "border-transparent"
                 )}
               >
                 <HumanAvatar name={user.name} size={32} className="w-8 h-8 rounded-full" />
                 <div>
-                  <p className="text-sm font-medium text-[#12211d]">{user.name}</p>
+                  <p className="text-sm font-medium text-[#0a0a0a]">{user.name}</p>
                   <p className="text-xs text-slate-500 line-clamp-1">{user.role}</p>
                 </div>
               </button>

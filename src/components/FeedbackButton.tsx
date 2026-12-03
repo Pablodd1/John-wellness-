@@ -57,8 +57,8 @@ export function FeedbackButton({ page }: { page: string }) {
     setResult({ persisted: res.persisted, notice: res.error });
   };
 
-  const input = 'w-full px-3 py-2 rounded-lg text-xs bg-white border border-[#d7e5e1] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white';
-  const label = 'block text-[11px] font-bold text-[#12211d] mb-1';
+  const input = 'w-full px-3 py-2 rounded-lg text-xs bg-white border border-[#e3e3e3] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white';
+  const label = 'block text-[11px] font-bold text-[#0a0a0a] mb-1';
 
   return (
     <>
@@ -66,7 +66,7 @@ export function FeedbackButton({ page }: { page: string }) {
         type="button"
         onClick={() => { setOpen(true); setResult(null); setError(null); }}
         aria-label="Leave comments or a review"
-        className="fixed bottom-4 left-4 z-40 bg-red-600 hover:bg-red-700 text-white pl-3 pr-3.5 py-2.5 rounded-full shadow-lg text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+        className="fixed bottom-4 left-4 z-40 bg-white border border-[#0a0a0a] text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white h-10 px-3 font-mono text-[11px] uppercase tracking-[0.06em] inline-flex items-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
       >
         <MessageSquarePlus className="w-4 h-4" aria-hidden="true" />
         <span className="hidden sm:inline">Comments / Reviews</span>
@@ -80,16 +80,16 @@ export function FeedbackButton({ page }: { page: string }) {
             aria-modal="true"
             aria-labelledby="feedback-title"
             tabIndex={-1}
-            className="bg-white rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-[#d7e5e1] space-y-4 focus:outline-none"
+            className="bg-white rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-[#e3e3e3] space-y-4 focus:outline-none"
           >
             <div className="flex items-center justify-between">
-              <h2 id="feedback-title" className="text-sm font-bold text-[#12211d] flex items-center gap-2">
+              <h2 id="feedback-title" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
                 <MessageSquarePlus className="w-4 h-4 text-red-600" aria-hidden="true" /> Comments &amp; Reviews
               </h2>
               <button
                 onClick={() => setOpen(false)}
                 aria-label="Close feedback form"
-                className="p-1.5 text-stone-400 hover:text-[#12211d] hover:bg-white rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                className="p-1.5 text-stone-400 hover:text-[#0a0a0a] hover:bg-[#f4f4f4] rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -97,7 +97,7 @@ export function FeedbackButton({ page }: { page: string }) {
 
             {result ? (
               <div className="space-y-3 py-2">
-                <div className="flex items-center gap-2 text-orange-300">
+                <div className="flex items-center gap-2 text-emerald-700">
                   <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
                   <span className="text-sm font-bold">Thank you — feedback received.</span>
                 </div>
@@ -128,7 +128,7 @@ export function FeedbackButton({ page }: { page: string }) {
                         className="p-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded"
                       >
                         <Star
-                          className={cn('w-6 h-6 transition-colors', rating !== null && value <= rating ? 'fill-[#b8860b] text-[#b8860b]' : 'text-[#5f7772]')}
+                          className={cn('w-6 h-6 transition-colors', rating !== null && value <= rating ? 'fill-[#0a0a0a] text-[#0a0a0a]' : 'text-[#616161]')}
                           aria-hidden="true"
                         />
                       </button>

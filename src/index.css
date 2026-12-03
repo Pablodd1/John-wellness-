@@ -1,137 +1,253 @@
 @import "tailwindcss";
 
-/* THEME: Clinical Mint — light medical (white · mint · clean sans) */
+/* THEME: Grid — Swiss precision (white · ink · one signal color · Inter + JetBrains Mono · square)
+   Note: the voice widget loads voicelayer.css inside its own shadow root. Do not link it again from
+   index.html — unlayered, its page-wide `button` rules outrank Tailwind's utilities, which silently
+   removed `text-white` and the focus styles from every button in the app. */
+
 @theme {
-  --color-orange-300: #17936f;
-  --color-orange-400: #0f9d76;
-  --color-orange-500: #0f9d76;
-  --color-orange-600: #0d8a67;
-  --color-orange-700: #0a7256;
-  /* secondary text scale → green-gray */
-  --color-stone-200: #243b35;
-  --color-stone-300: #3f5a54;
-  --color-stone-400: #5f7772;
-  --color-stone-500: #748c86;
-  --color-stone-600: #55716b;
+  /* Accent scale = the single signal color. 300–500 share one AA-on-white value because the
+     codebase uses them interchangeably for accent text; 600/700 are the darker steps. */
+  --color-orange-50: #fdf3f0;
+  --color-orange-100: #fbe1da;
+  --color-orange-200: #f3b5a4;
+  --color-orange-300: #e2452a;
+  --color-orange-400: #e2452a;
+  --color-orange-500: #e2452a;
+  --color-orange-600: #c9371d;
+  --color-orange-700: #a92e18;
+  --color-orange-800: #8a2513;
+  --color-orange-900: #5c190c;
+  --color-orange-950: #2e0c06;
+
+  /* Secondary text scale → neutral grays */
+  --color-stone-200: #222222;
+  --color-stone-300: #3d3d3d;
+  --color-stone-400: #616161;
+  --color-stone-500: #757575;
+  --color-stone-600: #4a4a4a;
+
+  /* Slate → neutral gray ramp (drops the blue cast) */
+  --color-slate-50: #fafafa;
+  --color-slate-100: #f4f4f4;
+  --color-slate-200: #e3e3e3;
+  --color-slate-300: #c9c9c9;
+  --color-slate-400: #767676;
+  --color-slate-500: #5f5f5f;
+  --color-slate-600: #444444;
+  --color-slate-700: #2e2e2e;
+  --color-slate-800: #1a1a1a;
+  --color-slate-900: #111111;
+  --color-slate-950: #0a0a0a;
+
+  /* Status: restrained, readable on white (warning ochre / danger red / success forest) */
+  --color-amber-50: #fbf5e8;
+  --color-amber-100: #f6ead0;
+  --color-amber-200: #eed9ab;
+  --color-amber-300: #e3b25c;
+  --color-amber-400: #cf8f1a;
+  --color-amber-500: #b87800;
+  --color-amber-600: #a26900;
+  --color-amber-700: #8a5a00;
+  --color-amber-800: #6e4800;
+  --color-amber-900: #523500;
+  --color-amber-950: #2e1c00;
+
+  --color-red-50: #fdf2ef;
+  --color-red-100: #fbdcd4;
+  --color-red-200: #f3b5a4;
+  --color-red-300: #ee8a70;
+  --color-red-400: #e2452a;
+  --color-red-500: #e2452a;
+  --color-red-600: #c9371d;
+  --color-red-700: #a52d17;
+  --color-red-800: #8a2513;
+  --color-red-900: #5c190c;
+  --color-red-950: #2e0c06;
+
+  --color-rose-50: #fdf2ef;
+  --color-rose-100: #fbdcd4;
+  --color-rose-200: #f3b5a4;
+  --color-rose-300: #ee8a70;
+  --color-rose-400: #e2452a;
+  --color-rose-500: #e2452a;
+  --color-rose-600: #c9371d;
+  --color-rose-700: #a52d17;
+  --color-rose-800: #8a2513;
+  --color-rose-900: #5c190c;
+  --color-rose-950: #2e0c06;
+
+  --color-emerald-50: #f2f7f4;
+  --color-emerald-100: #dcefe6;
+  --color-emerald-200: #bfe0d0;
+  --color-emerald-300: #93c9ae;
+  --color-emerald-400: #4f9f7c;
+  --color-emerald-500: #2f8a66;
+  --color-emerald-600: #257a58;
+  --color-emerald-700: #1d5b45;
+  --color-emerald-800: #174a38;
+  --color-emerald-900: #123a2c;
+  --color-emerald-950: #0c2a20;
+
+  /* Former category colors → the gray ramp, so charts read ink/gray/signal */
+  --color-indigo-300: #c9c9c9;
+  --color-indigo-400: #a6a6a6;
+  --color-indigo-700: #2e2e2e;
+  --color-cyan-50: #f7f7f7;
+  --color-cyan-300: #bdbdbd;
+  --color-cyan-500: #8a8a8a;
+  --color-cyan-600: #5f5f5f;
+  --color-cyan-700: #3d3d3d;
+  --color-sky-400: #a6a6a6;
+  --color-purple-50: #f7f7f7;
+  --color-purple-400: #8a8a8a;
+  --color-purple-600: #3d3d3d;
+  --color-teal-300: #b4b4b4;
+  --color-teal-500: #8a8a8a;
+  --color-teal-700: #3d3d3d;
+  --color-pink-600: #8a2513;
+
+  /* Square everything */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
+
+  /* Type: one sans for reading, one mono for figures and labels. Grid has no serif, so the
+     serif utilities resolve to the sans. */
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-serif: 'Inter', 'Segoe UI', system-ui, sans-serif;
 }
 
 @layer base {
   :root {
-    --font-sans: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
-    --font-serif: 'Newsreader', Georgia, serif;
-    --font-mono: 'JetBrains Mono', monospace;
-    --accent: #0f9d76;
-    --accent-soft: #34b787;
+    --ink: #0a0a0a;
+    --ink-2: #3d3d3d;
+    --muted: #616161;
+    --line: #e3e3e3;
+    --soft: #f4f4f4;
+    --signal: #e2452a;
+    --accent: #e2452a;
+    --accent-soft: #f3b5a4;
   }
 
+  html { -webkit-font-smoothing: antialiased; }
+
   body {
-    background-color: #f4f8f7;
-    color: #12211d;
+    background-color: #ffffff;
+    color: var(--ink);
     font-family: var(--font-sans);
     min-height: 100vh;
     overflow-x: hidden;
     letter-spacing: -0.006em;
+    font-variant-numeric: tabular-nums;
   }
 
-  ::selection { background: rgba(15, 157, 118, 0.25); color: #12211d; }
+  ::selection { background: var(--ink); color: #ffffff; }
 }
 
-/* Dark glass scrollbars */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #eef4f2; }
-::-webkit-scrollbar-thumb { background: #c9ddd7; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #a9c6bf; }
+/* Thin, square, neutral scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #ffffff; }
+::-webkit-scrollbar-thumb { background: #c9c9c9; }
+::-webkit-scrollbar-thumb:hover { background: #9a9a9a; }
 
-/* ── Glass card system ── */
+/* ── Grid policy (unlayered on purpose: these win over the utilities they complete) ── */
+
+/* Square: the two radius utilities Tailwind emits as literal values */
+.rounded { border-radius: 0; }
+.rounded-full { border-radius: 0; }
+.animate-spin.rounded-full { border-radius: 9999px; } /* spinners stay circular */
+
+/* No drop shadows: elevation comes from hairlines. Focus rings are left untouched. */
+[class*="shadow-"] { --tw-shadow: 0 0 #0000; }
+
+/* Three weights only */
+.font-bold, .font-black, .font-extrabold { font-weight: 600; }
+h1, h2, h3, h4, strong, b { font-weight: 600; }
+h1, h2, h3, h4 { letter-spacing: -0.02em; }
+
+/* Mono micro-labels: every uppercase utility label switches to the mono face */
+.uppercase {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+
+/* ── Grid helpers ── */
+.k { /* mono micro-label */
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.num { /* figures */
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Surfaces: flat cells with hairlines ── */
 .soft-card {
   background: #ffffff;
-  border: 1px solid #d7e5e1;
-  border-radius: 14px;
-  box-shadow: 0 1px 3px rgba(18, 33, 29, 0.06);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-.soft-card:hover {
-  border-color: #0f9d76;
-  box-shadow: 0 6px 20px rgba(18, 33, 29, 0.08);
-}
+.soft-card:hover { border-color: var(--ink); box-shadow: none; }
 
-/* ── Buttons ── */
+/* ── Buttons: ink at rest, signal on hover ── */
 .btn-ink {
-  background: linear-gradient(180deg, #12a87f, #0d8a67);
-  color: #fff;
-  border: 1px solid rgba(15, 157, 118, 0.6);
+  background: var(--ink);
+  color: #ffffff;
+  border: 1px solid var(--ink);
   font-weight: 600;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(15, 157, 118, 0.25);
-  transition: all 0.15s ease;
+  border-radius: 0;
+  box-shadow: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
-.btn-ink:hover {
-  background: linear-gradient(180deg, #17b589, #12a87f);
-  box-shadow: 0 4px 12px rgba(15, 157, 118, 0.35);
-}
+.btn-ink:hover { background: var(--signal); border-color: var(--signal); box-shadow: none; }
 
-.btn-subtle {
-  background: rgba(255, 255, 255, 0.06);
-  color: #f4f2ec;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  font-weight: 600;
-  border-radius: 10px;
-  backdrop-filter: blur(10px);
-  transition: all 0.15s ease;
-}
-.btn-subtle:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255,255,255,0.25); }
-
+.btn-subtle,
 .btn-stone {
-  background: rgba(255, 255, 255, 0.05);
-  color: #f4f2ec;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #ffffff;
+  color: var(--ink);
+  border: 1px solid var(--line);
   font-weight: 600;
-  border-radius: 10px;
-  transition: all 0.15s ease;
+  border-radius: 0;
+  backdrop-filter: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
-.btn-stone:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255,255,255,0.2); }
+.btn-subtle:hover,
+.btn-stone:hover { background: var(--soft); border-color: var(--ink); }
 
-/* ── Badges (dark glass) ── */
-.badge-clinical {
-  background-color: rgba(249, 115, 22, 0.12);
-  color: #fdba74;
-  border: 1px solid rgba(249, 115, 22, 0.28);
-  font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px;
-  display: inline-flex; align-items: center; gap: 4px;
+/* ── Badges: outlined mono labels ── */
+.badge-clinical, .badge-warm, .badge-neutral, .badge-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 0;
+  border: 1px solid;
+  background: transparent;
 }
-.badge-warm {
-  background-color: rgba(245, 158, 11, 0.12);
-  color: #fcd34d;
-  border: 1px solid rgba(245, 158, 11, 0.28);
-  font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px;
-  display: inline-flex; align-items: center; gap: 4px;
-}
-.badge-neutral {
-  background-color: rgba(255, 255, 255, 0.07);
-  color: #d6d3d1;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px;
-  display: inline-flex; align-items: center; gap: 4px;
-}
-.badge-flag {
-  background-color: rgba(239, 68, 68, 0.12);
-  color: #fca5a5;
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px;
-}
+.badge-clinical { color: var(--ink); border-color: var(--ink); }
+.badge-warm { color: #8a5a00; border-color: #8a5a00; }
+.badge-neutral { color: var(--muted); border-color: #c9c9c9; }
+.badge-flag { color: #c9371d; border-color: #c9371d; }
 
-.font-serif-title { font-family: var(--font-serif); }
-
-
-/* ── Calmer typography (owner: less overwhelming, more human) ── */
-.font-black { font-weight: 700; }
-.font-extrabold { font-weight: 600; }
-body { letter-spacing: 0; }
-h1, h2, h3, h4 { letter-spacing: -0.01em; font-weight: 700; }
-
-/* ── Less is more: quieter surfaces, fewer competing effects ── */
-.soft-card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22); }
-.soft-card:hover { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); border-color: rgba(148, 163, 184, 0.22); }
-.btn-ink { box-shadow: 0 2px 10px rgba(59, 130, 246, 0.16); }
-.btn-ink:hover { box-shadow: 0 4px 14px rgba(59, 130, 246, 0.26); }
-.badge-clinical { letter-spacing: 0.04em; }
+.font-serif-title { font-family: var(--font-sans); letter-spacing: -0.02em; }
