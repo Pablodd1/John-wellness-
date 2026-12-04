@@ -66,7 +66,7 @@ export function FeedbackButton({ page }: { page: string }) {
         type="button"
         onClick={() => { setOpen(true); setResult(null); setError(null); }}
         aria-label="Leave comments or a review"
-        className="fixed bottom-4 left-4 z-40 bg-white border border-[#0a0a0a] text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white h-10 px-3 font-mono text-[11px] uppercase tracking-[0.06em] inline-flex items-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
+        className="fixed bottom-4 left-4 xl:left-[100px] z-40 bg-white border border-[#0a0a0a] text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white h-10 px-3 font-mono text-[11px] uppercase tracking-[0.06em] inline-flex items-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
       >
         <MessageSquarePlus className="w-4 h-4" aria-hidden="true" />
         <span className="hidden sm:inline">Comments / Reviews</span>

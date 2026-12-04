@@ -23,7 +23,7 @@ import { CartPage } from './components/CartPage';
 import { KeelPacks } from './components/KeelPacks';
 import { SubscriptionsPanel } from './components/SubscriptionsPanel';
 import { CuasarLogo } from './components/CuasarLogo';
-import { HumanAvatar } from './components/HumanAvatar';
+import { GlassNav, GlassNavItem } from './components/GlassNav';
 import { ConsentCenter } from './components/ConsentCenter';
 import { TelemedicineVisit } from './components/TelemedicineVisit';
 import { FirstRunConsent } from './components/FirstRunConsent';
@@ -68,7 +68,9 @@ import {
   ArrowRight,
   Compass,
   Dumbbell,
-  Briefcase
+  Briefcase,
+  ChartColumn,
+  Tablets
 } from 'lucide-react';
 import { cn } from './lib/utils';
 
@@ -920,7 +922,7 @@ function AppInner() {
   }
 
 
-  // One list feeds the sidebar (≥1280), the tab row (<1280) and the path bar
+  // One list feeds the capsule menu (≥1280), the tab row (<1280) and the path bar
   const navItems: { key: string; label: string; active: boolean; go: () => void }[] = [
     { key: 'profile', label: 'Profile', active: activeTab === 'profile', go: () => setActiveTab('profile') },
     { key: 'supplements', label: 'My Regimen', active: activeTab === 'supplements', go: () => setActiveTab('supplements') },
@@ -934,6 +936,33 @@ function AppInner() {
     { key: 'marketplace', label: 'Marketplace', active: activeTab === 'marketplace' && marketplaceDepartment === 'all', go: () => { setActiveTab('marketplace'); setMarketplaceDepartment('all'); } },
     { key: 'vitamins', label: 'Micronutrients', active: activeTab === 'marketplace' && marketplaceDepartment === 'vitamins', go: navigateToVitamins },
   ];
+
+  // The capsule menu (≥1280) takes the same list; Micronutrients nests under Marketplace once it is open
+  const NAV_ICONS: Record<string, React.ElementType> = {
+    profile: User,
+    supplements: Pill,
+    cart: ShoppingCart,
+    research: FlaskConical,
+    command: MessageSquare,
+    community: Users,
+    consent: Shield,
+    admin: Stethoscope,
+    operator: ChartColumn,
+    marketplace: ShoppingBag,
+    vitamins: Tablets,
+  };
+  const toGlassItem = (item: (typeof navItems)[number]): GlassNavItem => ({
+    key: item.key,
+    label: item.label,
+    icon: NAV_ICONS[item.key] ?? Compass,
+    active: item.active,
+    go: item.go,
+    nestedUnder: item.key === 'vitamins' ? 'marketplace' : undefined,
+    children: item.key === 'marketplace'
+      ? navItems.filter(n => n.key === 'vitamins').map(toGlassItem)
+      : undefined,
+  });
+  const glassItems = navItems.map(toGlassItem);
 
   const quickActions: { label: string; icon: React.ElementType; run: () => void }[] = [
     { label: 'Video Visit', icon: Video, run: () => openVideoVisit('patient', activeUser) },
@@ -992,74 +1021,27 @@ function AppInner() {
   );
 
   return (
-    <div className="flex flex-col min-h-screen text-[#0a0a0a] font-sans pb-16 md:pb-0 xl:pb-0 xl:grid xl:grid-cols-[232px_minmax(0,1fr)]">
+    <div className="flex flex-col min-h-screen text-[#0a0a0a] font-sans pb-16 md:pb-0 xl:pb-0 xl:pl-[100px]">
 
       {/* ======================================================== */}
-      {/* 0a. SIDEBAR (≥1280) — numbered rows, active row inverted */}
+      {/* 0a. GLASS CAPSULE MENU (≥1280) — rail at rest, springs open to pick a section */}
       {/* ======================================================== */}
-      <aside aria-label="Primary" className="hidden xl:flex xl:flex-col xl:sticky xl:top-0 xl:h-screen bg-white border-r border-[#e3e3e3]">
-        <div className="px-5 py-[18px] border-b border-[#e3e3e3]">
-          <button onClick={() => setActiveTab('marketplace')} className="cursor-pointer text-left hover:opacity-70 transition-opacity" title="CuasarX home">
-            <CuasarLogo size="sm" showSubtitle={true} />
-          </button>
-        </div>
-        <nav aria-label="Sections" className="flex-1 overflow-y-auto">
-          {navItems.map((item, i) => (
-            <button
-              key={item.key}
-              onClick={item.go}
-              aria-current={item.active ? 'page' : undefined}
-              className={cn(
-                "w-full grid grid-cols-[36px_minmax(0,1fr)] items-center px-5 py-[13px] text-left text-[13.5px] border-b border-[#e3e3e3] transition-colors cursor-pointer",
-                item.active ? "bg-[#0a0a0a] text-white" : "text-[#0a0a0a] hover:bg-[#f4f4f4]"
-              )}
-            >
-              <span className={cn("font-mono text-[11px]", item.active ? "text-[#ff8a6b]" : "text-[#616161]")}>{String(i + 1).padStart(2, '0')}</span>
-              <span className="truncate">{item.label}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="border-t border-[#e3e3e3]">
-          {/* pb keeps the fixed feedback button (bottom-left) off the cart and sign-out cells */}
-          <div className="pb-[60px]">
-          <div className="relative">
-            <button
-              onClick={() => setPersonaMenuOpen(v => !v)}
-              aria-expanded={personaMenuOpen}
-              aria-haspopup="menu"
-              className="w-full flex items-center gap-3 px-5 py-4 text-left cursor-pointer hover:bg-[#f4f4f4] transition-colors"
-            >
-              <span className="w-9 h-9 flex-shrink-0"><HumanAvatar name={activeUser.name} size={36} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-semibold leading-tight truncate">{activeUser.name}</span>
-                <span className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[#616161] truncate mt-0.5">{activeUser.lifestylePersona}</span>
-              </span>
-              <ChevronDown className={cn("w-4 h-4 text-[#616161] transition-transform flex-shrink-0", personaMenuOpen && "rotate-180")} aria-hidden="true" />
-            </button>
-            {personaMenuOpen && personaMenu('absolute bottom-full left-0 right-0 mb-1.5 z-50')}
-          </div>
-          <div className="grid grid-cols-2 border-t border-[#e3e3e3]">
-            <button
-              onClick={() => setCartOpen(true)}
-              title="View Cart"
-              className="flex items-center justify-between gap-2 px-5 h-12 bg-[#0a0a0a] text-white hover:bg-[#e2452a] text-xs font-semibold cursor-pointer transition-colors"
-            >
-              <span className="flex items-center gap-2"><ShoppingCart className="w-4 h-4" aria-hidden="true" />Cart</span>
-              <span className="font-mono font-medium">{totalCartCount}</span>
-            </button>
-            <button
-              onClick={() => signOut()}
-              disabled={!authUser}
-              className="h-12 px-5 border-l border-[#e3e3e3] text-left text-xs font-semibold cursor-pointer hover:bg-[#f4f4f4] transition-colors disabled:cursor-default disabled:text-[#9a9a9a] disabled:hover:bg-transparent"
-            >
-              Sign out
-            </button>
-          </div>
-          </div>
-        </div>
-      </aside>
+      <GlassNav
+        items={glassItems}
+        user={activeUser}
+        email={authEmail}
+        cartCount={totalCartCount}
+        cartTotal={totalCartAmount}
+        onOpenCart={() => setCartOpen(true)}
+        onAskAi={() => setChatOpen(true)}
+        onSignOut={signOut}
+        canSignOut={!!authUser}
+        personaMenuOpen={personaMenuOpen}
+        onTogglePersona={() => setPersonaMenuOpen(v => !v)}
+        renderPersonaMenu={(position) => personaMenu(position)}
+      />
 
-      {/* Content column: everything to the right of the sidebar */}
+      {/* Content column: clears the capsule rail (100px) laid out by GlassNav */}
       <div className="flex flex-col flex-1 min-w-0">
 
       {/* ======================================================== */}
