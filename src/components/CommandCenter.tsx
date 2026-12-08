@@ -6,6 +6,7 @@ import { Product } from '../types';
 import { Send, Mic, MicOff, Volume2, VolumeX, Zap, CornerDownLeft } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useAuth } from '../lib/auth';
+import { useCoachMemory } from '../lib/coachMemory';
 
 type Msg = { id: string; role: 'user' | 'assist'; text: string; ts: Date; spoken?: boolean };
 
@@ -55,6 +56,7 @@ const MOCK_CATALOG_SEARCH = (term: string): Product[] => {
  */
 export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
   const { user } = useAuth();
+  const { enabled: memoryOn } = useCoachMemory();
   const [msgs, setMsgs] = useState<Msg[]>(() => {
     try {
       const saved = sessionStorage.getItem('cx_qa_msgs');
@@ -200,6 +202,8 @@ export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: q,
+          memory: memoryOn,
+          source: 'quick-assist',
           context: { ...(window as any).__CUASARX_COACH_CTX, voiceLayerContext: (window as any).__VOICELAYER_SYMBIOSIS__ },
         }),
       });

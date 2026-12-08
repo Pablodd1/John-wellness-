@@ -45,9 +45,9 @@ export const CONSENT_PURPOSES: ConsentPurposeInfo[] = [
   {
     id: 'ai_processing',
     title: 'AI Clinical Analysis',
-    summary: 'Sends the health information in your profile and anything you type into the assistant to an AI model to generate insights and recommendations.',
-    dataUsed: ['Profile metrics (sleep, HRV, RHR)', 'Symptoms & messages you type', 'Lab values you enter'],
-    offConsequence: 'The AI assistant is paused and nothing is sent to any AI service. Your data stays in the app.',
+    summary: 'Sends the health information in your profile and anything you type or dictate to the assistant to an AI model to generate insights and recommendations, and saves your conversations so the assistant remembers you next time.',
+    dataUsed: ['Profile metrics (sleep, HRV, RHR)', 'Symptoms & messages you type or dictate', 'Lab values you enter', "Your questions and the assistant's replies, kept as its memory"],
+    offConsequence: 'The AI assistant is paused: nothing more is sent to any AI service and nothing more is saved. Conversations already saved stay stored until you press "Forget conversations" in Your Privacy Rights.',
     optional: true,
   },
   {

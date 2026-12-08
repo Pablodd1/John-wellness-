@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { UserProfile } from '../types';
 import { CONSENT_PURPOSES, PRIVACY_POLICY_VERSION, useConsent } from '../lib/consent';
+import { MEMORY_STATUS_TEXT, fetchMemoryCount, forgetConversations, useCoachMemory } from '../lib/coachMemory';
 import { useDialogBehavior } from '../lib/useDialog';
 import { format, formatDistanceToNowStrict } from 'date-fns';
 import {
@@ -19,6 +20,7 @@ import {
   EyeOff,
   AlertTriangle,
   Ban,
+  Brain,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 
@@ -92,11 +94,45 @@ export function ConsentCenter({
     setDoNotSellOrShare,
     exportData,
     requestDeletion,
+    recordAudit,
   } = useConsent();
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  // The assistant's saved conversations: read once per account so the card can show the count
+  const memory = useCoachMemory();
+  const memoryErasable = memory.status === 'on' || memory.status === 'paused';
+  const [memoryCount, setMemoryCount] = useState<number | null>(null);
+  const [memoryNotice, setMemoryNotice] = useState<string | null>(null);
+  const [confirmForget, setConfirmForget] = useState(false);
+  const [forgetting, setForgetting] = useState(false);
+
+  useEffect(() => {
+    if (!memoryErasable) return;
+    let alive = true;
+    fetchMemoryCount().then((count) => { if (alive) setMemoryCount(count); });
+    return () => { alive = false; };
+  }, [memoryErasable, user.id]);
+
+  /** Erase every saved conversation on the server, then record it in the audit log. */
+  const eraseMemory = async (): Promise<void> => {
+    setForgetting(true);
+    const erased = await forgetConversations();
+    setForgetting(false);
+    if (erased !== null) {
+      setMemoryCount(0);
+      recordAudit('memory_forgotten', `Assistant memory erased — ${erased} saved message${erased === 1 ? '' : 's'} forgotten`, 'data_rights');
+    }
+    setMemoryNotice(erased === null ? "That didn't go through — please try again." : `Erased — ${erased} message${erased === 1 ? '' : 's'} forgotten. The assistant starts fresh.`);
+    setConfirmForget(false);
+  };
+
+  const savedLine = memoryNotice ?? (memoryCount === null ? 'Saved messages: not available right now.' : `Saved messages: ${memoryCount}.`);
+  const memoryLine = memoryErasable
+    ? `${memory.status === 'on' ? 'On by default while you use the assistant. Withdraw AI consent to pause it, or erase everything here.' : MEMORY_STATUS_TEXT.paused} ${savedLine}`
+    : MEMORY_STATUS_TEXT[memory.status];
 
   const grantedCount = CONSENT_PURPOSES.filter(p => isGranted(p.id)).length;
   const staleCount = CONSENT_PURPOSES.filter(p => isStale(p.id)).length;
@@ -348,6 +384,44 @@ export function ConsentCenter({
           />
         </div>
 
+        {/* Assistant memory */}
+        <div className="p-4 bg-white rounded-xl border border-[#e3e3e3] space-y-2">
+          <span className="text-xs font-bold text-[#0a0a0a] flex items-center gap-1.5"><Brain className="w-3.5 h-3.5 text-stone-400" aria-hidden="true" /> Assistant memory</span>
+          <p className="text-[11px] text-stone-400 leading-relaxed">The assistant saves your questions and its replies — from chat, voice and Quick Assist — so it can answer from your own history next time, on any device. Only your account can read them.</p>
+          <p className="text-[11px] text-[#0a0a0a] leading-relaxed" role="status">{memoryLine}</p>
+
+          {memoryErasable && !confirmForget && (
+            <button
+              type="button"
+              onClick={() => { setMemoryNotice(null); setConfirmForget(true); }}
+              disabled={forgetting}
+              className="btn-subtle px-3 py-1.5 text-xs inline-flex items-center gap-1.5 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Forget conversations
+            </button>
+          )}
+
+          {memoryErasable && confirmForget && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => { void eraseMemory(); }}
+                disabled={forgetting}
+                className="px-3 py-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
+              >
+                Erase every saved conversation
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmForget(false)}
+                className="px-3 py-1.5 bg-white border border-[#e3e3e3] text-xs font-bold rounded-lg text-[#0a0a0a] hover:bg-[#f4f4f4] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 cursor-pointer"
+              >
+                Keep them
+              </button>
+            </div>
+          )}
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="p-4 border border-[#e3e3e3] rounded-xl space-y-2">
             <span className="text-xs font-bold text-[#0a0a0a] flex items-center gap-1.5"><Download className="w-3.5 h-3.5 text-stone-400" aria-hidden="true" /> Export my data</span>
@@ -366,7 +440,7 @@ export function ConsentCenter({
               {state.deletionRequestedAt ? (
                 <>Request recorded {format(new Date(state.deletionRequestedAt), 'MMM d, yyyy HH:mm')}. In production, erasure completes within 30 days except what we must retain by law. You can still withdraw specific purposes meanwhile.</>
               ) : (
-                'Ask us to erase your account and health data. We keep only what law requires (e.g. dispensing records) and tell you what.'
+                'Ask us to erase your account and health data, including every saved assistant conversation. We keep only what law requires (e.g. dispensing records) and tell you what.'
               )}
             </p>
             {state.deletionRequestedAt ? (
@@ -381,7 +455,7 @@ export function ConsentCenter({
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <button
-                  onClick={() => { requestDeletion(); setConfirmDelete(false); }}
+                  onClick={() => { requestDeletion(); setConfirmDelete(false); void eraseMemory(); }}
                   className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
                 >
                   Confirm deletion request
@@ -414,12 +488,12 @@ export function ConsentCenter({
               <li key={event.id} className="p-3 bg-white rounded-xl border border-[#e3e3e3] flex items-start gap-3 text-xs">
                 <span className={cn(
                   'p-1.5 rounded-lg flex-shrink-0',
-                  event.action === 'withdrawn' || event.action === 'deletion_requested' || event.action === 'authorization_revoked'
+                  event.action === 'withdrawn' || event.action === 'deletion_requested' || event.action === 'memory_forgotten' || event.action === 'authorization_revoked'
                     ? 'bg-red-500/10 text-red-600'
                     : 'bg-emerald-500/10 text-emerald-700'
                 )}>
                   {event.action === 'withdrawn' || event.action === 'authorization_revoked' ? <X className="w-3 h-3" aria-hidden="true" /> :
-                   event.action === 'deletion_requested' ? <Trash2 className="w-3 h-3" aria-hidden="true" /> :
+                   event.action === 'deletion_requested' || event.action === 'memory_forgotten' ? <Trash2 className="w-3 h-3" aria-hidden="true" /> :
                    event.action === 'exported' ? <Download className="w-3 h-3" aria-hidden="true" /> :
                    event.action === 'policy_acknowledged' ? <ScrollText className="w-3 h-3" aria-hidden="true" /> :
                    event.action === 'authorization_signed' ? <FileSignature className="w-3 h-3" aria-hidden="true" /> :

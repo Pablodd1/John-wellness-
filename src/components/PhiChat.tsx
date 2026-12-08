@@ -33,6 +33,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { LogoOptionId, LOGO_OPTIONS } from './BrandLogoSelector';
 import { CuasarLogo } from './CuasarLogo';
 import { useConsent } from '../lib/consent';
+import { fetchMemoryCount, useCoachMemory } from '../lib/coachMemory';
 import { authFetch } from '../lib/dataService';
 import { MOCK_PRODUCTS } from '../data';
 import { ShieldCheck, ChevronDown, ChevronUp, Radio as RadioIcon } from 'lucide-react';
@@ -41,7 +42,7 @@ const INITIAL_MESSAGES: ChatMessage[] = [
   {
     id: 'm1',
     sender: 'phi',
-    text: `Hi! I'm your wellness assistant. I answer with live AI when the service is configured, and fall back to built-in guidance when it isn't — the label below the chat always tells you which mode is active. Your AI analysis consent controls everything. Tap "Voice HPI" to dictate symptoms for a structured intake, or type a question below.`,
+    text: `Hi! I'm your wellness assistant. I answer with live AI when the service is configured, and fall back to built-in guidance when it isn't — the label below the chat always tells you which mode is active. Your AI analysis consent controls everything. Tap "Voice HPI" to dictate symptoms for a structured intake, or type a question below. While AI analysis is on, I also remember our conversations so you can pick up where you left off — erase them any time in Privacy & Consent.`,
     timestamp: new Date().toISOString(),
   }
 ];
@@ -80,6 +81,7 @@ interface PhiChatProps {
 export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onClose }: PhiChatProps) {
   const { isGranted, grant } = useConsent();
   const aiConsented = isGranted('ai_processing');
+  const { enabled: memoryOn } = useCoachMemory();
   const [aiDisclosureOpen, setAiDisclosureOpen] = useState(false);
   const [aiAckChecked, setAiAckChecked] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
@@ -363,6 +365,21 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
 
   const [liveAiAvailable, setLiveAiAvailable] = useState<boolean | null>(null); // null = unknown until first attempt
   const [coachTyping, setCoachTyping] = useState(false);
+  // What the server did on its last reply. The server decides whether a turn is remembered
+  // (the shared demo account never is), so its answer replaces the early answer from useCoachMemory.
+  const [serverRemembered, setServerRemembered] = useState<boolean | null>(null);
+  const memoryRemembered = serverRemembered === null ? memoryOn : serverRemembered;
+
+  // Conversations saved on earlier visits, read once when the chat opens, so the member can
+  // see that the memory is there (the transcript itself is not replayed into the window).
+  const [savedCount, setSavedCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!aiConsented || !memoryOn) return;
+    let alive = true;
+    fetchMemoryCount().then((count) => { if (alive) setSavedCount(count); });
+    return () => { alive = false; };
+  }, [aiConsented, memoryOn]);
+
   // One question to the live coach, with the member's profile and saved conversations behind it.
   // Returns the reply, or null when the live AI service is down or not configured.
   const askCoach = async (question: string): Promise<string | null> => {
@@ -379,6 +396,8 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: question,
+          memory: memoryOn,
+          source: 'chat',
           context: {
             profileSummary: `${user.name}, ${user.age}, ${user.lifestylePersona}. Readiness ${user.readiness.score}/100. Sleep ${user.metrics.sleep.current}h, HRV ${user.metrics.hrv.current}ms, RHR ${user.metrics.rhr.current}bpm.`,
             goals: Array.isArray(user.goals) ? user.goals : [],
@@ -389,6 +408,8 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
 
       if (res.ok) {
         const data = await res.json();
+        if (typeof data.remembered === 'boolean') setServerRemembered(data.remembered);
+        if (data.remembered === true) setSavedCount((count) => (count === null ? count : count + 2));
         if (typeof data.reply === 'string' && data.reply.trim()) {
           setLiveAiAvailable(true);
           return data.reply;
@@ -796,6 +817,12 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/50" aria-live="polite">
+        {aiConsented && savedCount !== null && savedCount > 0 && (
+          <div className="mr-auto max-w-[90%] px-4 py-3 rounded-2xl text-xs leading-relaxed bg-[#f4f4f4] text-stone-400 border border-[#e3e3e3]" role="status">
+            <span className="font-bold text-[#0a0a0a]">The assistant remembers you.</span>{' '}
+            {savedCount} saved message{savedCount === 1 ? '' : 's'} from your earlier conversations — ask "what did I tell you?" to pick up where you left off. Erase them any time in Privacy &amp; Consent.
+          </div>
+        )}
         {!aiConsented && (
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3" role="status">
             <div className="flex items-center gap-2 text-stone-300">
@@ -822,6 +849,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
                 <li>• Profile metrics: sleep, HRV, resting heart rate, training load</li>
                 <li>• Your name and persona, to personalize replies</li>
                 <li>• Anything you type or dictate into this chat (symptoms, questions)</li>
+                <li>• Your questions and the assistant's replies, saved so it remembers you next time — erase them any time in Privacy &amp; Consent</li>
                 <li className="pt-1 text-slate-500">You can withdraw this consent at any time in Privacy &amp; Consent — withdrawal stops all future processing.</li>
               </ul>
             )}
@@ -970,6 +998,8 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
 
           <span className="text-[10px] text-slate-400 font-medium">
             {liveAiAvailable === true ? 'Coach: live AI' : liveAiAvailable === false ? 'Coach: offline rules' : 'Coach: auto'}
+            {' • '}
+            {memoryRemembered ? 'Memory: on — remembers you next visit' : 'Memory: off — manage in Privacy & Consent'}
           </span>
         </div>
 
