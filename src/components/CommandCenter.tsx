@@ -56,7 +56,7 @@ const MOCK_CATALOG_SEARCH = (term: string): Product[] => {
  */
 export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
   const { user } = useAuth();
-  const { enabled: memoryOn } = useCoachMemory();
+  const { enabled: memoryOn, aiWithdrawn } = useCoachMemory();
   const [msgs, setMsgs] = useState<Msg[]>(() => {
     try {
       const saved = sessionStorage.getItem('cx_qa_msgs');
@@ -227,6 +227,12 @@ export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
         if (fetched) { say(fetched, viaVoice || speakOn); return; }
       } else if (local) {
         say(local, viaVoice || speakOn);
+        return;
+      }
+      // Open questions go to the AI model — not after the member withdrew AI consent.
+      // The answers from their own data above still work.
+      if (aiWithdrawn) {
+        say('AI answers are turned off. Turn AI analysis back on in Privacy & Consent if you want them — I can still answer from your calendar, meds, orders and readings.', viaVoice || speakOn);
         return;
       }
       const ai = await aiAnswer(text);

@@ -46,8 +46,12 @@
           try {
             var consent = JSON.parse(localStorage.getItem('cx_consent_state_v1') || '{}');
             var aiRec = consent && consent.records && consent.records.ai_processing;
-            // Only block if the user explicitly withdrew AI processing consent; otherwise allow interactive voice questions and fall back to VoiceLayer /api/voice/ask + absorbed site knowledge
-            if (aiRec && aiRec.granted === false && aiRec.withdrawnAt) return null;
+            // Only block if the user explicitly withdrew AI processing consent; otherwise allow interactive voice questions and fall back to VoiceLayer /api/voice/ask + absorbed site knowledge.
+            // A withdrawal must ANSWER here, not return null: null makes the engine fall back to /api/voice/ask,
+            // its own server route, which has no consent state.
+            if (aiRec && aiRec.granted === false && aiRec.withdrawnAt) {
+              return { text: 'AI answers are turned off. Turn AI analysis back on in Privacy & Consent if you want them.', action: null };
+            }
             var headers = { 'Content-Type': 'application/json' };
             // Voice turns are saved to the assistant's memory, like chat — unless this is the
             // shared demo account (its visitors must not see each other's conversations).

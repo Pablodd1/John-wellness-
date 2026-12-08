@@ -1,5 +1,5 @@
 import { useAuth } from './auth';
-import { useConsent } from './consent';
+import { isWithdrawn, useConsent } from './consent';
 import { authFetch } from './dataService';
 
 /**
@@ -36,14 +36,13 @@ export const MEMORY_STATUS_TEXT: Record<MemoryStatus, string> = {
   'signed-out': 'Off — sign in and the assistant will remember you.',
 };
 
-/** Whether the assistant may remember this member right now, and why not when it can't. */
-export function useCoachMemory(): { status: MemoryStatus; enabled: boolean } {
+/** Whether the assistant may remember this member right now, and whether AI consent was withdrawn. */
+export function useCoachMemory(): { status: MemoryStatus; enabled: boolean; aiWithdrawn: boolean } {
   const { user } = useAuth();
   const { state } = useConsent();
-  const record = state.records.ai_processing;
-  const aiWithdrawn = !record.granted && Boolean(record.withdrawnAt);
+  const aiWithdrawn = isWithdrawn(state.records.ai_processing);
   const status = memoryStatus({ signedIn: Boolean(user), email: user?.email, aiWithdrawn });
-  return { status, enabled: status === 'on' };
+  return { status, enabled: status === 'on', aiWithdrawn };
 }
 
 /** Saved messages (questions and replies). null when the count could not be read. */
