@@ -395,7 +395,7 @@ export function ConsentCenter({
               type="button"
               onClick={() => { setMemoryNotice(null); setConfirmForget(true); }}
               disabled={forgetting}
-              className="btn-subtle px-3 py-1.5 text-xs inline-flex items-center gap-1.5 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 cursor-pointer"
+              className="btn-subtle relative before:absolute before:inset-x-0 before:-top-2 before:-bottom-2 before:content-[''] px-3 py-1.5 text-xs inline-flex items-center gap-1.5 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Forget conversations
             </button>
@@ -407,14 +407,14 @@ export function ConsentCenter({
                 type="button"
                 onClick={() => { void eraseMemory(); }}
                 disabled={forgetting}
-                className="px-3 py-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
+                className="relative before:absolute before:inset-x-0 before:-top-2 before:-bottom-2 before:content-[''] px-3 py-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
               >
                 Erase every saved conversation
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmForget(false)}
-                className="px-3 py-1.5 bg-white border border-[#e3e3e3] text-xs font-bold rounded-lg text-[#0a0a0a] hover:bg-[#f4f4f4] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 cursor-pointer"
+                className="relative before:absolute before:inset-x-0 before:-top-2 before:-bottom-2 before:content-[''] px-3 py-1.5 bg-white border border-[#e3e3e3] text-xs font-bold rounded-lg text-[#0a0a0a] hover:bg-[#f4f4f4] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 cursor-pointer"
               >
                 Keep them
               </button>
