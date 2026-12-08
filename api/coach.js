@@ -122,8 +122,20 @@ async function memoryCount(env, token, userId) {
   return ok ? count : null;
 }
 
-// Newest first from the API; returned oldest first.
+// The account a JWT names, read without verifying it. Only ever used to filter a query that the same
+// token authorises: row-level security decides what comes back, so a forged subject matches no rows.
+function tokenSubject(token) {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+    return typeof payload.sub === 'string' ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+// Newest first from the API; returned oldest first. null when there is no account to load for.
 async function loadMemory(env, token, userId) {
+  if (!userId) return null;
   const { ok, rows } = await memoryRequest(env, token, {
     query: `?select=role,content,created_at&user_id=eq.${encodeURIComponent(userId)}&order=seq.desc&limit=${MEMORY_SCAN}`,
   });
@@ -335,9 +347,6 @@ export default async function handler(req, res) {
     return;
   }
 
-  // Verify the caller when a token is present; anonymous/demo voice queries still get an answer
-  const user = await requireUser(req).catch(() => null);
-
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
   if (!message || message.length > 2000) {
     res.status(400).json({ error: 'INVALID_MESSAGE' });
@@ -358,17 +367,25 @@ export default async function handler(req, res) {
     return;
   }
 
+  // Verify the caller when a token is present; anonymous/demo voice queries still get an answer.
   // Memory is on for every signed-in member unless they withdrew AI consent (the client then sends
   // memory:false) — except the shared demo account, whose visitors must not see each other's turns.
   const env = supabaseEnv();
   const token = bearerToken(req);
-  const canRemember = Boolean(user && env && token && req.body?.memory !== false && !isSharedAccount(user.email));
+  const wantsMemory = Boolean(token && env && req.body?.memory !== false);
+  // Two independent calls, so they run together: the memory query carries the caller's own token and
+  // row-level security returns only that signed-in caller's rows — the unverified subject merely
+  // names the account to filter on, and a forged one would match no rows.
+  const [verified, loaded] = await Promise.all([
+    requireUser(req).catch(() => null),
+    wantsMemory ? loadMemory(env, token, tokenSubject(token)) : null,
+  ]);
+  const user = verified;
+  const canRemember = Boolean(user && wantsMemory && !isSharedAccount(user.email));
   const source = ['chat', 'voice', 'quick-assist'].includes(req.body?.source) ? req.body.source : 'chat';
 
-  let memory = null;
-  if (canRemember) {
-    memory = await loadMemory(env, token, user.id);
-  }
+  // null when the member has no memory or it could not be read — the reply goes out either way
+  const memory = canRemember ? loaded : null;
   const history = memory && memory.length ? recentHistory(memory) : [];
   const notes = memory && memory.length ? recallNotes(memory, message) : [];
 
