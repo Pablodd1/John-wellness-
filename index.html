@@ -67,5 +67,41 @@
       };
     </script>
     <script src="/voicelayer/voicelayer.js" defer></script>
+
+    <!--
+      CuasarX sizing for the voice dock: the top pane at about half the footprint
+      (idle 960×195 → 680×135). Type and controls keep their size — only the empty
+      room goes: a narrower pane, the start prompt on one line, "Turn off" up in the
+      header row. Viewports under 700px keep the engine's own layout.
+      Applied from the host so public/voicelayer/voicelayer.{js,css} stay
+      byte-identical to the engine build.
+    -->
+    <style id="vl-compact-css" type="text/css">
+      @media (min-width: 700px) {
+        .vl-root[data-dock="top"] .vl-glass { width: min(94vw, 680px); }
+        .vl-root[data-dock="top"] .vl-glass .vl-g-line { font-size: 19px; }
+        .vl-root[data-dock="top"] .vl-glass[data-awake="false"] .vl-g-ui { padding: 6px 14px 8px; }
+        .vl-root[data-dock="top"] .vl-glass[data-awake="false"] .vl-g-stage { padding-bottom: 0; }
+        .vl-root[data-dock="top"] .vl-glass[data-awake="false"] .vl-g-tap { flex-direction: row; align-items: baseline; justify-content: center; gap: 10px; width: 100%; white-space: nowrap; padding: 5px 14px; margin-top: -6px; }
+        .vl-root[data-dock="top"] .vl-glass[data-awake="false"] .vl-g-bottom { position: absolute; top: 9px; right: 150px; width: auto; }
+      }
+    </style>
+    <script>
+      // Copy the block above into the widget's shadow root once the engine has built it.
+      (function () {
+        var tries = 0;
+        (function inject() {
+          var host = document.getElementById('voicelayer-root');
+          var css = document.getElementById('vl-compact-css');
+          if (host && host.shadowRoot && css) {
+            var style = document.createElement('style');
+            style.textContent = css.textContent;
+            host.shadowRoot.appendChild(style);
+            return;
+          }
+          if (++tries < 400) setTimeout(inject, 50);
+        })();
+      })();
+    </script>
   </body>
 </html>
