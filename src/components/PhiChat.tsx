@@ -79,9 +79,11 @@ interface PhiChatProps {
 }
 
 export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onClose }: PhiChatProps) {
-  const { isGranted, grant } = useConsent();
+  const { isGranted, grant, state: consentState } = useConsent();
   const aiConsented = isGranted('ai_processing');
   const { enabled: memoryOn } = useCoachMemory();
+  // the latest consent event — forgetting conversations in Privacy & Consent lands here too
+  const lastConsentEvent = consentState.audit[0]?.id ?? null;
   const [aiDisclosureOpen, setAiDisclosureOpen] = useState(false);
   const [aiAckChecked, setAiAckChecked] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
@@ -370,15 +372,15 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
   const [serverRemembered, setServerRemembered] = useState<boolean | null>(null);
   const memoryRemembered = serverRemembered === null ? memoryOn : serverRemembered;
 
-  // Conversations saved on earlier visits, read once when the chat opens, so the member can
-  // see that the memory is there (the transcript itself is not replayed into the window).
+  // Conversations saved on earlier visits, read when the chat opens and again after any consent
+  // event, so the member sees the memory that is there (the transcript itself is not replayed).
   const [savedCount, setSavedCount] = useState<number | null>(null);
   useEffect(() => {
     if (!aiConsented || !memoryOn) return;
     let alive = true;
     fetchMemoryCount().then((count) => { if (alive) setSavedCount(count); });
     return () => { alive = false; };
-  }, [aiConsented, memoryOn]);
+  }, [aiConsented, memoryOn, lastConsentEvent]);
 
   // One question to the live coach, with the member's profile and saved conversations behind it.
   // Returns the reply, or null when the live AI service is down or not configured.
