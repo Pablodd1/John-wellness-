@@ -250,6 +250,32 @@ export async function fetchRecentEvents(): Promise<InsightEvent[]> {
   }
 }
 
+// ---------------- UX friction & attention signals ----------------
+
+export type UxSignalRow = {
+  session_id: string;
+  page: string | null;
+  event_name: string;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+};
+
+/** The ux_* capture events: rage/dead clicks, form errors, scroll depth, attention grids. */
+export async function fetchUxSignals(): Promise<UxSignalRow[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  try {
+    const { data, error } = await supabase
+      .from('app_events')
+      .select('session_id, page, event_name, metadata, created_at')
+      .in('event_name', ['ux_rage_click', 'ux_dead_click', 'ux_form_error', 'ux_scroll_depth', 'ux_attention'])
+      .order('created_at', { ascending: false })
+      .limit(800);
+    return error ? [] : (data as UxSignalRow[]) ?? [];
+  } catch {
+    return [];
+  }
+}
+
 // ---------------- Error monitoring (Health) ----------------
 
 export type ErrorRow = {

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../lib/auth';
-import { fetchRecentEvents, fetchFeedback, fetchMyOrders, fetchRecentErrors, authFetch, InsightEvent, ErrorRow } from '../lib/dataService';
-import { Boxes } from 'lucide-react';
+import { fetchRecentEvents, fetchFeedback, fetchMyOrders, fetchRecentErrors, fetchUxSignals, authFetch, InsightEvent, ErrorRow, UxSignalRow } from '../lib/dataService';
+import { Boxes, Crosshair } from 'lucide-react';
 import { format, formatDistanceToNowStrict } from 'date-fns';
 import {
   BarChart3,
@@ -52,6 +52,9 @@ const EVENT_COLORS: Record<string, string> = {
   order_placed: '#e2452a',
   visit_started: '#b4b4b4',
   feedback_submitted: '#c9371d',
+  ux_rage_click: '#e2452a',
+  ux_dead_click: '#c9371d',
+  ux_attention: '#3d3d3d',
 };
 
 export function InsightsDashboard() {
@@ -59,18 +62,21 @@ export function InsightsDashboard() {
   const [events, setEvents] = useState<InsightEvent[]>([]);
   const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
   const [errors, setErrors] = useState<ErrorRow[]>([]);
+  const [uxSignals, setUxSignals] = useState<UxSignalRow[]>([]);
   const [orderCount, setOrderCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshedAt, setRefreshedAt] = useState<Date | null>(null);
   const [explainState, setExplainState] = useState<Record<string, { loading: boolean; text?: string; error?: boolean }>>({});
   const [syncState, setSyncState] = useState<string | null>(null);
+  const [heatPage, setHeatPage] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
-    const [ev, fb, errs] = await Promise.all([fetchRecentEvents(), fetchFeedback(), fetchRecentErrors()]);
+    const [ev, fb, errs, ux] = await Promise.all([fetchRecentEvents(), fetchFeedback(), fetchRecentErrors(), fetchUxSignals()]);
     setEvents(ev);
     setFeedback(fb as FeedbackRow[]);
     setErrors(errs);
+    setUxSignals(ux);
     if (user) {
       const orders = await fetchMyOrders(user.id);
       setOrderCount(orders.length);
@@ -135,6 +141,56 @@ export function InsightsDashboard() {
   }, [events, feedback]);
 
   const dbConnected = events.length > 0 || feedback.length > 0 || orderCount !== null;
+
+  // UX signals: rage/dead clicks, form errors, scroll depth, attention grids per page.
+  const ux = useMemo(() => {
+    const byPage = new Map<string, { rage: number; dead: number; formErrors: number; depthSum: number; depthN: number; grid: number[]; samples: number; sessions: Set<string> }>();
+    const ensure = (p: string) => {
+      let v = byPage.get(p);
+      if (!v) {
+        v = { rage: 0, dead: 0, formErrors: 0, depthSum: 0, depthN: 0, grid: new Array(64).fill(0), samples: 0, sessions: new Set<string>() };
+        byPage.set(p, v);
+      }
+      return v;
+    };
+    for (const row of uxSignals) {
+      const p = row.page || '—';
+      const v = ensure(p);
+      v.sessions.add(row.session_id);
+      const meta = (row.metadata ?? {}) as Record<string, unknown>;
+      if (row.event_name === 'ux_rage_click') v.rage += 1;
+      else if (row.event_name === 'ux_dead_click') v.dead += 1;
+      else if (row.event_name === 'ux_form_error') v.formErrors += 1;
+      else if (row.event_name === 'ux_scroll_depth') {
+        const d = Number(meta.depth);
+        if (Number.isFinite(d)) { v.depthSum += d; v.depthN += 1; }
+      } else if (row.event_name === 'ux_attention' && Array.isArray(meta.grid)) {
+        (meta.grid as unknown[]).forEach((cell, i) => {
+          if (i < 64) v.grid[i] += Number(cell) || 0;
+        });
+        v.samples += Number(meta.samples) || 0;
+      }
+    }
+    const pages = Array.from(byPage.entries())
+      .map(([page, v]) => ({
+        page,
+        rage: v.rage,
+        dead: v.dead,
+        formErrors: v.formErrors,
+        avgDepth: v.depthN ? Math.round((v.depthSum / v.depthN) * 100) : null,
+        grid: v.grid,
+        samples: v.samples,
+        sessions: v.sessions.size,
+      }))
+      .sort((a, b) => b.rage + b.dead - (a.rage + a.dead) || b.samples - a.samples);
+    return {
+      friction: pages.filter((p) => p.rage > 0 || p.dead > 0 || p.formErrors > 0),
+      heatPages: pages.filter((p) => p.samples >= 10),
+      totals: pages.reduce((acc, p) => ({ rage: acc.rage + p.rage, dead: acc.dead + p.dead, formErrors: acc.formErrors + p.formErrors }), { rage: 0, dead: 0, formErrors: 0 }),
+    };
+  }, [uxSignals]);
+
+  const heat = ux.heatPages.find((p) => p.page === heatPage) ?? ux.heatPages[0] ?? null;
 
   if (loading) {
     return (
@@ -294,6 +350,112 @@ export function InsightsDashboard() {
           )}
         </section>
       </div>
+
+      {/* UX friction & attention */}
+      <section aria-labelledby="ux-heading" className="bg-white p-5 rounded-2xl border border-[#e3e3e3] shadow-sm space-y-4">
+        <h2 id="ux-heading" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
+          <Crosshair className="w-4 h-4 text-stone-400" aria-hidden="true" /> UX friction &amp; attention
+        </h2>
+        <p className="text-[11px] text-stone-400 leading-relaxed">
+          Where testers get stuck and where their attention sits, computed in-house from cursor dwell, clicks and
+          scroll — recorded only for sessions with Product Analytics on, in coarse grid cells, never raw cursor
+          paths. The attention grid is a cursor/scroll proxy, not eye tracking.
+        </p>
+
+        {uxSignals.length === 0 ? (
+          <p className="text-xs text-stone-400 p-4 bg-white rounded-xl border border-[#e3e3e3]">
+            No UX signals yet. They appear once testers with Product Analytics on move, click and scroll.
+          </p>
+        ) : (
+          <>
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { label: 'Rage clicks', value: ux.totals.rage },
+                { label: 'Dead clicks', value: ux.totals.dead },
+                { label: 'Form errors', value: ux.totals.formErrors },
+              ].map((kpi) => (
+                <div key={kpi.label} className="p-3 border border-[#e3e3e3] rounded-xl">
+                  <span className="text-[10px] uppercase font-bold text-stone-400 block">{kpi.label}</span>
+                  <span className="text-xl font-bold text-[#0a0a0a] block mt-0.5 font-mono">{kpi.value}</span>
+                </div>
+              ))}
+            </div>
+
+            {ux.friction.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs border-collapse">
+                  <caption className="sr-only">Friction signals by page</caption>
+                  <thead>
+                    <tr className="text-left text-[10px] uppercase font-bold text-stone-400 border-b border-[#e3e3e3]">
+                      <th scope="col" className="py-2 pr-3 font-bold">Page</th>
+                      <th scope="col" className="py-2 pr-3 font-bold">Rage</th>
+                      <th scope="col" className="py-2 pr-3 font-bold">Dead</th>
+                      <th scope="col" className="py-2 pr-3 font-bold">Form errors</th>
+                      <th scope="col" className="py-2 pr-3 font-bold">Avg scroll</th>
+                      <th scope="col" className="py-2 font-bold">Sessions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="font-mono">
+                    {ux.friction.map((p) => (
+                      <tr key={p.page} className="border-b border-[#f4f4f4]">
+                        <td className="py-1.5 pr-3 font-semibold text-[#0a0a0a]">{p.page}</td>
+                        <td className={cn('py-1.5 pr-3', p.rage > 0 ? 'text-[#e2452a] font-bold' : 'text-stone-400')}>{p.rage}</td>
+                        <td className={cn('py-1.5 pr-3', p.dead > 0 ? 'text-[#c9371d] font-bold' : 'text-stone-400')}>{p.dead}</td>
+                        <td className={cn('py-1.5 pr-3', p.formErrors > 0 ? 'text-amber-700 font-bold' : 'text-stone-400')}>{p.formErrors}</td>
+                        <td className="py-1.5 pr-3 text-stone-400">{p.avgDepth === null ? '—' : `${p.avgDepth}%`}</td>
+                        <td className="py-1.5 text-stone-400">{p.sessions}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {ux.heatPages.length > 0 && heat && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5 flex-wrap" role="tablist" aria-label="Attention heatmap page">
+                  {ux.heatPages.map((p) => (
+                    <button
+                      key={p.page}
+                      role="tab"
+                      aria-selected={heat.page === p.page}
+                      onClick={() => setHeatPage(p.page)}
+                      className={cn(
+                        'px-2.5 py-1 text-[11px] font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500',
+                        heat.page === p.page ? 'bg-[#0a0a0a] text-white border-[#0a0a0a]' : 'bg-white text-stone-400 border-[#e3e3e3] hover:text-[#0a0a0a]'
+                      )}
+                    >
+                      {p.page}
+                    </button>
+                  ))}
+                </div>
+                <div
+                  className="grid grid-cols-8 gap-px bg-[#e3e3e3] border border-[#e3e3e3] max-w-md"
+                  role="img"
+                  aria-label={`Attention heatmap for ${heat.page}: ${heat.samples} dwell samples; hottest cell holds ${Math.round((Math.max(...heat.grid) / Math.max(1, heat.grid.reduce((a, b) => a + b, 0))) * 100)}% of attention`}
+                >
+                  {heat.grid.map((v, i) => {
+                    const total = Math.max(1, heat.grid.reduce((a, b) => a + b, 0));
+                    const share = v / total;
+                    const alpha = v === 0 ? 0 : 0.08 + Math.min(1, share * 2.2) * 0.82;
+                    return (
+                      <div
+                        key={i}
+                        className="aspect-square bg-white"
+                        style={v > 0 ? { backgroundColor: `rgba(225, 69, 42, ${alpha.toFixed(3)})` } : undefined}
+                        title={`${heat.page} — cell ${Math.floor(i / 8) + 1},${(i % 8) + 1}: ${Math.round(share * 100)}% of ${heat.samples} samples`}
+                      />
+                    );
+                  })}
+                </div>
+                <p className="text-[10px] text-stone-400 font-mono">
+                  {heat.page}: {heat.samples} dwell samples • redder = more cursor attention
+                </p>
+              </div>
+            )}
+          </>
+        )}
+      </section>
 
       {/* Health: error monitoring */}
       <section aria-labelledby="health-heading" className="bg-white p-5 rounded-2xl border border-[#e3e3e3] shadow-sm space-y-3">

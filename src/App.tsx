@@ -34,6 +34,7 @@ import { AuthProvider, useAuth } from './lib/auth';
 import { ConsentProvider, useConsent } from './lib/consent';
 import { fetchCatalog, fetchBriefing, composeBriefingText } from './lib/dataService';
 import { createTracker, configureTracker, setPage as setTrackerPage } from './lib/analytics';
+import { configureUxCapture } from './lib/uxCapture';
 import { installGlobalErrorHandlers, configureErrorReporter } from './lib/errorMonitor';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { CommandCenter } from './components/CommandCenter';
@@ -787,7 +788,10 @@ function AppInner() {
   useEffect(() => {
     setTrackerPage(activeTab);
     tracker.current.track('page_view', { tab: activeTab }, activeTab);
-  }, [activeTab]);
+    // UX friction & attention capture follows the same consent switch; re-armed per tab so
+    // attention grids and scroll depth are recorded per page.
+    configureUxCapture({ granted: isGranted('behavioral_analytics'), page: activeTab });
+  }, [activeTab, isGranted]);
 
   // Daily briefing: when the voice receptionist wakes, refresh live briefing signals.
   // If VoiceLayer has the built-in Briefing engine (vl.briefing), Companion.begin()
