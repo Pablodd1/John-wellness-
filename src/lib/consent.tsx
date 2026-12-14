@@ -22,7 +22,7 @@ import {
  * shaped so that swap is a change of implementation, not of call sites.
  */
 
-export const PRIVACY_POLICY_VERSION = '2026-08.1';
+export const PRIVACY_POLICY_VERSION = '2026-12.1';
 
 /** True only when the member explicitly turned a purpose off — never having turned it on is not a withdrawal. */
 export function isWithdrawn(record: ConsentRecord | undefined): boolean {
@@ -82,8 +82,8 @@ export const CONSENT_PURPOSES: ConsentPurposeInfo[] = [
   {
     id: 'behavioral_analytics',
     title: 'Product Analytics (How You Use the App)',
-    summary: 'Records a short list of in-app events — pages viewed, cart and checkout steps, placed orders, voice command types — under a session ID (plus your account ID when you are signed in), so the team can see how testers use the platform and improve it. Search terms, clicks, transcripts and product views are not recorded.',
-    dataUsed: ['Pages & tabs you open', 'Cart & checkout steps, order totals', 'Voice command types (never a recording or transcript)', 'A session ID, and your account ID when signed in'],
+    summary: 'Records a short list of in-app events — pages viewed, cart and checkout steps, placed orders, voice command types — plus UX signals: clicks flagged as frustration (rapid "rage" clicks and clicks on things that do nothing) and cursor-dwell attention counts, under a session ID (plus your account ID when you are signed in), so the team can see how testers use the platform and improve it.',
+    dataUsed: ['Pages & tabs you open', 'Cart & checkout steps, order totals', 'Voice command types (never a recording or transcript)', 'Friction flags & attention counts in coarse grid cells — never raw cursor paths, search terms, or transcripts', 'A session ID, and your account ID when signed in'],
     offConsequence: 'Your interactions are not recorded and your sessions won\'t appear in the team\'s insights dashboard. Nothing else changes.',
     optional: true,
   },
