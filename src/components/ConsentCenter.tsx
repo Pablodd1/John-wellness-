@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { UserProfile } from '../types';
+import { useAuth } from '../lib/auth';
 import { CONSENT_PURPOSES, PRIVACY_POLICY_VERSION, useConsent } from '../lib/consent';
 import { MEMORY_STATUS_TEXT, fetchMemoryCount, forgetConversations, useCoachMemory } from '../lib/coachMemory';
 import { fetchMyActivity, resetMyActivity } from '../lib/dataService';
@@ -136,7 +137,10 @@ export function ConsentCenter({
     ? `${memory.status === 'on' ? 'On by default while you use the assistant. Withdraw AI consent to pause it, or erase everything here.' : MEMORY_STATUS_TEXT.paused} ${savedLine}`
     : MEMORY_STATUS_TEXT[memory.status];
 
-  // Activity signals: the consented events the recommendation highlights learn from
+  // Activity signals: the consented events the recommendation highlights learn from.
+  // They are keyed by the AUTH account id — `user.id` here is the profile row's id.
+  const { user: authUser } = useAuth();
+  const authId = authUser?.id ?? null;
   const [activityCount, setActivityCount] = useState<number | null>(null);
   const [activityNotice, setActivityNotice] = useState<string | null>(null);
   const [confirmActivityReset, setConfirmActivityReset] = useState(false);
@@ -144,16 +148,17 @@ export function ConsentCenter({
   const behavioralGranted = isGranted('behavioral_analytics');
 
   useEffect(() => {
-    if (!user.id) return;
+    if (!authId) return;
     let alive = true;
-    fetchMyActivity(user.id).then((rows) => { if (alive) setActivityCount(rows.length); });
+    fetchMyActivity(authId).then((rows) => { if (alive) setActivityCount(rows.length); });
     return () => { alive = false; };
-  }, [user.id, behavioralGranted]);
+  }, [authId, behavioralGranted]);
 
   /** Erase the member's interest events, then record it in the audit log. */
   const resetActivity = async (): Promise<void> => {
+    if (!authId) return;
     setResettingActivity(true);
-    const erased = await resetMyActivity(user.id);
+    const erased = await resetMyActivity(authId);
     setResettingActivity(false);
     if (erased !== null) {
       setActivityCount(0);
