@@ -99,7 +99,7 @@ export function computeMatch(product: Product, user: UserProfile, interests?: In
   }
 
   const clamped = Math.max(42, Math.min(97, Math.round(score)));
-  return { score: clamped, reasons: reasons.slice(0, 4) };
+  return { score: clamped, reasons: reasons.slice(0, 5) };
 }
 
 export const GOAL_OPTIONS = Object.keys(GOAL_CATEGORY_MAP);
