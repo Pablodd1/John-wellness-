@@ -308,6 +308,7 @@ export type ConsentAuditAction =
   | 'exported'
   | 'deletion_requested'
   | 'memory_forgotten'
+  | 'activity_reset'
   | 'visit_completed';
 
 export type ConsentAuditEvent = {

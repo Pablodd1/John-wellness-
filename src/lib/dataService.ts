@@ -276,6 +276,47 @@ export async function fetchUxSignals(): Promise<UxSignalRow[]> {
   }
 }
 
+// ---------------- Member activity (recommendation interests) ----------------
+
+export type ActivityRow = {
+  event_name: string;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+};
+
+/** This member's own interest events: the products they viewed, added to the cart, ordered. */
+export async function fetchMyActivity(userId: string): Promise<ActivityRow[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  try {
+    const { data, error } = await supabase
+      .from('app_events')
+      .select('event_name, metadata, created_at')
+      .eq('user_id', userId)
+      .in('event_name', ['product_view', 'add_to_cart', 'order_placed'])
+      .order('created_at', { ascending: false })
+      .limit(400);
+    return error ? [] : (data as ActivityRow[]) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/** Erase this member's interest events — the "Reset my activity signals" control. Returns how many rows went. */
+export async function resetMyActivity(userId: string): Promise<number | null> {
+  if (!isSupabaseConfigured || !supabase) return null;
+  try {
+    const { data, error } = await supabase
+      .from('app_events')
+      .delete()
+      .eq('user_id', userId)
+      .in('event_name', ['product_view', 'add_to_cart', 'order_placed'])
+      .select('id');
+    return error ? null : (data as { id: string }[]).length;
+  } catch {
+    return null;
+  }
+}
+
 // ---------------- Error monitoring (Health) ----------------
 
 export type ErrorRow = {

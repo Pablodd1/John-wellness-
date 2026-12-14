@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { UserProfile, Product, BiohackingCard } from '../types';
 import { MOCK_PRODUCTS, BIOHACKING_PROTOCOLS } from '../data';
@@ -28,6 +28,8 @@ import {
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { computeMatch } from '../lib/matchScore';
+import { useInterestProfile } from '../lib/interestProfile';
+import { createTracker } from '../lib/analytics';
 
 interface MarketplaceProps {
   user: UserProfile;
@@ -55,6 +57,20 @@ export function Marketplace({
   
   // Quick View Modal
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+
+  // Consented activity → explainable interest bonus on match scores (see lib/interestProfile.ts).
+  const activityTracker = useRef(createTracker());
+  const viewedRef = useRef(new Set<string>());
+  const { profile: interests, refresh: refreshInterests } = useInterestProfile(MOCK_PRODUCTS);
+  const openQuickView = (product: Product) => {
+    // tracker.track is inert unless Product Analytics consent is granted
+    activityTracker.current.track('product_view', { productId: product.id, category: product.category }, 'marketplace');
+    if (!viewedRef.current.has(product.id)) {
+      viewedRef.current.add(product.id);
+      setTimeout(refreshInterests, 800); // let the insert land, then re-derive the interests
+    }
+    setQuickViewProduct(product);
+  };
 
   // Bundle Selector
   const [bundleChecked, setBundleChecked] = useState<{ [key: string]: boolean }>({
@@ -132,15 +148,17 @@ export function Marketplace({
   const allProducts = MOCK_PRODUCTS;
 
   // Transparent per-product match score (see lib/matchScore.ts — deterministic
-  // rules over the signed-in user's persona, goals, intake data, and regimen).
+  // rules over the signed-in user's persona, goals, intake data, and regimen,
+  // plus a small explainable bonus from their own consented activity when
+  // Product Analytics is on).
   const matchScores = React.useMemo(() => {
     const map: { [productId: string]: ReturnType<typeof computeMatch> } = {};
     for (const p of allProducts) {
-      map[p.id] = computeMatch(p, user);
+      map[p.id] = computeMatch(p, user, interests);
     }
     return map;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user.id, user.goals, JSON.stringify(user.baselineDiagnostics), JSON.stringify(user.inventory.map(i => i.id))]);
+  }, [user.id, user.goals, JSON.stringify(user.baselineDiagnostics), JSON.stringify(user.inventory.map(i => i.id)), interests]);
 
   const filteredProducts = allProducts.filter(p => {
     if (localSearch.trim()) {
@@ -574,8 +592,8 @@ export function Marketplace({
                     )}
                   </div>
 
-                  <h3 
-                    onClick={() => setQuickViewProduct(product)}
+                  <h3
+                    onClick={() => openQuickView(product)}
                     className="text-sm font-semibold text-[#0a0a0a] leading-snug hover:text-black cursor-pointer transition-colors line-clamp-2"
                   >
                     {product.name}
@@ -684,7 +702,7 @@ export function Marketplace({
                   </div>
 
                   <button
-                    onClick={() => setQuickViewProduct(product)}
+                    onClick={() => openQuickView(product)}
                     className="w-full text-center text-[11px] font-medium text-stone-400 hover:text-[#0a0a0a] py-0.5 transition-colors flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <Eye className="w-3 h-3" />

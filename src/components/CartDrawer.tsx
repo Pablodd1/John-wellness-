@@ -176,7 +176,7 @@ export function CartDrawer({
       { subtotal, discount: discountAmount, tax: estimatedTax, shipping: shippingCost, total: grandTotal, loyaltyDiscount },
       address
     );
-    tracker.current.track('order_placed', { total: grandTotal, persisted: result.persisted, items: cartItems.length, loyaltyRedeemed: loyaltyDiscount > 0 }, 'checkout');
+    tracker.current.track('order_placed', { total: grandTotal, persisted: result.persisted, items: cartItems.length, productIds: cartItems.map((p) => p.product.id), loyaltyRedeemed: loyaltyDiscount > 0 }, 'checkout');
     void refreshProfile();
     setOrderConfirmed({
       orderNumber: result.orderNumber,

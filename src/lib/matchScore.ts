@@ -1,4 +1,5 @@
 import { Product, UserProfile } from '../types';
+import { interestBonus, InterestProfile } from './interestProfile';
 
 /**
  * Transparent product-to-user match scoring.
@@ -7,6 +8,13 @@ import { Product, UserProfile } from '../types';
  * "AI score". Every point comes from one of the reasons listed below, and the
  * reasons can be shown to the user ("Why 96%?"). No fabricated precision: the
  * same input always produces the same score.
+ *
+ * The optional `interests` argument adds a small behavioral bonus from the
+ * member's OWN consented activity (see lib/interestProfile.ts). It is only
+ * passed when Product Analytics consent is granted, and its reason names the
+ * exact actions ("You keep looking at recovery (3 views) +6") — so the
+ * behavioral part is as explainable as the rest. Callers that pass nothing
+ * get the original declared-profile score, unchanged.
  */
 
 export type MatchResult = {
@@ -31,7 +39,7 @@ const PERSONA_CATEGORY_AFFINITY: Record<UserProfile['lifestylePersona'], string[
   'Recreational Maintenance': ['Nutrition', 'Recovery'],
 };
 
-export function computeMatch(product: Product, user: UserProfile): MatchResult {
+export function computeMatch(product: Product, user: UserProfile, interests?: InterestProfile | null): MatchResult {
   const reasons: string[] = [];
   let score = 50;
 
@@ -83,8 +91,15 @@ export function computeMatch(product: Product, user: UserProfile): MatchResult {
     reasons.push('Higher-risk compound — flagged for your maintenance profile');
   }
 
+  // 8) Behavioral interest (consented own activity only; appended last, capped below the profile rules)
+  const interest = interestBonus(interests ?? null, product.category);
+  if (interest) {
+    score += interest.bonus;
+    reasons.push(interest.reason);
+  }
+
   const clamped = Math.max(42, Math.min(97, Math.round(score)));
-  return { score: clamped, reasons: reasons.slice(0, 3) };
+  return { score: clamped, reasons: reasons.slice(0, 4) };
 }
 
 export const GOAL_OPTIONS = Object.keys(GOAL_CATEGORY_MAP);

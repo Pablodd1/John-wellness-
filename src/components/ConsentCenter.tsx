@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { UserProfile } from '../types';
 import { CONSENT_PURPOSES, PRIVACY_POLICY_VERSION, useConsent } from '../lib/consent';
 import { MEMORY_STATUS_TEXT, fetchMemoryCount, forgetConversations, useCoachMemory } from '../lib/coachMemory';
+import { fetchMyActivity, resetMyActivity } from '../lib/dataService';
 import { useDialogBehavior } from '../lib/useDialog';
 import { format, formatDistanceToNowStrict } from 'date-fns';
 import {
@@ -21,6 +22,7 @@ import {
   AlertTriangle,
   Ban,
   Brain,
+  MousePointerClick,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 
@@ -133,6 +135,35 @@ export function ConsentCenter({
   const memoryLine = memoryErasable
     ? `${memory.status === 'on' ? 'On by default while you use the assistant. Withdraw AI consent to pause it, or erase everything here.' : MEMORY_STATUS_TEXT.paused} ${savedLine}`
     : MEMORY_STATUS_TEXT[memory.status];
+
+  // Activity signals: the consented events the recommendation highlights learn from
+  const [activityCount, setActivityCount] = useState<number | null>(null);
+  const [activityNotice, setActivityNotice] = useState<string | null>(null);
+  const [confirmActivityReset, setConfirmActivityReset] = useState(false);
+  const [resettingActivity, setResettingActivity] = useState(false);
+  const behavioralGranted = isGranted('behavioral_analytics');
+
+  useEffect(() => {
+    if (!user.id) return;
+    let alive = true;
+    fetchMyActivity(user.id).then((rows) => { if (alive) setActivityCount(rows.length); });
+    return () => { alive = false; };
+  }, [user.id, behavioralGranted]);
+
+  /** Erase the member's interest events, then record it in the audit log. */
+  const resetActivity = async (): Promise<void> => {
+    setResettingActivity(true);
+    const erased = await resetMyActivity(user.id);
+    setResettingActivity(false);
+    if (erased !== null) {
+      setActivityCount(0);
+      recordAudit('activity_reset', `Activity signals reset — ${erased} event${erased === 1 ? '' : 's'} erased; product highlights fall back to profile and goals`, 'data_rights');
+    }
+    setActivityNotice(erased === null ? "That didn't go through — please try again." : `Reset — ${erased} event${erased === 1 ? '' : 's'} erased. Highlights are back to your profile and goals only.`);
+    setConfirmActivityReset(false);
+  };
+
+  const activityLine = activityNotice ?? (activityCount === null ? 'Activity on file: not available right now.' : `Activity on file: ${activityCount} event${activityCount === 1 ? '' : 's'}.`);
 
   const grantedCount = CONSENT_PURPOSES.filter(p => isGranted(p.id)).length;
   const staleCount = CONSENT_PURPOSES.filter(p => isStale(p.id)).length;
@@ -407,13 +438,51 @@ export function ConsentCenter({
                 type="button"
                 onClick={() => { void eraseMemory(); }}
                 disabled={forgetting}
-                className="relative before:absolute before:inset-x-0 before:-top-2 before:-bottom-2 before:content-[''] px-3 py-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
+                className="px-3 py-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
               >
                 Erase every saved conversation
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmForget(false)}
+                className="px-3 py-1.5 bg-white border border-[#e3e3e3] text-xs font-bold rounded-lg text-[#0a0a0a] hover:bg-[#f4f4f4] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 cursor-pointer"
+              >
+                Keep them
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Activity signals (recommendation interests) */}
+        <div className="p-4 bg-white rounded-xl border border-[#e3e3e3] space-y-2">
+          <span className="text-xs font-bold text-[#0a0a0a] flex items-center gap-1.5"><MousePointerClick className="w-3.5 h-3.5 text-stone-400" aria-hidden="true" /> Activity signals</span>
+          <p className="text-[11px] text-stone-400 leading-relaxed">While Product Analytics is on, the products you open tune which items get highlighted for you — every score shows its reasons. This is your own activity only, and the interest part can be erased here without touching anything else.</p>
+          <p className="text-[11px] text-[#0a0a0a] leading-relaxed" role="status">{behavioralGranted ? activityLine : 'Product Analytics is off — highlights come from your profile and goals only. ' + activityLine}</p>
+
+          {behavioralGranted && !confirmActivityReset && (
+            <button
+              type="button"
+              onClick={() => { setActivityNotice(null); setConfirmActivityReset(true); }}
+              disabled={resettingActivity}
+              className="btn-subtle relative before:absolute before:inset-x-0 before:-top-2 before:-bottom-2 before:content-[''] px-3 py-1.5 text-xs inline-flex items-center gap-1.5 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Reset my activity signals
+            </button>
+          )}
+
+          {behavioralGranted && confirmActivityReset && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => { void resetActivity(); }}
+                disabled={resettingActivity}
+                className="relative before:absolute before:inset-x-0 before:-top-2 before:-bottom-2 before:content-[''] px-3 py-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
+              >
+                Erase my activity events
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmActivityReset(false)}
                 className="relative before:absolute before:inset-x-0 before:-top-2 before:-bottom-2 before:content-[''] px-3 py-1.5 bg-white border border-[#e3e3e3] text-xs font-bold rounded-lg text-[#0a0a0a] hover:bg-[#f4f4f4] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 cursor-pointer"
               >
                 Keep them
@@ -488,12 +557,12 @@ export function ConsentCenter({
               <li key={event.id} className="p-3 bg-white rounded-xl border border-[#e3e3e3] flex items-start gap-3 text-xs">
                 <span className={cn(
                   'p-1.5 rounded-lg flex-shrink-0',
-                  event.action === 'withdrawn' || event.action === 'deletion_requested' || event.action === 'memory_forgotten' || event.action === 'authorization_revoked'
+                  event.action === 'withdrawn' || event.action === 'deletion_requested' || event.action === 'memory_forgotten' || event.action === 'activity_reset' || event.action === 'authorization_revoked'
                     ? 'bg-red-500/10 text-red-600'
                     : 'bg-emerald-500/10 text-emerald-700'
                 )}>
                   {event.action === 'withdrawn' || event.action === 'authorization_revoked' ? <X className="w-3 h-3" aria-hidden="true" /> :
-                   event.action === 'deletion_requested' || event.action === 'memory_forgotten' ? <Trash2 className="w-3 h-3" aria-hidden="true" /> :
+                   event.action === 'deletion_requested' || event.action === 'memory_forgotten' || event.action === 'activity_reset' ? <Trash2 className="w-3 h-3" aria-hidden="true" /> :
                    event.action === 'exported' ? <Download className="w-3 h-3" aria-hidden="true" /> :
                    event.action === 'policy_acknowledged' ? <ScrollText className="w-3 h-3" aria-hidden="true" /> :
                    event.action === 'authorization_signed' ? <FileSignature className="w-3 h-3" aria-hidden="true" /> :
