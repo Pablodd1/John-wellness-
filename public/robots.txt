@@ -1,5 +1,4 @@
+# Private demonstration — not for public indexing.
+# The same instruction is sent as a meta tag on every page and as an X-Robots-Tag header on every response.
 User-agent: *
-Allow: /
-Disallow: /api/
-
-Sitemap: https://john-wellness.vercel.app/sitemap.xml
+Disallow: /

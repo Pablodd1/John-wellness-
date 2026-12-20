@@ -136,7 +136,7 @@ export function FirstRunConsent() {
 
           <div className="space-y-2">
             <span className="text-xs font-bold text-[#0a0a0a] block">Choose now or later — both are fine:</span>
-            {optionalToggle('AI Clinical Analysis', aiInfo, aiChoice, setAiChoice)}
+            {optionalToggle(aiInfo.title, aiInfo, aiChoice, setAiChoice)}
             {optionalToggle('Product Analytics', analyticsInfo, analyticsChoice, setAnalyticsChoice)}
             {optionalToggle('Product & Marketing Communications', marketingInfo, marketingChoice, setMarketingChoice)}
           </div>

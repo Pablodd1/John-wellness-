@@ -1,7 +1,7 @@
 {
   "protocol": "voicelayer-symbiosis",
   "version": "1.0.0-symbiosis",
-  "voiceLayerVersion": "0.7.0",
+  "voiceLayerVersion": "0.7.6",
   "integrationCase": "Case 1 — CuasarX Longevity By Keel (John-wellness-)",
   "appName": "CuasarX Longevity By Keel",
   "repositories": {
@@ -17,10 +17,8 @@
     "voiceHealth": "/api/voice/health",
     "voiceWeather": "/api/voice/weather",
     "voiceSpeak": "/api/voice/speak",
-    "voiceAsk": "/api/voice/ask",
     "coachAi": "/api/coach",
-    "briefingData": "/api/briefing",
-    "guestAuth": "/api/guest"
+    "briefingData": "/api/briefing"
   },
   "capabilities": {
     "multiUserIsolation": true,
@@ -36,8 +34,11 @@
       "open_biohacking",
       "open_regimen",
       "open_marketplace",
-      "open_ai_coach",
-      "switch_athlete_persona"
-    ]
-  }
+      "switch_athlete_persona",
+      "open_keel_chat"
+    ],
+    "sharedLogin": false,
+    "voiceAsk": "off unless VOICE_ASK_ENABLED=true"
+  },
+  "note": "Private demonstration on fictional profiles. Every spoken or typed request is answered by the host dispatcher (hostCommand); no shared login exists."
 }

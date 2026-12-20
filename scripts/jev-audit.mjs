@@ -24,12 +24,16 @@ const MODEL = 'jev-1';
 
 const ROUTES = [
   { name: 'homepage', path: '/', expect: [200] },
+  { name: 'robots', path: '/robots.txt', expect: [200] },
+  { name: 'favicon', path: '/favicon.svg', expect: [200] },
   { name: 'coach-endpoint', path: '/api/coach', method: 'GET', expect: [405] }, // 405 = alive & method-guarded
+  { name: 'keel-demo-endpoint', path: '/api/keel-demo', method: 'GET', expect: [405] },
   { name: 'research-endpoint', path: '/api/research', method: 'GET', expect: [405] },
   { name: 'briefing-endpoint', path: '/api/briefing', method: 'GET', expect: [405] },
+  { name: 'voice-health', path: '/api/voice/health', expect: [200] },
+  { name: 'voice-speak-guard', path: '/api/voice/speak', method: 'GET', expect: [405] },
   { name: 'supliful-endpoint', path: '/api/supliful', method: 'GET', expect: [400] },
-  { name: 'sitemap', path: '/sitemap.xml', expect: [200] },
-  { name: 'robots', path: '/robots.txt', expect: [200] },
+  { name: 'shared-login-retired', path: '/api/guest', expect: [410] }, // 410 = the shared guest login stays retired
 ];
 
 const SEVERITY_ORDER = { critical: 3, high: 2, medium: 1, low: 0 };

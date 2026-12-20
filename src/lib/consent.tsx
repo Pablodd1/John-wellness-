@@ -22,7 +22,7 @@ import {
  * shaped so that swap is a change of implementation, not of call sites.
  */
 
-export const PRIVACY_POLICY_VERSION = '2026-12.3';
+export const PRIVACY_POLICY_VERSION = '2026-12.4';
 
 /** True only when the member explicitly turned a purpose off — never having turned it on is not a withdrawal. */
 export function isWithdrawn(record: ConsentRecord | undefined): boolean {
@@ -49,10 +49,10 @@ export const CONSENT_PURPOSES: ConsentPurposeInfo[] = [
   },
   {
     id: 'ai_processing',
-    title: 'AI Clinical Analysis',
-    summary: 'In the fictional demo, chat uses local rules. For members, this sends the health information in your profile and anything you type or dictate to the assistant to an AI model to generate insights and recommendations, and saves your conversations so the assistant remembers you next time.',
-    dataUsed: ['Profile metrics (sleep, HRV, RHR)', 'Symptoms & messages you type or dictate', 'Lab values, health history, goals, regimen and calendar times and types', "Your questions and the assistant's replies, kept as its memory"],
-    offConsequence: 'The AI assistant is paused: nothing more is sent to the AI model and nothing more is saved. Conversations already saved stay stored until you press "Forget conversations" in Your Privacy Rights.',
+    title: 'AI Assistant & Voice',
+    summary: 'Lets the assistant answer open questions with a live AI model and speak with a synthesised voice. In the fictional demo only the character’s sample facts and what you type or say are sent, under a short rate-limited session, and nothing is stored on a server. For members, the health information in your profile and anything you type or dictate are sent to generate insights, and your conversations are saved so the assistant remembers you next time. Spoken audio is transcribed by your browser’s speech service. Answers are educational — never a diagnosis, a prescription or a dose change.',
+    dataUsed: ['Profile metrics (sleep, HRV, RHR)', 'Symptoms & messages you type or dictate', 'Lab values, health history, goals, regimen and calendar times and types', 'Spoken audio, transcribed by your browser’s speech service', 'Reply text, sent to the voice provider to be spoken', "Your questions and the assistant's replies, kept as its memory"],
+    offConsequence: 'The AI assistant and voice are paused at once: nothing more is sent, playback stops and the microphone is released. Conversations already saved stay stored until you press "Forget conversations" in Your Privacy Rights.',
     optional: true,
   },
   {
