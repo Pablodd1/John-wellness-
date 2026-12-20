@@ -26,7 +26,8 @@ export type Cadence = 30 | 45 | 60 | 90;
 export type CartAddition = { productId: string; quantity: number; subscription: boolean };
 
 export type KeelAction =
-  | { type: 'navigate'; tab: KeelTab; anchor?: 'daily-plan' | 'calendar' | 'orders' }
+  /** incidental: the page change is a convenience beside an answer, not the request itself */
+  | { type: 'navigate'; tab: KeelTab; anchor?: 'daily-plan' | 'calendar' | 'orders'; incidental?: boolean }
   | { type: 'go-back' }
   | { type: 'add-to-cart'; items: CartAddition[] }
   | { type: 'remove-from-cart'; productId: string }
@@ -163,6 +164,18 @@ function agenda(user: UserProfile, now: Date): string {
     past.length ? `Earlier today: ${listOf(past.map(label))}.` : '',
     ahead.length ? `Still ahead: ${listOf(ahead.map(label))}.` : '',
   ].filter(Boolean).join(' ');
+}
+
+const NUMBER_WORDS: Record<string, number> = { two: 2, couple: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+
+/** How many units a shopping sentence asks for: a number or a number word after the verb — never a price, a
+ *  percentage, a day count, a clock time or a digit inside a product name such as Omega-3. */
+function quantityOf(t: string): number {
+  const plain = t.replace(/\$[\d.]+/g, '').replace(/\b\d+\s*(?:%|percent)\b/g, '').replace(/\b\d+\s*-?\s*days?\b/g, '').replace(/\b\d{1,2}:\d{2}\b/g, '');
+  const digit = /\b(?:add|buy|get|order|put|include|take)\s+(?:(?:a|an|another|the|my)\s+)*(\d+)\b/i.exec(plain) ?? /\b(\d+)\s*(?:x|×|of|more)\b/i.exec(plain);
+  if (digit) return Math.min(9, Math.max(1, Number(digit[1])));
+  const word = /\b(two|three|four|five|six|seven|eight|nine|ten|couple)\b/i.exec(plain) ?? /\b(?:add|buy|get|order|put|include)\s+one\b/i.exec(plain);
+  return word ? NUMBER_WORDS[word[1].toLowerCase()] ?? 1 : 1;
 }
 
 function loggedText(user: UserProfile): string {
@@ -382,7 +395,7 @@ export function respond(text: string, state: KeelState): KeelReply {
   // 5. Voice never completes a purchase.
   if (/\b(check ?out|place (the |my |an )?order|buy it now|complete (the |my )?order|pay( now)? for it|purchase now|order it now)\b/.test(t)) {
     return say(`Checkout needs the on-screen confirmation, so nothing is ordered by voice. ${cartSummary(state.cart)} Open the cart to review and confirm — this store is a simulation and never charges.`,
-      { action: { type: 'navigate', tab: 'cart' }, topic: 'cart' });
+      { action: { type: 'navigate', tab: 'cart', incidental: true }, topic: 'cart' });
   }
 
   const asking = QWORD.test(t);
@@ -394,7 +407,7 @@ export function respond(text: string, state: KeelState): KeelReply {
     return say(tab ? `Back to your ${tab === 'profile' ? 'profile' : 'regimen'}.` : 'Going back.', { action: tab ? { type: 'navigate', tab } : { type: 'go-back' } });
   }
   if (/^\s*(my |the )?cart\s*$/.test(t) || /\b(show|open|view|what'?s in|what is in|how much is|how much for) (my |the )?cart\b/.test(t)) {
-    return say(cartSummary(state.cart), { action: { type: 'navigate', tab: 'cart' }, topic: 'cart' });
+    return say(cartSummary(state.cart), { action: { type: 'navigate', tab: 'cart', incidental: true }, topic: 'cart' });
   }
   if (/\b(how much (have|did) i (spent|spend)|total spending|spend so far|how much.*spent)\b/.test(t)) {
     const orders = state.orders ?? [];
@@ -402,13 +415,13 @@ export function respond(text: string, state: KeelState): KeelReply {
     return say(orders.length ? `Total simulated spending: ${total} across ${orders.length} order${orders.length === 1 ? '' : 's'}. The latest was ${orders[0].order_number} at ${fmt(toCents(orders[0].total))}.`
       : 'No simulated orders yet, so nothing has been spent.', { topic: 'orders' });
   }
-  if (/\b((last|latest|recent|past|my|previous) orders?|order history)\b/.test(t) && (go || asking)) {
+  if (/\b((last|latest|recent|past|my|previous) orders?|orders? (last|most recently)|order history|what (did|do) i order|last (thing )?i (ordered|bought)|my (last|latest) (purchase|receipt)|recent purchases?)\b/.test(t) && (go || asking)) {
     const orders = state.orders ?? [];
     const latest = orders[0];
     const read = latest ? `Your latest simulated order is ${latest.order_number}: ${latest.items.map((i) => `${i.quantity} × ${labelOf(i.name)}`).join(', ')} — ${fmt(toCents(latest.total))}.`
       : 'No simulated orders yet — a completed checkout will appear here.';
     return say(`${read} Total simulated spending: ${fmt(orders.reduce((sum, o) => sum + toCents(o.total), 0))} across ${orders.length} orders.`,
-      { action: { type: 'navigate', tab: 'profile', anchor: 'orders' }, topic: 'orders' });
+      { action: { type: 'navigate', tab: 'profile', anchor: 'orders', incidental: true }, topic: 'orders' });
   }
   const navMatch: [RegExp, KeelTab, string, 'daily-plan' | 'calendar' | 'orders' | undefined][] = [
     [/\b(regimen|supplements?|my packs?|routine|stack)\b/, 'supplements', 'your regimen', undefined],
@@ -453,7 +466,7 @@ export function respond(text: string, state: KeelState): KeelReply {
       eventId: event.id, topic: 'calendar',
     });
   }
-  const pointsAtTime = /\b(?:at|for|@)\s*\d|\d\s*[ap]\.?m\.?|\bnoon\b|\bmidnight\b/.test(t) || dayOffset(t, now) !== null;
+  const pointsAtTime = /\b(?:at|for|@)\s*\d|\d\s*[ap]\.?m\.?\b(?!\s+pack)|\bnoon\b|\bmidnight\b/.test(t) || dayOffset(t, now) !== null;
   if (wantsAddEvent && calendarEdit && (/\b(meeting|event|task|appointment|reminder|calendar|call|ride|session|workout|flight|trip|lunch|dinner|class)\b/.test(t) || pointsAtTime)) {
     const parsed = parseEvent(text, now);
     if (!parsed) return say('What time? For example, “add a meeting called vendor call at 3 p.m.”.');
@@ -592,7 +605,7 @@ export function respond(text: string, state: KeelState): KeelReply {
     const product = item.product;
     if (!product.price || (!state.catalog.some((p) => p.id === product.id) && !isPackId(product.id))) return say('That item isn’t available to buy here.');
     const subscription = /\b(subscri|auto-?delivery|recurring|every \d+ days|monthly)\b/.test(t);
-    const quantity = Math.min(9, Math.max(1, Number(/\b(\d+)\b/.exec(t.replace(/\$[\d.]+/g, ''))?.[1] ?? 1)));
+    const quantity = quantityOf(t);
     const already = state.cart.find((l) => l.id === product.id);
     if (already) return say(`${labelOf(product.name)} is already in your cart (${already.quantity} ×). ${cartSummary(state.cart)}`, { topic: 'cart' });
     const listCents = toCents(product.price);

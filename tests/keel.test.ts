@@ -359,3 +359,37 @@ test('an empty or unknown request changes nothing', () => {
   assert.match(chat(s, 'Add the pack').text, /Which pack/i);
   assert.equal(s.cart.length, 0);
 });
+
+test('cart — quantities as words or digits, never a percentage, a day count or a digit in a product name', () => {
+  const cases: [string, number, boolean][] = [
+    ['add two am packs on 15% auto-delivery', 2, true],
+    ['Add 2 AM packs on auto-delivery', 2, true],
+    ['add a couple of pm packs', 2, false],
+    ['add three midday packs', 3, false],
+    ['add the am pack on 30-day auto-delivery', 1, true],
+    ['add the am pack every 30 days', 1, true],
+    ['add the midday pack at 3 p.m.', 1, false],
+    ['add 9 am packs', 9, false],
+    ['add 40 am packs', 9, false],
+  ];
+  for (const [text, quantity, subscription] of cases) {
+    const reply = chat(persona('u1'), text);
+    assert.ok(reply.text.startsWith(`Add ${quantity} × Keel `), `${text} → ${reply.text}`);
+    if (reply.pending?.kind === 'confirm' && reply.pending.action.type === 'add-to-cart') {
+      assert.deepEqual(reply.pending.action.items.map((i) => [i.quantity, i.subscription]), [[quantity, subscription]], text);
+    } else assert.fail(`${text} did not ask for confirmation`);
+  }
+  // Two AM units on auto-delivery: $51.00 merchandise, $9.99 shipping, $4.21 tax.
+  const s = persona('u1');
+  chat(s, 'add two am packs on auto-delivery');
+  assert.match(chat(s, 'Yes').text, /\$51\.00 plus \$9\.99 sample shipping and \$4\.21 sample tax, \$65\.20 in total/);
+});
+
+test('cart and order answers carry an incidental page change — Quick Assist skips it; a navigation command does not', () => {
+  const summary = chat(persona('u1'), 'How much is my cart?');
+  if (summary.action?.type !== 'navigate') assert.fail('cart answer should offer the cart page');
+  assert.equal(summary.action.incidental, true);
+  const command = chat(persona('u1'), 'Open my regimen');
+  if (command.action?.type !== 'navigate') assert.fail('navigation command should navigate');
+  assert.equal(command.action.incidental, undefined);
+});

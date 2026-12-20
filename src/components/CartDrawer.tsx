@@ -137,7 +137,8 @@ export function CartDrawer({
     if (!street.trim()) return 'Enter a street address.';
     if (!city.trim()) return 'Enter a city.';
     if (!stateCode.trim()) return 'Enter a state.';
-    if (!/^\d{5}(-\d{4})?$/.test(zip.trim())) return 'Enter a valid ZIP code (e.g. 78701).';
+    // Five digits (ZIP+4 allowed); an all-zero code is not a deliverable address and is rejected like a malformed one.
+    if (!/^\d{5}(-\d{4})?$/.test(zip.trim()) || /^0{5}/.test(zip.trim())) return 'Enter a valid ZIP code (e.g. 33101).';
     return null;
   };
 

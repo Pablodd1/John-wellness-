@@ -200,7 +200,9 @@ export function useKeelBrain(options: Options): KeelBrain {
       pendingRef.current = reply.pending ?? null;        // a new request always drops an older confirmation
       setPending(pendingRef.current);
       if (reply.declined) declined.current = true;
-      if (reply.action) latest.current.onAction(reply.action);
+      // Quick Assist is a page of its own: an answer that merely comes with a page change must not close it.
+      const stays = reply.action?.type === 'navigate' && reply.action.incidental;
+      if (reply.action && !(stays && source === 'quick-assist')) latest.current.onAction(reply.action);
       setMode(used);
       if (shown) push({ role: 'keel', text: reply.text, via: shown, mode: used });
       return reply.text;
