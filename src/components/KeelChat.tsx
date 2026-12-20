@@ -110,8 +110,12 @@ export function KeelChat({ brain, user, onClose, onOpenConsent }: Props) {
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <CuasarLogo size="sm" showSubtitle={false} />
-            <span className="truncate font-mono text-[10.5px] uppercase tracking-[0.06em] text-stone-500" data-testid="chat-mode">
-              {user.demo ? (mode === 'ai' ? 'Demo · live AI (bounded session)' : 'Demo · local rules') : mode === 'ai' ? 'Coach · live AI' : 'Coach · local answers'}
+            <span
+              className="truncate font-mono text-[10.5px] uppercase tracking-[0.06em] text-stone-500"
+              data-testid="chat-mode"
+              title={user.demo && mode === 'ai' ? 'Bounded session: only the character’s sample facts and what you type are sent, for a limited number of turns.' : undefined}
+            >
+              {user.demo ? (mode === 'ai' ? 'Demo · live AI' : 'Demo · local rules') : mode === 'ai' ? 'Coach · live AI' : 'Coach · local answers'}
             </span>
           </div>
           <button type="button" className={cn(BUTTON, 'w-11 px-0 bg-white border border-[#e3e3e3] text-stone-600 hover:text-[#0a0a0a]')} onClick={onClose} aria-label="Close chat">
