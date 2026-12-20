@@ -31,7 +31,7 @@ export function UserSelector({
       {isOpen && (
         <div className="absolute top-full left-0 mt-2 w-64 bg-white border border-slate-200 shadow-xl rounded-2xl overflow-hidden z-50">
           <div className="p-3 bg-slate-50 border-b border-slate-100 flex items-center gap-2 text-xs font-medium text-slate-500 uppercase tracking-wider">
-            <Users className="w-4 h-4" /> Synthetic Users
+            <Users className="w-4 h-4" /> Fictional demo profiles
           </div>
           <div className="max-h-80 overflow-y-auto">
             {SYNTHETIC_USERS.map(user => (

@@ -837,12 +837,12 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
   const personaMenu = (position: string) => (
     <div
       role="menu"
-      aria-label="Switch persona"
+      aria-label="Switch profile"
       onKeyDown={(e) => { if (e.key === 'Escape') setPersonaMenuOpen(false); }}
       className={cn('bg-white border border-[#0a0a0a]', position)}
     >
       <p className="k px-4 pt-3 pb-2 border-b border-[#e3e3e3]">Active member · {activeUser.lifestylePersona}</p>
-      <p className="k px-4 pt-3 pb-1">Switch persona</p>
+      <p className="k px-4 pt-3 pb-1">Switch profile</p>
       <div className="pb-1">
         {(activeUser.demo ? SYNTHETIC_USERS : [activeUser]).map(u => (
           <button
@@ -959,7 +959,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
                   onClick={a.run}
                   aria-label={a.label}
                   title={a.label}
-                  className="h-8 min-w-[44px] px-0 inline-flex items-center justify-center font-mono text-[10.5px] uppercase tracking-[0.06em] text-[#0a0a0a] hover:text-[#e2452a] hover:bg-[#f4f4f4] cursor-pointer transition-colors"
+                  className="relative h-8 min-w-[44px] px-0 inline-flex items-center justify-center font-mono text-[10.5px] uppercase tracking-[0.06em] text-[#0a0a0a] hover:text-[#e2452a] hover:bg-[#f4f4f4] cursor-pointer transition-colors before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-['']"
                 >
                   <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
@@ -1013,12 +1013,12 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
           {/* Cart */}
           <button
             onClick={() => setCartOpen(true)}
-            className="flex items-center gap-2 px-3 h-9 bg-[#0a0a0a] text-white hover:bg-[#e2452a] cursor-pointer transition-colors flex-shrink-0"
+            className="flex items-center gap-2 px-3 min-h-11 bg-[#0a0a0a] text-white hover:bg-[#e2452a] cursor-pointer transition-colors flex-shrink-0"
             title="View Cart"
             aria-label={`View cart: ${totalCartCount} items`}
           >
             <ShoppingCart className="w-4 h-4" aria-hidden="true" />
-            <span className="text-xs font-semibold">{totalCartCount}</span>
+            {totalCartCount > 0 && <span className="text-xs font-semibold">{totalCartCount}</span>}
             <span className="hidden sm:inline font-mono text-[11px] text-white/70">(${totalCartAmount.toFixed(0)})</span>
           </button>
         </div>
@@ -1041,7 +1041,8 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
             ))}
           </nav>
 
-          <div className="flex items-center gap-2 flex-shrink-0">
+          {/* Phones reach the assistant from the ribbon icons and the raised centre button; this cluster only fits from tablet width. */}
+          <div className="hidden md:flex items-center gap-2 flex-shrink-0">
             <button
               onClick={() => setEmergencyModalOpen(true)}
               className="h-8 px-2.5 border border-[#e2452a] text-[#c9371d] hover:bg-[#fdf3f0] text-[11px] font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5"

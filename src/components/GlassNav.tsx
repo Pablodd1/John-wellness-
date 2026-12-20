@@ -464,10 +464,10 @@ export function GlassNav({
               <button
                 type="button"
                 onClick={() => choose(onAskAi)}
-                onMouseEnter={hoverIn('ai', 'Ask CuasarX AI')}
-                onFocus={hoverIn('ai', 'Ask CuasarX AI')}
+                onMouseEnter={hoverIn('ai', 'Ask Keel')}
+                onFocus={hoverIn('ai', 'Ask Keel')}
                 onBlur={hoverOut}
-                aria-label="Ask CuasarX AI"
+                aria-label="Ask Keel"
                 className="glass-row relative grid h-11 w-full cursor-pointer grid-cols-[44px_minmax(0,1fr)] items-center gap-3 rounded-[14px] text-left"
               >
                 {hovered === 'ai' && hoverPill('rounded-[14px]')}

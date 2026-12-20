@@ -26,7 +26,7 @@ const PHASE_TEXT: Record<VoicePhase, string> = {
 };
 
 const SUGGESTIONS = ['What does my day look like?', 'What is in my midday pack?', 'How much is my cart?'];
-const BUTTON = 'min-h-11 inline-flex items-center justify-center gap-1.5 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:cursor-not-allowed disabled:opacity-40';
+const BUTTON = 'relative min-h-11 inline-flex items-center justify-center gap-1.5 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:cursor-not-allowed disabled:opacity-40';
 
 export function KeelChat({ brain, user, onClose, onOpenConsent }: Props) {
   const { messages, typing, pending, mode, ask, answerPending, note } = brain;
