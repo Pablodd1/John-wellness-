@@ -48,6 +48,14 @@ test('api/voice — config reports real capabilities and keeps /ask off by defau
   const health = await call(voice as never, { method: 'GET', query: { route: 'health' }, headers: {} });
   assert.equal((health.body as { ok: boolean }).ok, true);
   assert.ok(!JSON.stringify(health.body).match(/sk-|xai-[A-Za-z0-9]{10,}/), 'health never echoes a key');
+  // a Deepgram key adds a text-to-speech fallback only: the token route the engine needs for cloud speech-to-text does not exist
+  process.env.DEEPGRAM_API_KEY = 'dg'.repeat(16);
+  try {
+    const withKey = await call(voice as never, { method: 'GET', query: { route: 'config' }, headers: {} });
+    assert.equal((withKey.body as { deepgram: boolean }).deepgram, true);
+    assert.equal((withKey.body as { deepgramStt: boolean }).deepgramStt, false, 'speech-to-text stays the browser\'s until the token route exists');
+    assert.equal(((await call(voice as never, { method: 'GET', query: { route: 'health' }, headers: {} })).body as { stt: string }).stt, 'browser');
+  } finally { delete process.env.DEEPGRAM_API_KEY; }
 });
 
 test('api/voice — speak validates input and reports an honest 503 when no voice is configured', async () => {

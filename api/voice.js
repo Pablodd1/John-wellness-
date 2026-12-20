@@ -61,6 +61,9 @@ export default async function handler(req, res) {
   const dgKey = (process.env.DEEPGRAM_API_KEY || '').trim();
   const hasXai = xaiKey.length > 10;
   const hasDg = dgKey.length > 10;
+  // Speech-to-text is the browser's own. The engine would ask POST /api/voice/token for a short-lived key to use
+  // Deepgram's recogniser, and this project has no such route: a Deepgram key here only adds a text-to-speech fallback.
+  const dgStt = false;
   const askEnabled = process.env.VOICE_ASK_ENABLED === 'true';
 
   if (route === 'health' || route === 'config' || route === '') {
@@ -69,7 +72,7 @@ export default async function handler(req, res) {
       res.status(200).json({
         ok: true, version: VERSION, cloud: true,
         tts: hasXai ? 'grok-voice' : hasDg ? 'deepgram-aura-2' : null,
-        stt: hasDg ? 'deepgram' : 'browser',
+        stt: dgStt ? 'deepgram' : 'browser',
         speed: { min: SPEED_MIN, max: SPEED_MAX },
         ask: askEnabled,
       });
@@ -79,7 +82,7 @@ export default async function handler(req, res) {
       enabled: process.env.VOICELAYER_ENABLED !== 'false',
       grok: hasXai,
       deepgram: hasXai || hasDg,
-      deepgramStt: hasDg,
+      deepgramStt: dgStt,
       aiAsk: askEnabled,
       aiProvider: askEnabled ? 'grok' : 'none',
       speed: { min: SPEED_MIN, max: SPEED_MAX, default: 1.2 },
