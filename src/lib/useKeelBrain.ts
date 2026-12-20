@@ -72,6 +72,7 @@ export type KeelBrain = {
 };
 
 const DEMO_LIMIT_LINE = 'The live AI limit for this demo was reached. I’ll keep answering from your plan, packs and cart.';
+const UNAVAILABLE_LINE = 'The live AI didn’t answer just now, so I can’t help with that question at the moment. I can still walk through today’s plan, your packs, calendar, labs, orders and the store.';
 const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 function greetingFor(user: UserProfile): string {
@@ -191,6 +192,8 @@ export function useKeelBrain(options: Options): KeelBrain {
         if (model.reply) {
           reply = { ...reply, text: model.reply, handled: true };
           if (!model.unavailable) used = 'ai';
+        } else if (model.unavailable) {
+          reply = { ...reply, text: UNAVAILABLE_LINE, handled: true };     // say what happened, not the generic help line
         }
       }
       if (stale()) { if (shown) note('Skipped — you moved on to a new question.'); return null; }
