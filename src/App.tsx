@@ -1192,7 +1192,13 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
             </section>
           </div>
         )}
-        {activeTab === 'trends' && <p className="p-4 bg-amber-50">Illustrative trends only · Independent sample data, excluded from the daily plan.</p>}
+        {activeTab === 'trends' && (
+          <p className="p-4 bg-amber-50">
+            {activeUser.demo
+              ? 'Illustrative trends only · Independent sample data, excluded from the daily plan.'
+              : 'Trends are shown on the fictional demo profiles only (independent sample data). Nothing on this tab feeds the daily plan.'}
+          </p>
+        )}
         {activeTab === 'trends' && activeUser.demo && (
           <BiomarkerTrends
             user={activeUser}
