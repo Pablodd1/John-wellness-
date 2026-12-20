@@ -1,5 +1,5 @@
 /*!
- * VoiceLayer  (v0.6.0)
+ * VoiceLayer  (v0.7.6)
  * ---------------------------------------------------------------------------
  * A drop-in voice assistant & spatial intelligence widget. ONE script tag, no dependencies, no build.
  *
@@ -77,11 +77,17 @@
     profile: null,                       // optional visitor profile { name, tier, goals:[], preferences:[] } — merged with Companion signals + consent-gated Memory
     behavior: true,                      // live spatial & behavioral learning (tracks active section, active product, dwell time, viewed items, clicks, SPA routes)
     actions: null,                       // optional custom host actions / WebMCP tools { actionName: { label, phrases, confirm, handler } }
-    emit: { intents: true, transcripts: false }, // dispatch 'voicelayer:command' / 'voicelayer:behavior' CustomEvents on window for host analytics.
+    emit: { intents: true, transcripts: false, lines: false }, // dispatch 'voicelayer:command' / 'voicelayer:behavior' CustomEvents on window for host analytics.
+                                                 // lines:true also dispatches 'voicelayer:line' { kind, text } for every caption, so a host chat can mirror the voice conversation.
                                                  // NEVER emits transcripts unless the host opts in explicitly.
     aiAnswer: null,                      // async (question, ctx) => { text, action? } — host-supplied brain for open questions the
                                          // rule-based companion can't answer. Guardrails still apply: the reply is linted
                                          // (no diagnose/treat wording), truncated, and attributed to the host AI.
+    hostCommand: null,                   // async (text) => ({ text, spoken?, silent? } | null) — the host's own brain. Tried BEFORE the engine's
+                                                 // parser / companion / knowledge on every utterance, so voice and typed chat share one dispatcher.
+                                                 // null = not handled, and the engine's own pipeline continues.
+    hostGreeting: null,                  // () => string | Promise<string> — replaces the companion greeting when the visitor wakes the assistant ('' = silent)
+    hostTimeoutMs: 9000,                 // how long hostCommand may take before the utterance is dropped
     jevClassify: true,                   // Jev System One intent classification into allowlisted UI actions after deterministic exact-command bypass.
     demandBeacon: true,                  // stream anonymized voice demand events (cart_add, goal, compare, unmatched) to apiBase + '/beacon'
 
@@ -175,7 +181,7 @@
   // opened from disk (file://) a relative API path can't work: use browser voice, make no network calls
   if (location.protocol === 'file:' && !/^https?:/i.test(CONFIG.apiBase)) CONFIG.apiBase = '';
 
-  const VERSION = '0.7.5';
+  const VERSION = '0.7.6';
   const STATES = ['idle', 'listening', 'thinking', 'speaking'];
   const log = function () { if (CONFIG.debug) console.log.apply(console, ['[VoiceLayer]'].concat([].slice.call(arguments))); };
 
@@ -3163,7 +3169,7 @@
     },
     speak: async function (text, lang) {
       const r = await Net.req('/speak', { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text: text, lang: lang, voice: (CONFIG.dgVoices && CONFIG.dgVoices[lang]) || '' }) }, 15000);
+        body: JSON.stringify({ text: text, lang: lang, voice: (CONFIG.dgVoices && CONFIG.dgVoices[lang]) || '', speed: Math.max(0.7, Math.min(1.5, Number(CONFIG.speechRate) || 1)) }) }, 15000);
       if (!r.ok) throw new Error('speak ' + r.status);
       return r.arrayBuffer();
     },
@@ -3197,6 +3203,9 @@
       fetch(url, { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: body, keepalive: true, mode: 'cors', credentials: 'omit' }).catch(function () {});
     }
   };
+
+  /** 'request' (permission prompt open) · 'granted' · 'denied' · 'released' — lets the host show the real microphone state. */
+  const micEvent = function (phase) { try { window.dispatchEvent(new CustomEvent('voicelayer:mic', { detail: { phase: phase } })); } catch (e) {} };
 
   const WORKLET_SRC =
     'class P extends AudioWorkletProcessor{constructor(){super();this.n=0;this.b=new Int16Array(2048);}' +
@@ -3451,7 +3460,7 @@
       if (ws) { ws.onclose = ws.onmessage = ws.onerror = null; try { if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'CloseStream' })); ws.close(); } catch (e) {} }
       this._dgBuf = '';
       this._releaseStream();
-      if (was) this.onEnd && this.onEnd();
+      if (was) { micEvent('released'); this.onEnd && this.onEnd(); }
     },
 
     /* ======================= output (speech) ======================= */
@@ -3526,7 +3535,7 @@
     /** Deepgram Aura-2 via the server. Sentences are fetched one ahead of playback. Falls back to browser TTS. */
     _speakDG: function (text, gen) {
       const self = this, ctx = this._octx, chunks = this._chunks(text, 260);
-      this._speaking = true;
+      this._speaking = true; this.lastPath = 'cloud';
       const ended = function () { if (self._genSpeak === gen) { self._speaking = false; self.onOutAnalyser && self.onOutAnalyser(null); self.onSpeakEnd && self.onSpeakEnd(); } };
       const fetchBuf = function (t) {
         return Net.speak(t, LANG).then(function (ab) {
@@ -3556,6 +3565,7 @@
           if (self._genSpeak !== gen) return false;
           self.dgTtsBroken++;
           self.onOutAnalyser && self.onOutAnalyser(null);
+          self.lastPath = 'browser';
           return self._speakBrowser(text, gen);
         }
       })();
@@ -3567,7 +3577,7 @@
       if (!TTS) { this._speaking = false; return Promise.resolve(false); }
       try { speechSynthesis.cancel(); } catch (e) {}
       const chunks = this._chunks(text);
-      this._speaking = true;
+      this._speaking = true; this.lastPath = 'browser';
       return new Promise(function (resolve) {
         let i = 0, finished = false, started = false, guard = null;
         const fireStart = function () { if (!started && self._genSpeak === gen) { started = true; self.onSpeakStart && self.onSpeakStart(); } };
@@ -4186,6 +4196,7 @@
       this.captions.scrollTop = this.captions.scrollHeight;
       if (this.open) this.positionPanel();
       this.setLine(kind, text);
+      if (CONFIG.emit && CONFIG.emit.lines) { try { window.dispatchEvent(new CustomEvent('voicelayer:line', { detail: { kind: kind, text: text } })); } catch (e) {} }
       return d;
     },
     setInterim: function (t) { this.interim.textContent = t || ''; if (this.isGlass) this.ginterim.textContent = t || ''; },
@@ -5303,7 +5314,10 @@
       this.busy = false; this.glassEvent('awake');
       try {
         if (!Voice.supportsRecognition()) UI.addLine('sys', M.noRec);
-        if (Companion.enabled()) await Companion.begin(alive);
+        if (typeof CONFIG.hostGreeting === 'function') {
+          const g = String(await Promise.resolve(CONFIG.hostGreeting()).catch(function () { return ''; }) || '');
+          if (alive() && clean(g)) await this.say(g);
+        } else if (Companion.enabled()) await Companion.begin(alive);
         else await this.say(this.plainOpening());
         if (alive() && UI.open && Voice.supportsRecognition() && !Voice.isListening()) await this.startListening();   // mic opens AFTER the opening line, never over it
       } catch (e) { console.error('[VoiceLayer]', e); }
@@ -5334,7 +5348,9 @@
       if (!Voice.supportsRecognition()) { this.say(M.noRecSay); return; }
       Voice.cancelSpeech();
       UI.setMicUI(true, true);
+      micEvent('request');
       const ok = await Voice.start();           // browser permission prompt happens here, inside the user's tap
+      micEvent(ok ? 'granted' : 'denied');
       if (!ok) UI.setMicUI(false, true);
       this.refresh();
     },
@@ -5346,6 +5362,7 @@
     },
     onVoiceError: function (code) {
       UI.setMicUI(false, code !== 'unsupported');
+      if (code === 'not-allowed' || code === 'no-mic') micEvent('denied');
       if (code === 'idle-timeout' && (this.busy || (this.lastRunAt && Date.now() - this.lastRunAt < 6000))) {
         this.refresh();
         return;
@@ -5480,6 +5497,11 @@
         if (!alive()) return;
         if (!viaPending && CONFIG.mode === 'glass' && this.woke) {
           if (await this.glassCommand(t, alive)) return;
+        }
+        if (!viaPending && typeof CONFIG.hostCommand === 'function' && !(CONFIG.mode === 'glass' && !this.woke)) {
+          if (await this.hostFlow(text, alive)) return;
+        }
+        if (!viaPending && CONFIG.mode === 'glass' && this.woke) {
           if (Companion.engaged() && await Companion.intercept(text, intent, tok, alive)) return;
         }
         if (!viaPending && intent.type === 'unknown' && typeof CONFIG.aiAnswer === 'function') {
@@ -5499,6 +5521,26 @@
         if (!this._langChangedExplicitly && LANG !== prevLang) setLang(prevLang, null, false);
         if (alive()) this.setBusy(false);
       }
+    },
+
+    /**
+     * The host's own brain (CONFIG.hostCommand) — the same dispatcher the host's typed chat uses. It answers from
+     * live state without a network round trip, so navigation and read-only commands are fast, and the host performs
+     * its own actions (after its own confirmations). Returns true when the utterance is finished.
+     */
+    hostFlow: async function (text, alive) {
+      let r = null;
+      try {
+        r = await Promise.race([
+          Promise.resolve().then(function () { return CONFIG.hostCommand(text); }),
+          new Promise(function (res) { setTimeout(function () { res(null); }, CONFIG.hostTimeoutMs || 9000); })
+        ]);
+      } catch (e) { log('hostCommand failed:', e && e.message); }
+      if (!alive()) return true;                                   // superseded while we waited: a newer request owns the conversation
+      if (!r || typeof r !== 'object' || !String(r.text || '').trim()) return false;   // not handled → the engine's own pipeline continues
+      const safe = CP_LINT.test(r.text) ? M.error : String(r.text).slice(0, 600);   // same guardrail as every other reply
+      await this.say(safe, { spoken: r.spoken, silent: r.silent });
+      return true;
     },
 
     /** Jev System One (POST /api/voice/classify): classify multilingual/colloquial utterance into allowlisted UI actions */
@@ -6747,6 +6789,15 @@
     /** glass mode: wake (speak first, then listen) / pause. Wake only works from inside a user gesture (browser rule). */
     wake: function () { return VL.wake(); },
     pause: function () { VL.goToSleep(); },
+    /** speak one line without adding a caption (chat read-aloud, "Test voice"). Resolves true when playback finished. */
+    speak: function (t) { return Voice.speak(String(t || '')); },
+    /** which engine produced the last utterance: 'cloud' | 'browser' | null */
+    get lastSpeakPath() { return Voice.lastPath || null; },
+    /** 0.7 – 1.5; applies to the cloud voice and the browser voice alike */
+    setSpeechRate: function (r) { const v = Number(r); if (isFinite(v)) CONFIG.speechRate = Math.max(0.7, Math.min(1.5, v)); return CONFIG.speechRate; },
+    get speechRate() { return CONFIG.speechRate; },
+    get supportsRecognition() { return Voice.supportsRecognition(); },
+    get supportsSpeech() { return Voice.supportsSpeech(); },
     get awake() { return !!VL.woke; },
     /** feed closed host signals (array of {type,label,sku} or Companion { metrics:{…}, tasks:[…] }) */
     setSignals: function (s) { return Signals.set(s); },
