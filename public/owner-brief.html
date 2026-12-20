@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow, noarchive" />
+<meta name="theme-color" content="#ffffff" />
+<title>CuasarX Longevity By Keel — owner brief</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#0a0a0a; --mid:#616161; --line:#e3e3e3; --wash:#f4f4f4; --signal:#e2452a; --ok:#1d5b45; }
+  * { box-sizing:border-box; margin:0; }
+  html,body { height:100%; }
+  body { background:#fff; color:var(--ink); font:16px/1.5 Inter,system-ui,sans-serif; letter-spacing:0; overflow:hidden; }
+  .bar { position:fixed; inset:0 0 auto 0; display:flex; justify-content:space-between; align-items:center; padding:18px 28px; border-bottom:1px solid var(--line); font:500 11px/1 Inter,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--mid); background:#fff; z-index:2; }
+  .bar a { color:var(--ink); text-decoration:none; border-bottom:1px solid var(--ink); }
+  .deck { height:100%; }
+  .slide { display:none; height:100%; padding:96px 28px 72px; flex-direction:column; justify-content:center; gap:28px; max-width:1040px; margin:0 auto; }
+  .slide.on { display:flex; }
+  .kicker { font:500 11px/1 Inter,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--signal); }
+  h1 { font-size:clamp(34px,5.2vw,64px); line-height:1.05; font-weight:600; letter-spacing:-.02em; max-width:16ch; }
+  h2 { font-size:clamp(26px,3.6vw,44px); line-height:1.1; font-weight:600; letter-spacing:-.015em; max-width:22ch; }
+  .lead { font-size:clamp(16px,1.6vw,20px); color:var(--mid); max-width:52ch; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:0; border:1px solid var(--line); }
+  .cell { padding:22px 20px; border-right:1px solid var(--line); border-top:1px solid var(--line); }
+  .cell:nth-child(-n+4) { border-top:0; }
+  .cell:last-child { border-right:0; }
+  .cell b { display:block; font-size:clamp(26px,3vw,40px); font-weight:600; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+  .cell span { font-size:13px; color:var(--mid); }
+  ul { list-style:none; border-top:1px solid var(--line); }
+  li { display:flex; justify-content:space-between; gap:16px; padding:13px 0; border-bottom:1px solid var(--line); font-size:clamp(15px,1.5vw,18px); }
+  li em { font-style:normal; font:500 11px/1.8 Inter,sans-serif; letter-spacing:.12em; text-transform:uppercase; white-space:nowrap; }
+  .ok em { color:var(--ok); } .part em { color:var(--signal); } .sim em, .pend em { color:var(--mid); }
+  .note { font-size:14px; color:var(--mid); max-width:60ch; }
+  .nav { position:fixed; inset:auto 0 0 0; display:flex; justify-content:space-between; align-items:center; padding:16px 28px; border-top:1px solid var(--line); background:#fff; }
+  .nav button { min-height:44px; min-width:44px; border:1px solid var(--ink); background:#fff; color:var(--ink); font:600 12px/1 Inter,sans-serif; letter-spacing:.12em; text-transform:uppercase; padding:0 18px; cursor:pointer; }
+  .nav button:first-of-type { border-color:var(--line); color:var(--mid); }
+  .nav .count { font:500 11px/1 Inter,sans-serif; letter-spacing:.12em; color:var(--mid); font-variant-numeric:tabular-nums; }
+  .dots { display:flex; gap:6px; }
+  .dots i { width:8px; height:8px; background:var(--line); }
+  .dots i.on { background:var(--signal); }
+  a.cta { color:var(--ink); }
+  @media (max-width:640px) { .slide { padding:84px 20px 84px; justify-content:flex-start; overflow:auto; } .cell:nth-child(2) { border-top:1px solid var(--line); } }
+  @media (prefers-reduced-motion:no-preference) { .slide.on { animation:in .22s ease-out; } @keyframes in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } } }
+</style>
+</head>
+<body>
+<div class="bar"><span>CuasarX Longevity By Keel</span><span>Owner brief · 20 December 2026</span></div>
+<main class="deck" id="deck" aria-live="polite">
+
+  <section class="slide on">
+    <p class="kicker">Owner brief</p>
+    <h1>One assistant, a working store, and connections you can see.</h1>
+    <p class="lead">What is live today, what it is not, and the five things only you can decide. Use the arrow keys, or tap the sides.</p>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Where it stands</p>
+    <h2>Two verdicts.</h2>
+    <ul>
+      <li class="ok"><span>Guided demo</span><em>Ready</em></li>
+      <li class="part"><span>Voice</span><em>Partially ready</em></li>
+      <li class="pend"><span>Real patients or real sales</span><em>Not the purpose</em></li>
+    </ul>
+    <p class="note">Voice is short of Ready for one reason: nobody has yet spoken to it through a real microphone in a test.</p>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">What works</p>
+    <h2>Tested on the live site on the final build.</h2>
+    <div class="cols">
+      <div class="cell"><b>78</b><span>automated tests, all passing</span></div>
+      <div class="cell"><b>25 / 25</b><span>browser checks, local and live</span></div>
+      <div class="cell"><b>21 / 21</b><span>live voice and timing checks</span></div>
+      <div class="cell"><b>0</b><span>console errors on the live site</span></div>
+    </div>
+    <p class="note">The assistant answers from each person's own plan, packs, calendar and cart, by text or by voice. Checkout, promo code, order history and reorder all run end to end, with simulated payment.</p>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Speed, measured live</p>
+    <h2>Fast where it counts, one honest miss.</h2>
+    <div class="cols">
+      <div class="cell"><b>6–14 ms</b><span>to show a typed question was received</span></div>
+      <div class="cell"><b>~1.2 s</b><span>to the first visible AI answer</span></div>
+      <div class="cell"><b>0.6–1.7 s</b><span>to the first spoken word after a command</span></div>
+      <div class="cell"><b>0 ms</b><span>to fall silent when you press Stop</span></div>
+    </div>
+    <p class="note">Miss: a question that needs the AI takes 2.1 to 4.4 seconds to start speaking, against a target of 2. The same sentence is 3.9 s at normal speed and 3.2 s at fast.</p>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">New today</p>
+    <h2>Connections on the profile.</h2>
+    <ul>
+      <li class="ok"><span>Calendar file in, plan file out (.ics)</span><em>Working</em></li>
+      <li class="ok"><span>Wearable export in — sleep, HRV, resting heart rate</span><em>Working</em></li>
+      <li class="pend"><span>Direct link: Google, Apple, Outlook, WHOOP, Oura</span><em>Needs app registration</em></li>
+      <li class="pend"><span>Email — Gmail, Outlook</span><em>Needs app registration</em></li>
+    </ul>
+    <p class="note">Files are read in the browser and never uploaded. Each direct link needs a one-time registration with that provider; the page says “not configured” until then rather than pretending.</p>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Be clear with clients</p>
+    <h2>What is simulated.</h2>
+    <ul>
+      <li class="sim"><span>The three people and their readings</span><em>Fictional samples</em></li>
+      <li class="sim"><span>Payments and shipments</span><em>Simulated, labelled</em></li>
+      <li class="sim"><span>AI answers to open questions</span><em>General information</em></li>
+    </ul>
+    <p class="note">Nothing here is medical advice, and nothing is ready for a real patient's record or a real charge.</p>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Only you can decide</p>
+    <h2>Five things I need from you.</h2>
+    <ul>
+      <li><span>Speak five commands to the assistant on your own machine</span><em>5 minutes</em></li>
+      <li><span>Who may read activity events and feedback: staff only?</span><em>Decision</em></li>
+      <li><span>Delete the old shared demo account's sample rows?</span><em>Yes / no</em></li>
+      <li><span>Reconnect GitHub to Vercel so deploys run on their own</span><em>One setting</em></li>
+      <li><span>Free up space on the C: drive (5.5 GB left)</span><em>Housekeeping</em></li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">See it</p>
+    <h2>The demo is one link away.</h2>
+    <p class="lead"><a class="cta" href="/?demo=1">john-wellness.vercel.app/?demo=1</a></p>
+    <p class="note">Sign in as “Demo”, allow AI analysis, and start with “What is in my midday pack?”. Profile → Connections for the new imports.</p>
+  </section>
+
+</main>
+<nav class="nav" aria-label="Slides">
+  <button type="button" id="prev" aria-label="Previous slide">Back</button>
+  <span class="dots" id="dots" aria-hidden="true"></span>
+  <span class="count" id="count">1 / 8</span>
+  <button type="button" id="next" aria-label="Next slide">Next</button>
+</nav>
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var dots = document.getElementById('dots'), count = document.getElementById('count');
+    var i = Math.min(Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1), slides.length - 1);
+    slides.forEach(function () { dots.appendChild(document.createElement('i')); });
+    function show(n) {
+      i = Math.min(Math.max(0, n), slides.length - 1);
+      slides.forEach(function (s, k) { s.classList.toggle('on', k === i); });
+      Array.prototype.forEach.call(dots.children, function (d, k) { d.classList.toggle('on', k === i); });
+      count.textContent = (i + 1) + ' / ' + slides.length;
+      history.replaceState(null, '', '#' + (i + 1));
+    }
+    document.getElementById('next').addEventListener('click', function () { show(i + 1); });
+    document.getElementById('prev').addEventListener('click', function () { show(i - 1); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(i + 1); }
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(i - 1); }
+      if (e.key === 'Home') show(0);
+      if (e.key === 'End') show(slides.length - 1);
+    });
+    show(i);
+  })();
+</script>
+</body>
+</html>
