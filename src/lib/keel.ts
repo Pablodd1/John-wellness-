@@ -11,7 +11,7 @@
  * an AI model is allowed to answer them. No answer here diagnoses, prescribes,
  * changes a dose or invents a missing value.
  */
-import { addDays, format, isSameDay, parseISO } from 'date-fns';
+import { addDays, format, isSameDay, parseISO, startOfDay } from 'date-fns';
 import type { CalendarEvent, DemoOrder, Product, UserProfile } from '../types';
 import type { PackSlot, PriceBreakdown, PriceLine } from './money';
 import { fmt, isPackId, packSlotOf, priceCart, subUnitCents, toCents } from './money';
@@ -316,7 +316,7 @@ function parseEvent(t: string, now: Date): Pick<CalendarEvent, 'title' | 'starts
 function findEvent(user: UserProfile, now: Date, t: string): CalendarEvent | undefined {
   const named = dayOffset(t, now);
   const pool = named === null
-    ? [...eventsOn(user, now), ...(user.calendar ?? []).filter((e) => new Date(e.starts_at) >= addDays(now, 1)).sort((a, b) => a.starts_at.localeCompare(b.starts_at))]
+    ? [...eventsOn(user, now), ...(user.calendar ?? []).filter((e) => new Date(e.starts_at) >= startOfDay(addDays(now, 1))).sort((a, b) => a.starts_at.localeCompare(b.starts_at))]
     : eventsOn(user, addDays(now, named));
   if (/\bnoon\b/i.test(t)) {
     const noon = pool.find((e) => new Date(e.starts_at).getHours() === 12);

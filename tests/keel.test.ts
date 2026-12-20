@@ -393,3 +393,16 @@ test('cart and order answers carry an incidental page change — Quick Assist sk
   if (command.action?.type !== 'navigate') assert.fail('navigation command should navigate');
   assert.equal(command.action.incidental, undefined);
 });
+
+test('calendar — an event for tomorrow can still be removed by name late in the day', () => {
+  // "later events" start at the beginning of tomorrow, not 24 hours from now: after 3 p.m. an event
+  // for tomorrow at 3 p.m. used to fall outside the search and "Remove Demo Sync" went unanswered.
+  for (const hour of [0, 9, 15, 16, 23]) {
+    const s = persona('u1', hour);
+    chat(s, 'Add a meeting called Demo Sync tomorrow at 3pm');
+    chat(s, 'Yes');
+    const remove = chat(s, 'Remove Demo Sync');
+    assert.match(remove.text, /Remove Demo Sync at 3 p\.m\. tomorrow\?/, `at ${hour}:00 → ${remove.text}`);
+    assert.equal(chat(s, 'Yes').action?.type, 'remove-event');
+  }
+});
