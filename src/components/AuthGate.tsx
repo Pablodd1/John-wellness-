@@ -17,15 +17,7 @@ export function AuthGate() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const handleGuest = async () => {
-    setError(null);
-    setNotice(null);
-    setBusy(true);
-    const { error: err, mode } = await signInAsGuest();
-    setBusy(false);
-    if (err) setError(`Guest mode is not open yet — please use the email form above to create your account.`);
-    else if (mode === 'shared') setNotice('Entered shared guest mode: orders and data are visible to everyone using guest mode in this MVP.');
-  };
+  const handleGuest = () => void signInAsGuest();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,7 +141,7 @@ export function AuthGate() {
           className="w-full py-3 rounded-xl bg-[#0a0a0a] hover:bg-[#e2452a] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
         >
           <Zap className="w-4 h-4" aria-hidden="true" />
-          {busy ? 'Entering…' : 'Skip — enter as guest tester (1 click)'}
+          {busy ? 'Entering…' : 'Try a fictional demo profile'}
         </button>
 
         <button

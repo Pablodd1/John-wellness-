@@ -1,3 +1,4 @@
+import { PRESET_ATHLETE, PRESET_EXECUTIVE } from './data/baselines';
 import { UserProfile, Product, BiohackingCard, WearableIntegration, UploadedDocument, PeerMatch, DailyCheckInLog } from './types';
 
 export const MOCK_PEER_MATCHES: PeerMatch[] = [
@@ -811,16 +812,21 @@ export const SYNTHETIC_USERS: UserProfile[] = [
   {
     id: 'u1',
     name: 'Alex Rivera',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=400',
-    role: 'Full-Data Male Endurance Athlete',
+    avatar: '/alex.jpg',
+    demo: true,
+    role: 'Endurance cyclist & triathlete',
     lifestylePersona: 'Peak Endurance Athlete',
     age: 32,
     gender: 'Male',
-    dataCompleteness: 98,
+    dataCompleteness: 100,
+    goals: ['Sleep Optimization', 'Longevity & Biomarker Optimization'],
+    baselineDiagnostics: PRESET_ATHLETE,
+    geneticsNote: 'Sample CYP1A2 report · interpretation pending clinician review',
+    device: 'WHOOP',
     readiness: {
       score: 72,
       status: 'warning',
-      message: 'HRV is down 15% over 3 days while training load remains high. System adapted today\'s session to a recovery ride.'
+      message: 'HRV moved from 55 to 45 ms over seven days. The plan replaces intervals with an easy ride.'
     },
     metrics: {
       sleep: { current: 6.2, trend: [7.5, 7.2, 6.8, 6.5, 6.1, 5.9, 6.2] },
@@ -841,7 +847,7 @@ export const SYNTHETIC_USERS: UserProfile[] = [
       fat: { target: 90, current: 55 },
       hydration: { target: 4000, current: 2200 }
     },
-    inventory: MOCK_PRODUCTS,
+    inventory: [MOCK_PRODUCTS[3], MOCK_PRODUCTS[5], { ...MOCK_PRODUCTS[1], status: 'owned' }],
     biohackingProtocols: BIOHACKING_PROTOCOLS,
     checkInHistory: MOCK_CHECKIN_LOGS,
     flags: ['Sleep debt accumulating (-1.8h vs baseline)', 'Electrolyte complex running low (3 days left)', 'Left knee soreness noted on Tuesday']
@@ -849,16 +855,18 @@ export const SYNTHETIC_USERS: UserProfile[] = [
   {
     id: 'u2',
     name: 'Sarah Chen',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=400',
-    role: 'Female Athlete (Active Cycle Tracking)',
+    avatar: '/sarah.jpg',
+    demo: true,
+    role: 'Track athlete · incomplete intake',
     lifestylePersona: 'Biohacking Enthusiast',
     age: 28,
     gender: 'Female',
-    dataCompleteness: 92,
+    dataCompleteness: 0,
+    device: 'Oura Ring',
     readiness: {
       score: 95,
       status: 'optimal',
-      message: 'Mid-Follicular phase peak. Estrogen rise matches high HRV and optimal neuromuscular recovery.'
+      message: 'Sleep and HRV are steady in the sample week.'
     },
     metrics: {
       sleep: { current: 8.1, trend: [7.2, 7.5, 7.8, 8.0, 7.9, 8.2, 8.1] },
@@ -870,7 +878,7 @@ export const SYNTHETIC_USERS: UserProfile[] = [
       type: 'High-Intensity Sprint Intervals (VO2 Peak)',
       duration: 50,
       intensity: 'Maximum Effort (Zone 5)',
-      reason: 'Optimal hormonal window for high rate of force development and lactate clearance.'
+      reason: 'Scheduled speed session. Confirm how you feel before starting.'
     },
     nutrition: {
       calories: { target: 2400, current: 1400 },
@@ -879,7 +887,7 @@ export const SYNTHETIC_USERS: UserProfile[] = [
       fat: { target: 70, current: 40 },
       hydration: { target: 3000, current: 2100 }
     },
-    inventory: [MOCK_PRODUCTS[0], MOCK_PRODUCTS[1], MOCK_PRODUCTS[3]],
+    inventory: [MOCK_PRODUCTS[0]],
     biohackingProtocols: [BIOHACKING_PROTOCOLS[1], BIOHACKING_PROTOCOLS[2]],
     checkInHistory: [],
     flags: []
@@ -887,16 +895,20 @@ export const SYNTHETIC_USERS: UserProfile[] = [
   {
     id: 'u4',
     name: 'David Kim',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=400',
+    avatar: '/david.jpg',
+    demo: true,
     role: 'Busy CEO (High Stress / Zero Time)',
     lifestylePersona: 'High-Stress Executive / Zero-Time',
     age: 50,
     gender: 'Male',
-    dataCompleteness: 85,
+    dataCompleteness: 100,
+    device: 'Off',
+    goals: ['Cognitive Enhancement'],
+    baselineDiagnostics: PRESET_EXECUTIVE,
     readiness: {
       score: 55,
       status: 'low',
-      message: 'Acute sleep deficit (<4.5h) and elevated baseline stress. 1-Click Executive Stacks auto-recommended.'
+      message: 'Short sleep in the sample week. A short mobility break is on the calendar.'
     },
     metrics: {
       sleep: { current: 4.5, trend: [6.0, 5.5, 6.2, 4.8, 5.0, 4.2, 4.5] },
@@ -908,7 +920,7 @@ export const SYNTHETIC_USERS: UserProfile[] = [
       type: 'Parasympathetic Reset & Mobility',
       duration: 20,
       intensity: 'Very Low',
-      reason: 'High cortisol and circadian disruption due to cross-country travel. Heavy workouts omitted.'
+      reason: 'Short mobility session on a travel day.'
     },
     nutrition: {
       calories: { target: 2200, current: 950 },
@@ -917,7 +929,7 @@ export const SYNTHETIC_USERS: UserProfile[] = [
       fat: { target: 80, current: 40 },
       hydration: { target: 3000, current: 1100 }
     },
-    inventory: [MOCK_PRODUCTS[1], MOCK_PRODUCTS[4]],
+    inventory: [{ ...MOCK_PRODUCTS[1], status: 'owned' }],
     biohackingProtocols: [BIOHACKING_PROTOCOLS[2]],
     checkInHistory: [],
     flags: ['Travel mode active (3 hour timezone shift)', 'Severe sleep restriction (<5h)', 'High stress score (9/10)']

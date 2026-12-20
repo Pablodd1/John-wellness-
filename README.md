@@ -8,6 +8,13 @@ receptionist ("Quasar Keel"), and a consent-first privacy center.
 RLS) · Vercel (hosting + serverless functions) · Gemini (coach/research) ·
 Daily.co (video) · VoiceLayer (voice layer).
 
+## Guest demo
+
+Open `/?demo=1` to use a fictional profile without signing into a shared account.
+Read [Keel demo, browser checks and launch checklist](KEEL-DEMO.md) for the test flow,
+data boundaries and remaining work. Store orders, subscriptions and devices are
+simulated. Use fictional test data only.
+
 ## Development
 
 ```bash
@@ -26,7 +33,7 @@ only (Vercel functions, scripts, CI).
 - `src/` — React SPA (marketplace, subscriptions, biomarkers, telemedicine,
   consent center, insights, voice receptionist)
 - `api/` — Vercel serverless functions (AI coach, research briefs, video rooms,
-  error alerts, guest sign-in). All spend endpoints require a Supabase JWT.
+  error alerts, retired guest route). All spend endpoints require a Supabase JWT.
 - `supabase/migrations/` — ordered, idempotent SQL migrations (apply with
   `SUPABASE_DB_PASSWORD=… npx tsx scripts/sync-db.mjs`)
 - `scripts/` — DB sync + Jev route audit

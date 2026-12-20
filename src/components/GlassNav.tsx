@@ -210,6 +210,7 @@ export function GlassNav({
   useEffect(() => {
     if (!open && !personaMenuOpen) return;
     const onPointer = (e: PointerEvent) => {
+      if ((e.target as Element)?.closest('[role="menu"], [aria-haspopup="menu"]')) return;
       if (wrapRef.current && wrapRef.current.contains(e.target as Node)) return;
       if (open) setOpen(false); // also takes the profile popup with it
       else if (personaMenuOpen) onTogglePersona();
@@ -301,7 +302,7 @@ export function GlassNav({
               tabIndex={compact && !open ? -1 : 0}
               className="relative h-11 w-11 shrink-0 cursor-pointer overflow-hidden rounded-[9999px]"
             >
-              <HumanAvatar name={user.name} size={44} className="h-11 w-11" />
+              <HumanAvatar src={user.avatar} name={user.name} size={44} className="h-11 w-11" />
               <span className="absolute right-0 bottom-0 h-3 w-3 rounded-[9999px] border-2 border-[#1a1a1c] bg-emerald-400" aria-hidden="true" />
             </button>
             <motion.div style={{ opacity: openness }} className="min-w-0 flex-1">

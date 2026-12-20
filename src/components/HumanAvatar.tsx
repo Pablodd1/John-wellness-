@@ -36,13 +36,16 @@ function hairPath(style: number): string {
 
 export function HumanAvatar({
   name,
+  src,
   size = 48,
   className,
 }: {
   name: string;
+  src?: string;
   size?: number;
   className?: string;
 }) {
+  if (src) return <img src={src} alt="" width={size} height={size} className={cn("object-cover", className)} />;
   const s = seedOf(name || 'member');
   const skin = SKIN[s % SKIN.length];
   const hair = HAIR[(s >> 3) % HAIR.length];

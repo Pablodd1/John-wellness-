@@ -305,7 +305,7 @@ export function AdminPatientMonitor({
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <HumanAvatar name={patient.name} size={44} className="w-11 h-11 rounded-2xl border border-slate-200 p-0.5" />
+                      <HumanAvatar src={patient.avatar} name={patient.name} size={44} className="w-11 h-11 rounded-2xl border border-slate-200 p-0.5" />
                       <div>
                         <h4 className={cn("font-extrabold text-sm", isSelected ? "text-white" : "text-[#0a0a0a]")}>
                           {patient.name}
@@ -371,7 +371,7 @@ export function AdminPatientMonitor({
             {/* Selected Patient Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
               <div className="flex items-center gap-4">
-                <HumanAvatar name={selectedPatient.name} size={56} className="w-14 h-14 rounded-2xl border-2 border-[#0a0a0a] p-0.5" />
+                <HumanAvatar src={selectedPatient.avatar} name={selectedPatient.name} size={56} className="w-14 h-14 rounded-2xl border-2 border-[#0a0a0a] p-0.5" />
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     <span className="px-2 py-0.5 bg-emerald-50 text-orange-500 font-extrabold text-[10px] rounded border border-emerald-200">

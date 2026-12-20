@@ -45,7 +45,7 @@ export function computeMatch(product: Product, user: UserProfile, interests?: In
 
   // 1) Persona affinity
   const personaCategories = PERSONA_CATEGORY_AFFINITY[user.lifestylePersona] ?? [];
-  if (personaCategories.includes(product.category)) {
+  if (user.demo && personaCategories.includes(product.category)) {
     score += 18;
     reasons.push(`Fits your ${user.lifestylePersona.split(' / ')[0].toLowerCase()} profile`);
   }
@@ -59,12 +59,6 @@ export function computeMatch(product: Product, user: UserProfile, interests?: In
       reasons.push(`Matches your goal: ${goal.toLowerCase()}`);
       break;
     }
-  }
-
-  // 3) Clinical recommendations attached to the product by the intake rules
-  if (product.tailoredReason) {
-    score += 10;
-    reasons.push(product.tailoredReason.length > 90 ? 'Clinically recommended for your baseline data' : product.tailoredReason);
   }
 
   // 4) Evidence quality
@@ -81,8 +75,7 @@ export function computeMatch(product: Product, user: UserProfile, interests?: In
 
   // 6) Existing regimen overlap
   if (user.inventory.some((item) => item.id === product.id)) {
-    score += 8;
-    reasons.push('Complements what you already take');
+    reasons.push('Already in your regimen. Check stock before reordering.');
   }
 
   // 7) Risk dampening for cautious profiles

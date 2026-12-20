@@ -134,28 +134,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error: null, needsConfirmation };
   }, []);
 
-  // MVP skip-login: anonymous session if the project allows it (per-tester
-  // isolation), otherwise the server-side shared guest account. No guest
-  // credentials exist in the client bundle — /api/guest holds them.
   const signInAsGuest = useCallback(async () => {
-    if (!isSupabaseConfigured || !supabase) return { error: 'Database is not configured in this build.', mode: null };
-    const anon = await supabase.auth.signInAnonymously();
-    if (!anon.error) return { error: null, mode: 'anonymous' as const };
-    try {
-      const res = await fetch('/api/guest', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data?.session?.access_token) {
-        const set = await supabase.auth.setSession({
-          access_token: data.session.access_token,
-          refresh_token: data.session.refresh_token,
-        });
-        if (!set.error) return { error: null, mode: 'shared' as const };
-        return { error: set.error.message, mode: null };
-      }
-    } catch { /* fall through to demo account */ }
-    const demo = await supabase.auth.signInWithPassword({ email: 'demo@quasarkeel.com', password: 'DemoMVP-2026!' });
-    if (!demo.error) return { error: null, mode: 'shared' as const };
-    return { error: demo.error.message ?? 'Guest sign-in failed.', mode: null };
+    window.location.assign('?demo=1');
+    return { error: null, mode: null };
   }, []);
 
   const signOut = useCallback(async () => {

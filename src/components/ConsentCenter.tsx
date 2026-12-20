@@ -140,7 +140,7 @@ export function ConsentCenter({
   // Activity signals: the consented events the recommendation highlights learn from.
   // They are keyed by the AUTH account id — `user.id` here is the profile row's id.
   const { user: authUser } = useAuth();
-  const authId = authUser?.id ?? null;
+  const authId = authUser?.id ?? (user.demo ? user.id : null);
   const [activityCount, setActivityCount] = useState<number | null>(null);
   const [activityNotice, setActivityNotice] = useState<string | null>(null);
   const [confirmActivityReset, setConfirmActivityReset] = useState(false);
@@ -464,7 +464,7 @@ export function ConsentCenter({
           <p className="text-[11px] text-stone-400 leading-relaxed">While Product Analytics is on, the products you open tune which items get highlighted for you — every score shows its reasons. This is your own activity only, and the interest part can be erased here without touching anything else.</p>
           <p className="text-[11px] text-[#0a0a0a] leading-relaxed" role="status">{behavioralGranted ? activityLine : 'Product Analytics is off — highlights come from your profile and goals only. ' + activityLine}</p>
 
-          {behavioralGranted && !confirmActivityReset && (
+          {!confirmActivityReset && (
             <button
               type="button"
               onClick={() => { setActivityNotice(null); setConfirmActivityReset(true); }}

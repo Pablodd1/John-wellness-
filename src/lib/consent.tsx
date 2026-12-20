@@ -22,7 +22,7 @@ import {
  * shaped so that swap is a change of implementation, not of call sites.
  */
 
-export const PRIVACY_POLICY_VERSION = '2026-12.2';
+export const PRIVACY_POLICY_VERSION = '2026-12.3';
 
 /** True only when the member explicitly turned a purpose off — never having turned it on is not a withdrawal. */
 export function isWithdrawn(record: ConsentRecord | undefined): boolean {
@@ -50,8 +50,8 @@ export const CONSENT_PURPOSES: ConsentPurposeInfo[] = [
   {
     id: 'ai_processing',
     title: 'AI Clinical Analysis',
-    summary: 'Sends the health information in your profile and anything you type or dictate to the assistant to an AI model to generate insights and recommendations, and saves your conversations so the assistant remembers you next time.',
-    dataUsed: ['Profile metrics (sleep, HRV, RHR)', 'Symptoms & messages you type or dictate', 'Lab values you enter', "Your questions and the assistant's replies, kept as its memory"],
+    summary: 'In the fictional demo, chat uses local rules. For members, this sends the health information in your profile and anything you type or dictate to the assistant to an AI model to generate insights and recommendations, and saves your conversations so the assistant remembers you next time.',
+    dataUsed: ['Profile metrics (sleep, HRV, RHR)', 'Symptoms & messages you type or dictate', 'Lab values, health history, goals, regimen and calendar times and types', "Your questions and the assistant's replies, kept as its memory"],
     offConsequence: 'The AI assistant is paused: nothing more is sent to the AI model and nothing more is saved. Conversations already saved stay stored until you press "Forget conversations" in Your Privacy Rights.',
     optional: true,
   },
@@ -127,10 +127,10 @@ function defaultState(): ConsentState {
   };
 }
 
-function loadState(): ConsentState {
+function loadState(storageKey: string): ConsentState {
   const base = defaultState();
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return base;
     const parsed = JSON.parse(raw) as Partial<ConsentState>;
     return {
@@ -162,16 +162,17 @@ export interface ConsentContextValue {
 
 const ConsentContext = createContext<ConsentContextValue | null>(null);
 
-export function ConsentProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<ConsentState>(loadState);
+export function ConsentProvider({ children, scope }: { children: React.ReactNode; scope: string }) {
+  const storageKey = STORAGE_KEY + ":" + scope;
+  const [state, setState] = useState<ConsentState>(() => loadState(storageKey));
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(storageKey, JSON.stringify(state));
     } catch {
       // Storage full or blocked (private mode): keep working in-memory.
     }
-  }, [state]);
+  }, [state, storageKey]);
 
   const recordAudit = useCallback((action: ConsentAuditAction, detail: string, subject: ConsentSubject = 'policy') => {
     const event: ConsentAuditEvent = { id: makeId(), ts: new Date().toISOString(), subject, action, detail };
@@ -261,7 +262,7 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
     recordAudit('deletion_requested', 'Deletion request recorded — in production this erases the account within 30 days, except data we must retain by law', 'data_rights');
   }, [recordAudit]);
 
-  const isGranted = useCallback((purpose: ConsentPurposeId) => state.records[purpose]?.granted ?? false, [state.records]);
+  const isGranted = useCallback((purpose: ConsentPurposeId) => Boolean(state.records[purpose]?.granted && state.records[purpose]?.policyVersion === PRIVACY_POLICY_VERSION), [state.records]);
   const isStale = useCallback((purpose: ConsentPurposeId) => {
     const record = state.records[purpose];
     return Boolean(record?.granted && record.policyVersion !== PRIVACY_POLICY_VERSION);

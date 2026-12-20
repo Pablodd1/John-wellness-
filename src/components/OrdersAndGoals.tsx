@@ -1,3 +1,4 @@
+import { packsFor } from '../lib/plan';
 import React, { useEffect, useMemo, useState } from 'react';
 import { UserProfile, Product } from '../types';
 import { useAuth } from '../lib/auth';
@@ -52,11 +53,11 @@ export function OrdersAndGoals({
       fetchMyMedications().then(setMedsList);
       fetchMyCalendar().then(setUpcoming);
     } else if (!cancelled) {
-      setOrders([]);
+      setOrders(user.orders ?? []);
       setReadings([]);
     }
     return () => { cancelled = true; };
-  }, [authUser]);
+  }, [authUser, user.orders]);
 
 
   const healthSummary = useMemo(
@@ -86,7 +87,9 @@ export function OrdersAndGoals({
 
   const reorder = (order: OrderRow) => {
     const products = order.items
-      .map((item) => MOCK_PRODUCTS.find((p) => p.id === item.product_id))
+      .flatMap(item => Array(Math.max(1, Math.min(99, item.quantity))).fill(
+        [...MOCK_PRODUCTS, ...packsFor(user).map(p => p.product)].find(p => p.id === item.product_id)
+      ))
       .filter((p): p is Product => Boolean(p));
     if (products.length === 0) return;
     onAddToCart(products);
@@ -101,11 +104,12 @@ export function OrdersAndGoals({
         <h2 id="orders-heading" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
           <ShoppingBag className="w-4 h-4 text-stone-400" aria-hidden="true" /> Order History
         </h2>
+        {orders && orders.length > 0 && <p className="text-sm">Simulated spend · ${orders.reduce((sum, order) => sum + Number(order.total), 0).toFixed(2)} across {orders.length} listed orders</p>}
         {orders === null ? (
           <p className="text-xs text-stone-400">Loading your orders…</p>
         ) : orders.length === 0 ? (
           <p className="text-xs text-stone-400 p-4 bg-white rounded-xl border border-[#e3e3e3]">
-            No orders yet. {authUser ? 'Everything you check out will appear here with one-click reorder.' : 'Sign in to have orders saved to your account.'}
+            No orders yet. {authUser ? 'Everything you check out will appear here with one-click reorder.' : 'Complete a simulated checkout to see it here today.'}
           </p>
         ) : (
           <ul className="space-y-2 max-h-80 overflow-y-auto pr-1">
@@ -150,7 +154,7 @@ export function OrdersAndGoals({
       </section>
 
       {/* Health data — researchable + exportable */}
-      <section aria-labelledby="healthdata-heading" className="bg-white p-5 rounded-2xl border border-[#e3e3e3] shadow-sm space-y-3 lg:col-span-2">
+      {!user.demo && <section aria-labelledby="healthdata-heading" className="bg-white p-5 rounded-2xl border border-[#e3e3e3] shadow-sm space-y-3 lg:col-span-2">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <h2 id="healthdata-heading" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
             <Activity className="w-4 h-4 text-stone-400" aria-hidden="true" /> My Health Data
@@ -195,10 +199,10 @@ export function OrdersAndGoals({
           </div>
         ) : (
           <p className="text-xs text-stone-400 p-4 bg-white rounded-xl border border-[#e3e3e3]">
-            {readings === null ? 'Loading your readings…' : 'No device readings on file yet. Once your wearable syncs (demo data for this account is seeded), the summary table and export appear here.'}
+            {readings === null ? 'Loading your readings…' : 'No readings available.'}
           </p>
         )}
-      </section>
+      </section>}
 
       {/* Goals — feeds the match engine */}
       <section aria-labelledby="goals-heading" className="bg-white p-5 rounded-2xl border border-[#e3e3e3] shadow-sm space-y-3">

@@ -1,3 +1,4 @@
+import { activity, resetActivity } from './demoActivity';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { MOCK_PRODUCTS } from '../data';
 import { Product } from '../types';
@@ -17,6 +18,7 @@ export type OrderResult = {
   error?: string;
   pointsEarned?: number;
   pointsRedeemed?: number;
+  subscriptionsStarted?: number;
 };
 
 export async function fetchCatalog(): Promise<{ products: Product[]; source: 'database' | 'demo' }> {
@@ -96,9 +98,12 @@ export async function createOrder(
     if (error) throw new Error(error.message);
 
     // Loyalty: earn 1 pt/$1, minus redeemed. Atomic server-side adjustment.
+    const notices: string[] = [];
+    let subscriptionsStarted = 0;
     const delta = pointsEarned - pointsRedeemed;
     if (delta !== 0) {
-      await supabase.rpc('add_loyalty_points', { p_user: userId, p_delta: delta });
+      const loyalty = await supabase.rpc('add_loyalty_points', { p_user: userId, p_delta: delta });
+      if (loyalty.error) notices.push('Loyalty balance update could not be confirmed.');
     }
 
     // Active subscriptions are created from any subscription line items.
@@ -114,12 +119,14 @@ export async function createOrder(
         status: 'active',
         next_delivery: new Date(Date.now() + Number(i.frequency) * 86400000).toISOString().slice(0, 10),
       }));
-      await supabase.from('subscriptions').insert(rows).then(undefined, () => undefined);
+      const delivery = await supabase.from('subscriptions').insert(rows);
+      if (delivery.error) notices.push('Auto-delivery was not saved. Review your subscriptions.');
+      else subscriptionsStarted = rows.length;
     }
 
-    return { ok: true, persisted: true, orderNumber: data.order_number, pointsEarned, pointsRedeemed };
+    return { ok: true, persisted: true, orderNumber: data.order_number, subscriptionsStarted, error: notices.join(" "), pointsEarned, pointsRedeemed };
   } catch (err) {
-    return { ok: true, persisted: false, orderNumber: localNumber, error: `Order could not be saved: ${err instanceof Error ? err.message : 'unknown error'}`, pointsEarned, pointsRedeemed };
+    return { ok: false, persisted: false, orderNumber: localNumber, error: `Order could not be saved: ${err instanceof Error ? err.message : 'unknown error'}`, pointsEarned, pointsRedeemed };
   }
 }
 
@@ -286,7 +293,7 @@ export type ActivityRow = {
 
 /** This member's own interest events: the products they viewed, added to the cart, ordered. */
 export async function fetchMyActivity(userId: string): Promise<ActivityRow[]> {
-  if (!isSupabaseConfigured || !supabase) return [];
+  if (!isSupabaseConfigured || !supabase) return activity(userId);
   try {
     const { data, error } = await supabase
       .from('app_events')
@@ -303,7 +310,7 @@ export async function fetchMyActivity(userId: string): Promise<ActivityRow[]> {
 
 /** Erase this member's interest events — the "Reset my activity signals" control. Returns how many rows went. */
 export async function resetMyActivity(userId: string): Promise<number | null> {
-  if (!isSupabaseConfigured || !supabase) return null;
+  if (!isSupabaseConfigured || !supabase) return resetActivity(userId);
   try {
     const { data, error } = await supabase
       .from('app_events')

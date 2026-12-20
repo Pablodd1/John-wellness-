@@ -8,8 +8,7 @@
  * GET  ?action=status&id=<uuid>   → fetches live fulfillment status for a supplier order
  * POST { action: 'forward', orderId } → forwards a stored order's supplier lines to Supliful
  *
- * All actions require a signed-in admin session (any signed-in user during MVP;
- * role-gate before public launch).
+ * All actions require a supplier admin assigned in server-managed user metadata.
  */
 import { createClient } from '@supabase/supabase-js';
 import { requireUser, unauthorized } from '../lib/api-auth.mjs';
@@ -37,6 +36,7 @@ async function supliful(path, opts = {}) {
 export default async function handler(req, res) {
   const user = await requireUser(req);
   if (!user) { unauthorized(res); return; }
+  if (user.supplierAdmin !== true) { res.status(403).json({ error: 'ADMIN_REQUIRED' }); return; }
 
   const db = serviceClient();
   if (!db) { res.status(501).json({ error: 'SERVICE_KEY_NOT_CONFIGURED' }); return; }

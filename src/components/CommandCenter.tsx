@@ -1,3 +1,4 @@
+import { canPurchase } from '../lib/plan';
 import React, { useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { authFetch, fetchMyOrders } from '../lib/dataService';
@@ -17,6 +18,7 @@ type Props = {
 };
 
 type Symbiosis = {
+  workCalendar?: { title: string; time: string; location?: string }[];
   calendar?: { title: string; time: string; location?: string }[];
   toTake?: { name: string; dose?: string; time?: string }[];
   toBuy?: { name: string; reason?: string }[];
@@ -108,7 +110,7 @@ export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
     const S = symbiosis();
 
     if (/(calendar|meeting|schedule|today|agenda|appointment)/.test(t)) {
-      const cal = S.calendar ?? [];
+      const cal = [...(S.calendar ?? []), ...(S.workCalendar ?? [])].sort((a,b) => a.time.localeCompare(b.time));
       if (!cal.length) return 'Your calendar is clear — nothing scheduled in the next day.';
       return `You have ${cal.length} upcoming: ` + cal.slice(0, 4).map((e) =>
         `${e.title} (${safeWhen(e.time)}${e.location ? `, ${e.location}` : ''})`
@@ -176,7 +178,6 @@ export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
 
   // ── async local fetches (orders, cart-add) ──
   const resolveFetch = async (token: string): Promise<string | null> => {
-    const { fetchMyOrders } = await import('../lib/dataService');
     if (token === 'FETCH:orders') {
       if (!user) return 'Sign in to see your orders.';
       const orders = await fetchMyOrders(user.id);
@@ -186,10 +187,11 @@ export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
     }
     if (token.startsWith('FETCH:addcart:')) {
       const term = token.replace('FETCH:addcart:', '').trim();
-      const products = MOCK_CATALOG_SEARCH(term);
+      const products = MOCK_CATALOG_SEARCH(term).filter(canPurchase);
+      if (products.length > 1) return 'Several items match. Choose a specific product in the marketplace.';
       if (!products.length) return `I couldn't find "${term}" in the catalog — try the marketplace search.`;
       onAddToCart(products);
-      return `Added ${products.map((p) => p.name).join(', ')} to your cart. Say "open marketplace" to check out.`;
+      return `Added ${products.map((p) => p.name).join(', ')} to your cart. Open your cart to review.`;
     }
     return null;
   };
@@ -197,6 +199,7 @@ export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
   // ── Tier 2: AI for open questions ──
   const aiAnswer = async (q: string): Promise<string | null> => {
     try {
+      if (!user) return (window as any).__KEEL_ANSWER?.(q) ?? null;
       const res = await authFetch('/api/coach', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -204,7 +207,7 @@ export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
           message: q,
           memory: memoryOn,
           source: 'quick-assist',
-          context: { ...(window as any).__CUASARX_COACH_CTX, voiceLayerContext: (window as any).__VOICELAYER_SYMBIOSIS__ },
+          context: (window as any).__CUASARX_COACH_CTX,
         }),
       });
       if (!res.ok) return null;
@@ -221,6 +224,10 @@ export function CommandCenter({ userName, onNavigate, onAddToCart }: Props) {
     setMsgs((m) => [...m, { id: uid(), role: 'user', text, ts: new Date(), spoken: viaVoice }]);
     setBusy(true);
     try {
+      if (!user && !aiWithdrawn && !/^(open|go to|add)\b/i.test(text)) {
+        say(await aiAnswer(text) ?? 'Open your profile to review today’s plan.', viaVoice || speakOn);
+        return;
+      }
       const local = localAnswer(text);
       if (local && (local === 'FETCH:orders' || local.startsWith('FETCH:addcart:'))) {
         const fetched = await resolveFetch(local);

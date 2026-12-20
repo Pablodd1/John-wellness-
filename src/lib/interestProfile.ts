@@ -86,26 +86,29 @@ export function interestBonus(profile: InterestProfile | null, category: string)
  * Live interest profile for the signed-in member. Null unless Product Analytics
  * consent is granted — without it, match scores get no behavioral input at all.
  */
-export function useInterestProfile(catalog: { id: string; category: string }[]): { profile: InterestProfile | null; refresh: () => void } {
+export function useInterestProfile(catalog: { id: string; category: string }[], demoId: string): { profile: InterestProfile | null; refresh: () => void } {
   const { user } = useAuth();
   const { isGranted } = useConsent();
   const granted = isGranted('behavioral_analytics');
   const [profile, setProfile] = useState<InterestProfile | null>(null);
 
   const load = useCallback(async () => {
-    if (!granted || !user) {
+    if (!granted) {
       setProfile(null);
       return;
     }
     const byId = new Map(catalog.map((p) => [p.id, p.category]));
-    const rows = await fetchMyActivity(user.id);
-    setProfile(deriveInterestProfile(rows, (id) => byId.get(id) ?? null));
+    const rows = await fetchMyActivity(user?.id ?? demoId);
+    setProfile(deriveInterestProfile(rows, (id) => byId.get(id) ?? (id.startsWith('keel-') ? byId.get(id.split('-').slice(2).join('-')) : null) ?? null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [granted, user?.id, catalog]);
+  }, [granted, user?.id, demoId, catalog]);
 
   useEffect(() => {
     void load();
+    const update = () => { void load(); };
+    window.addEventListener('keel-activity', update);
+    return () => window.removeEventListener('keel-activity', update);
   }, [load]);
 
-  return { profile, refresh: () => { void load(); } };
+  return { profile: granted ? profile : null, refresh: () => { void load(); } };
 }

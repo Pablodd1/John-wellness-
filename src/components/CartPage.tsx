@@ -46,12 +46,12 @@ type PendingItem = {
 
 const URGENCY_STYLES: Record<Urgency, { label: string; badge: string; reason: string }> = {
   now: {
-    label: 'Buy now',
+    label: 'Under a week',
     badge: 'bg-red-500/10 text-[#c9371d] border-red-500/30',
     reason: 'Runs out this week at your current daily dose',
   },
   soon: {
-    label: 'Buy soon',
+    label: 'Under two weeks',
     badge: 'bg-amber-500/15 text-amber-700 border-amber-500/30',
     reason: 'Low supply — order in the next few days to avoid a gap',
   },
@@ -73,7 +73,7 @@ export function CartPage({
   onExplore,
 }: CartPageProps) {
   const pending: PendingItem[] = user.inventory
-    .filter((p) => typeof p.daysRemaining === 'number')
+    .filter((p) => p.price && typeof p.daysRemaining === 'number')
     .map((p) => ({ product: p, days: p.daysRemaining as number }))
     .filter(({ days }) => days <= 21)
     .sort((a, b) => a.days - b.days)
@@ -81,9 +81,7 @@ export function CartPage({
       product,
       days,
       urgency: (days <= 7 ? 'now' : days <= 14 ? 'soon' : 'plan') as Urgency,
-      // Cold-chain ships fast, but two bottles when the bottle is nearly empty
-      // bridges the delivery window without over-stocking.
-      suggestedQty: days <= 7 ? 2 : 1,
+      suggestedQty: 1,
     }));
 
   const inCart = (id: string) => cartItems.some((ci) => ci.product.id === id);
@@ -125,7 +123,7 @@ export function CartPage({
         <div className="flex items-center justify-between flex-wrap gap-2">
           <h2 id="pending-buy-heading" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-stone-400" aria-hidden="true" />
-            Pending to buy
+            Optional refills
             <span className="text-[11px] font-medium text-stone-400">
               ({pending.length} {pending.length === 1 ? 'item' : 'items'} running low)
             </span>
@@ -338,7 +336,7 @@ export function CartPage({
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
               <p className="text-[10px] text-stone-500 text-center">
-                Checkout opens the secure drawer: address, test-mode payment, order saved to your account.
+                Review delivery details and simulated payment. Nothing ships.
               </p>
             </div>
           </div>

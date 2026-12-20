@@ -8,7 +8,7 @@ const NOTICE = 'bg-[#f4f4f4] text-[#3d3d3d] border-[#e3e3e3]';
 const INTENT_COPY: Record<Intent, { label: string; classes: string }> = {
   browsing: { label: 'Exploring mode — curated picks are being tuned to your profile', classes: NOTICE },
   comparing: { label: 'Comparing mode — evidence grades and match reasons can help', classes: NOTICE },
-  buying: { label: 'Buyer mode — your cart is saved and checkouts are one step faster', classes: NOTICE },
+  buying: { label: 'Shopping activity helps rank products while analytics is on', classes: NOTICE },
 };
 
 /**

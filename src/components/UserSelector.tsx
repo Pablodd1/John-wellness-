@@ -20,7 +20,7 @@ export function UserSelector({
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-100 transition-colors w-full text-left"
       >
-        <HumanAvatar name={selectedUser.name} size={40} className="w-10 h-10 rounded-full border border-slate-300" />
+        <HumanAvatar src={selectedUser.avatar} name={selectedUser.name} size={40} className="w-10 h-10 rounded-full border border-slate-300" />
         <div className="flex-1 hidden md:block">
           <p className="text-sm font-semibold text-[#0a0a0a]">{selectedUser.name}</p>
           <p className="text-xs text-slate-500 truncate">{selectedUser.role}</p>
@@ -46,7 +46,7 @@ export function UserSelector({
                   selectedUser.id === user.id ? "border-[#0a0a0a] bg-orange-500/10/50" : "border-transparent"
                 )}
               >
-                <HumanAvatar name={user.name} size={32} className="w-8 h-8 rounded-full" />
+                <HumanAvatar src={user.avatar} name={user.name} size={32} className="w-8 h-8 rounded-full" />
                 <div>
                   <p className="text-sm font-medium text-[#0a0a0a]">{user.name}</p>
                   <p className="text-xs text-slate-500 line-clamp-1">{user.role}</p>

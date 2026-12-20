@@ -147,7 +147,7 @@ export function OperatorDashboard({ activeUser }: { activeUser: UserProfile }) {
           {SYNTHETIC_USERS.map((user) => (
             <div key={user.id} className="bg-white p-5 rounded-2xl border border-[#e3e3e3] shadow-xs space-y-3">
               <div className="flex items-center gap-3">
-                <HumanAvatar name={user.name} size={40} className="w-10 h-10 rounded-full" />
+                <HumanAvatar src={user.avatar} name={user.name} size={40} className="w-10 h-10 rounded-full" />
                 <div>
                   <h4 className="font-bold text-[#0a0a0a] text-xs">{user.name}</h4>
                   <p className="text-[11px] text-stone-400">{user.role}</p>

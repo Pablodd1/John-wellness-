@@ -5,13 +5,7 @@ import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addMonths, is
 import { ChevronLeft, ChevronRight, Plus, Trash2, CalendarDays, MapPin } from 'lucide-react';
 import { cn } from '../lib/utils';
 
-type CalEvent = {
-  id: string;
-  title: string;
-  starts_at: string;
-  location: string | null;
-  kind: 'meeting' | 'training' | 'appointment' | 'personal';
-};
+import type { CalendarEvent as CalEvent } from '../types';
 
 const KIND_OPTIONS: { value: CalEvent['kind']; label: string }[] = [
   { value: 'meeting', label: 'Meeting' },
@@ -32,10 +26,9 @@ const KIND_DOT: Record<CalEvent['kind'], string> = {
  * Everything persists to the calendar_events table, which also feeds the
  * voice receptionist's briefing (weather/calendar/meds) automatically.
  */
-export function CalendarPanel() {
+export function CalendarPanel({ events, onChange }: { events: CalEvent[]; onChange: (events: CalEvent[]) => void }) {
   const { user } = useAuth();
   const [month, setMonth] = useState(new Date());
-  const [events, setEvents] = useState<CalEvent[] | null>(null);
   const [selected, setSelected] = useState<Date>(new Date());
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
@@ -44,26 +37,6 @@ export function CalendarPanel() {
   const [kind, setKind] = useState<CalEvent['kind']>('meeting');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const load = async () => {
-    if (!isSupabaseConfigured || !supabase || !user) { setEvents([]); return; }
-    try {
-      const { data, error } = await supabase
-        .from('calendar_events')
-        .select('id, title, starts_at, location, kind')
-        .gte('starts_at', new Date(Date.now() - 30 * 864e5).toISOString())
-        .order('starts_at', { ascending: true })
-        .limit(60);
-      setEvents(error ? [] : (data as CalEvent[]) ?? []);
-    } catch {
-      setEvents([]);
-    }
-  };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
 
   const grid = useMemo(() => {
     const start = startOfWeek(startOfMonth(month));
@@ -79,29 +52,34 @@ export function CalendarPanel() {
   const addEvent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) { setError('Give the task a name.'); return; }
-    if (!supabase || !user) { setError('Sign in to save tasks to your calendar.'); return; }
     setBusy(true);
     setError(null);
     const [h, m] = time.split(':').map(Number);
-    const at = new Date(selected.getFullYear(), selected.getMonth(), selected.getDate(), h || 9, m || 0);
-    const { error: err } = await supabase.from('calendar_events').insert({
-      user_id: user.id,
+    const at = new Date(selected.getFullYear(), selected.getMonth(), selected.getDate(), h, m);
+    const event = {
       title: title.trim(),
       starts_at: at.toISOString(),
       location: location.trim() || null,
       kind,
-    });
+    };
+    let id = crypto.randomUUID() as string;
+    if (supabase && user) {
+      const { data, error } = await supabase.from('calendar_events').insert({ ...event, user_id: user.id }).select('id').single();
+      if (error || !data) { setBusy(false); setError('Could not save event. Please retry.'); return; }
+      id = data.id;
+    }
+    onChange([...events, { ...event, id }].sort((a, b) => a.starts_at.localeCompare(b.starts_at)));
     setBusy(false);
-    if (err) { setError(err.message); return; }
     setTitle(''); setLocation('');
     setAdding(false);
-    load();
   };
 
   const removeEvent = async (id: string) => {
-    if (!supabase) return;
-    await supabase.from('calendar_events').delete().eq('id', id);
-    load();
+    if (supabase && user) {
+      const { error } = await supabase.from('calendar_events').delete().eq('id', id).eq('user_id', user.id);
+      if (error) { setError('Could not delete this event.'); return; }
+    }
+    onChange(events.filter(e => e.id !== id));
   };
 
   const cell = 'min-h-[52px] p-1.5 text-center rounded-lg transition-colors';
@@ -111,7 +89,7 @@ export function CalendarPanel() {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h2 id="cal-heading" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
           <CalendarDays className="w-4 h-4 text-stone-400" aria-hidden="true" /> My Calendar
-          <span className="text-[10px] font-normal text-stone-500">— synced to your briefing &amp; voice assistant</span>
+          <span className="text-[10px] font-normal text-stone-500">{user ? '· Account calendar' : '· Demo only, saved in this tab today'}</span>
         </h2>
         <button
           onClick={() => setAdding((a) => !a)}
@@ -122,6 +100,7 @@ export function CalendarPanel() {
         </button>
       </div>
 
+      {!adding && error && <p role="alert">{error}</p>}
       {/* Month navigation */}
       <div className="flex items-center justify-between">
         <button
@@ -183,7 +162,7 @@ export function CalendarPanel() {
           <div>
             <label htmlFor="cal-title" className="block text-[11px] font-bold text-[#0a0a0a] mb-1">Task or event <span className="text-red-600">*</span></label>
             <input
-              id="cal-title"
+              id="cal-title" maxLength={100}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Bloodwork at the lab"
@@ -197,7 +176,7 @@ export function CalendarPanel() {
             </div>
             <div>
               <label htmlFor="cal-time" className="block text-[11px] font-bold text-[#0a0a0a] mb-1">Time</label>
-              <input id="cal-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} className="w-full px-3 py-2 rounded-lg text-xs bg-white border border-[#e3e3e3] text-[#0a0a0a] focus:outline-none focus:ring-2 focus:ring-orange-500" />
+              <input id="cal-time" required type="time" value={time} onChange={(e) => setTime(e.target.value)} className="w-full px-3 py-2 rounded-lg text-xs bg-white border border-[#e3e3e3] text-[#0a0a0a] focus:outline-none focus:ring-2 focus:ring-orange-500" />
             </div>
             <div>
               <label htmlFor="cal-kind" className="block text-[11px] font-bold text-[#0a0a0a] mb-1">Type</label>
@@ -233,7 +212,7 @@ export function CalendarPanel() {
           <p className="text-xs text-stone-400">Loading your events…</p>
         ) : selectedEvents.length === 0 ? (
           <p className="text-xs text-stone-400 p-3 bg-white rounded-xl border border-[#e3e3e3]">
-            Nothing scheduled this day. Click "Add task" — it appears in your briefing and the voice assistant reads it out.
+            Nothing scheduled this day. Click "Add task".
           </p>
         ) : (
           <ul className="space-y-1.5">

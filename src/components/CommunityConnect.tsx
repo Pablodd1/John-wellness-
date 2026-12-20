@@ -85,7 +85,7 @@ export function CommunityConnect({ user, onEvaluateWithAi = () => {} }: Communit
           {/* Persona Context Card */}
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <HumanAvatar name={user.name} size={48} className="w-12 h-12 rounded-full border-2 border-[#0a0a0a]" />
+              <HumanAvatar src={user.avatar} name={user.name} size={48} className="w-12 h-12 rounded-full border-2 border-[#0a0a0a]" />
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="font-bold text-[#0a0a0a] text-sm">{user.name}</h3>

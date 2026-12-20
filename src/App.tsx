@@ -1,3 +1,6 @@
+import { format, addDays } from 'date-fns';
+import { supabase } from './lib/supabase';
+import { canPurchase, coachContext, demoProfile, memberProfile, today, scheduled, localAnswer } from './lib/plan';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -32,7 +35,7 @@ import { PerformanceResearch } from './components/PerformanceResearch';
 import { AuthGate } from './components/AuthGate';
 import { AuthProvider, useAuth } from './lib/auth';
 import { ConsentProvider, useConsent } from './lib/consent';
-import { fetchCatalog, fetchBriefing, composeBriefingText } from './lib/dataService';
+import { authFetch, fetchMyReadings, fetchCatalog, fetchBriefing, composeBriefingText } from './lib/dataService';
 import { createTracker, configureTracker, setPage as setTrackerPage } from './lib/analytics';
 import { configureUxCapture } from './lib/uxCapture';
 import { installGlobalErrorHandlers, configureErrorReporter } from './lib/errorMonitor';
@@ -79,22 +82,77 @@ export default function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <ConsentProvider>
-          <AppInner />
-        </ConsentProvider>
+        <SessionView />
       </AuthProvider>
     </ErrorBoundary>
   );
 }
 
-function AppInner() {
-  const { user: authUser, profile: authProfile, signOut, dbReady, loading: authLoading, saveProfile } = useAuth();
+function SessionView() {
+  const { user, loading, dbReady } = useAuth();
+  const [seed, select] = useState(SYNTHETIC_USERS[0]);
+  if (loading) return <p role="status">Checking your session…</p>;
+  if (dbReady && !user) return <AuthGate />;
+  const scope = user?.id ?? 'demo';
+  return (
+    <ConsentProvider key={scope} scope={scope}>
+      <AppInner key={user ? scope : seed.id} seed={seed} select={select} />
+    </ConsentProvider>
+  );
+}
+
+function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProfile) => void }) {
+  const { user: authUser, profile: authProfile, signOut, saveProfile } = useAuth();
   const { isGranted } = useConsent();
   const tracker = useRef(createTracker());
   const [coachNudge, setCoachNudge] = useState(false);
   const authEmail = authUser?.email ?? null;
   const [catalogSource, setCatalogSource] = useState<'database' | 'demo' | 'checking'>('checking');
-  const [activeUser, setActiveUser] = useState<UserProfile>(SYNTHETIC_USERS[0]);
+  const [activeUser, setActiveUser] = useState<UserProfile>(() =>
+    authUser ? memberProfile(authUser.id, authProfile?.user_id === authUser.id ? authProfile : null) : demoProfile(seed)
+  );
+  const [saveError, setSaveError] = useState('');
+  const consentAI = isGranted('ai_processing');
+  const sync = isGranted('wearable_sync');
+  useEffect(() => {
+    if (!authUser || authProfile?.user_id !== authUser.id) return;
+    setActiveUser(prev => ({ ...prev, name: authProfile.name, goals: authProfile.goals ?? [],
+      baselineDiagnostics: authProfile.baseline_diagnostics ?? undefined }));
+  }, [authProfile, authUser?.id]);
+
+  useEffect(() => {
+    if (!activeUser.demo) return;
+    try {
+      sessionStorage.setItem('keel-demo-v2-' + activeUser.id, JSON.stringify({
+        ...activeUser, date: format(new Date(), 'yyyy-MM-dd'),
+      }));
+    } catch { setSaveError('Storage unavailable. Demo edits last until you leave this page.'); }
+  }, [activeUser]);
+
+  useEffect(() => {
+    if (!authUser || !supabase) return;
+    let stale = false;
+    void Promise.all([
+      supabase.from('calendar_events').select('id,title,starts_at,location,kind')
+        .eq('user_id', authUser.id).order('starts_at'),
+      supabase.from('user_regimens').select('product_id,dosage,timing').eq('user_id', authUser.id),
+    ]).then(([calendar, regimen]) => {
+      if (stale) return;
+      if (calendar.error || regimen.error) setSaveError('Some account data could not be loaded.');
+      const inventory: Product[] = [];
+      for (const row of regimen.data ?? []) {
+        const product = MOCK_PRODUCTS.find(p => p.id === row.product_id);
+        if (!product || !canPurchase(product) || inventory.some(p => p.id === product.id)) continue;
+        inventory.push({ ...product, status: 'owned', daysRemaining: undefined, unitsInStock: undefined,
+          dailyDosage: row.dosage, timing: row.timing });
+      }
+      setActiveUser(prev => ({
+        ...prev, calendar: calendar.data ?? [],
+        inventory: [...prev.inventory.filter(p => p.id.startsWith('supp-custom-')), ...inventory],
+      }));
+    });
+    return () => { stale = true; };
+  }, [authUser?.id]);
 
   // First-visit onboarding: once per account, after registration
   useEffect(() => {
@@ -130,26 +188,7 @@ function AppInner() {
   const [realMetrics, setRealMetrics] = useState<Record<string, { value: number; unit: string; deltaPct: number }> | null>(null);
 
   // Cart
-  const [cartItems, setCartItems] = useState<CartItem[]>([
-    {
-      product: MOCK_PRODUCTS.find(p => p.id === 'p5') || MOCK_PRODUCTS[0],
-      quantity: 1,
-      isSubscription: true,
-      frequency: '30'
-    },
-    {
-      product: MOCK_PRODUCTS.find(p => p.id === 'p2') || MOCK_PRODUCTS[1],
-      quantity: 1,
-      isSubscription: true,
-      frequency: '30'
-    },
-    {
-      product: MOCK_PRODUCTS.find(p => p.id === 'p4') || MOCK_PRODUCTS[2],
-      quantity: 1,
-      isSubscription: false,
-      frequency: '30'
-    }
-  ]);
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
   // URL Hash Deep-linking
   useEffect(() => {
@@ -207,15 +246,15 @@ function AppInner() {
 
   // First-party analytics: only records when behavioral_analytics consent is on.
   useEffect(() => {
-    configureTracker({ granted: isGranted('behavioral_analytics'), userId: authUser?.id ?? null });
-  }, [isGranted, authUser?.id]);
+    configureTracker({ granted: isGranted('behavioral_analytics'), userId: authUser?.id ?? activeUser.id });
+    return () => configureTracker({ granted: false, userId: null });
+  }, [isGranted, authUser?.id, activeUser.id]);
 
-  // Real device readings → override the demo metrics for the AI layers.
+  // Use only recent account readings when wearable sync is enabled.
   useEffect(() => {
-    if (!authUser) return;
+    if (!authUser || !sync) { setRealMetrics(null); return; }
     let cancelled = false;
-    import('./lib/dataService').then(({ fetchMyReadings }) =>
-      fetchMyReadings().then((rows) => {
+    fetchMyReadings().then((rows) => {
         if (cancelled || !rows.length) return;
         const map: Record<string, { value: number; unit: string; deltaPct: number }> = {};
         const byMetric = new Map<string, typeof rows>();
@@ -225,7 +264,10 @@ function AppInner() {
         });
         const now = Date.now();
         for (const [metric, rs] of byMetric) {
-          const recent = rs.filter((r) => now - new Date(r.recorded_at).getTime() <= 7 * 864e5);
+          const recent = rs.filter(r => {
+            const age = now - Date.parse(r.recorded_at);
+            return age >= 0 && age <= 7 * 864e5 && Number.isFinite(r.value);
+          });
           const prior = rs.filter((r) => {
             const t = new Date(r.recorded_at).getTime();
             return t > now - 37 * 864e5 && t <= now - 30 * 864e5;
@@ -233,14 +275,13 @@ function AppInner() {
           if (!recent.length) continue;
           const avg = (list: typeof rows) => list.reduce((a, r) => a + r.value, 0) / list.length;
           const value = Math.round(avg(recent) * 10) / 10;
-          const deltaPct = prior.length ? Math.round(((value - avg(prior)) / avg(prior)) * 1000) / 10 : 0;
-          map[metric] = { value, unit: rs[0].unit, deltaPct };
+          const deltaPct = prior.length && avg(prior) ? Math.round(((value - avg(prior)) / avg(prior)) * 1000) / 10 : 0;
+          map[metric] = { value, unit: recent[0].unit, deltaPct };
         }
         if (!cancelled) setRealMetrics(map);
-      }).catch(() => {})
-    );
+      }).catch(() => {});
     return () => { cancelled = true; };
-  }, [authUser]);
+  }, [authUser, sync]);
 
   // Error monitoring: global crash handlers + identity context. Errors are
   // operationally necessary telemetry (no health data) and are not consent-gated.
@@ -252,358 +293,51 @@ function AppInner() {
     configureErrorReporter({ id: authUser?.id ?? null, email: authUser?.email ?? null });
   }, [authUser?.id, authUser?.email]);
 
-  // Quasar Keel voice receptionist: feed REAL profile data to VoiceLayer, expose
-  // the catalog, and log voice intents as behavioral events (consent-gated by
-  // the tracker — no transcripts, intents only).
+  // Share the same bounded context with voice, quick assist and chat.
   useEffect(() => {
-    const w = window as unknown as {
-      __CUASARX_CATALOG?: unknown[];
-      __CUASARX_COACH_CTX?: unknown;
-      __VOICELAYER_SYMBIOSIS__?: unknown;
-      VoiceLayer?: {
-        setSignals?: (s: unknown) => void;
-        setProfile?: (p: unknown) => void;
-        setUser?: (id: string, p: unknown) => void;
-        setKnowledge?: (k: unknown[]) => void;
-        setCart?: (c: unknown) => void;
-        setInventory?: (items: unknown[]) => void;
-        setWeather?: (w: unknown) => void;
-        setCalendar?: (c: unknown[]) => void;
-        setWorkCalendar?: (c: unknown[]) => void;
-        setToTake?: (t: unknown[]) => void;
-        setToBuy?: (b: unknown[]) => void;
-        symbiosis?: { handshake?: (spec: unknown) => unknown };
-        briefing?: unknown;
-      };
+    const w = window as any;
+    if (!consentAI) {
+      w.VoiceLayer?.hide?.();
+      return;
+    }
+    const profileDetails = coachContext(activeUser).profileDetails;
+    const ctx = { ...coachContext(activeUser), deviceAverages: sync ? realMetrics : null };
+    w.__CUASARX_COACH_CTX = ctx;
+    w.__KEEL_ANSWER = async (question: string) => {
+      if (activeUser.demo) return localAnswer(activeUser, question);
+      const result = await authFetch('/api/coach', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: question, context: ctx, source: 'voice', memory: true }),
+      });
+      return result.ok ? (await result.json()).reply : null;
     };
-    const catalog = MOCK_PRODUCTS.slice(0, 12).map((p) => ({
-      id: p.id,
-      name: { en: p.name },
-      for: [] as string[],
-      approved: p.riskLevel !== 'high',
-      rx: p.riskLevel === 'high',
-      price: p.price != null ? `$${p.price.toFixed(0)}` : undefined,
-      provider: 'your clinician',
-    }));
-    w.__CUASARX_CATALOG = catalog;
-
-    const organSystems = calculateOrganSystems(activeUser);
-    const execReport = generateExecutiveReport(activeUser);
-    const blood = activeUser.baselineDiagnostics?.bloodwork;
-    const dexa = activeUser.baselineDiagnostics?.dexa;
-    const diag = activeUser.baselineDiagnostics?.diagnostics;
-    const biomarkerSummary = [
-      blood?.apoB != null ? `ApoB ${blood.apoB} mg/dL` : null,
-      blood?.hsCRP != null ? `hs-CRP ${blood.hsCRP} mg/L` : null,
-      blood?.fastingGlucose != null ? `Fasting Glucose ${blood.fastingGlucose} mg/dL` : null,
-      blood?.hba1c != null ? `HbA1c ${blood.hba1c}%` : null,
-      blood?.fastingInsulin != null ? `Fasting Insulin ${blood.fastingInsulin} uIU/mL` : null,
-      blood?.vitaminD != null ? `Vitamin D ${blood.vitaminD} ng/mL` : null,
-      blood?.testosteroneTotal != null ? `Total Testosterone ${blood.testosteroneTotal} ng/dL` : null,
-      blood?.cortisolAM != null ? `AM Cortisol ${blood.cortisolAM} ug/dL` : null,
-      diag?.vo2Max != null ? `VO2 Max ${diag.vo2Max} mL/kg/min` : null,
-      dexa?.bodyFatPercent != null ? `DEXA Body Fat ${dexa.bodyFatPercent}%` : null,
-      dexa?.leanMassKg != null ? `Lean Mass ${dexa.leanMassKg} kg` : null,
-      dexa?.visceralFatGrams != null ? `Visceral Fat ${dexa.visceralFatGrams}g` : null,
-    ].filter(Boolean).join(', ');
-
-    const nut = activeUser.nutrition;
-    const tp = activeUser.trainingPlan;
-    const profileDetails = {
-      id: activeUser.id,
-      name: activeUser.name,
-      age: activeUser.age,
-      gender: activeUser.gender,
-      role: activeUser.role,
-      lifestylePersona: activeUser.lifestylePersona,
-      dataCompleteness: activeUser.dataCompleteness,
-      loyaltyPoints: authProfile?.loyalty_points ?? 320,
-      readiness: {
-        score: activeUser.readiness.score,
-        status: activeUser.readiness.status,
-        message: activeUser.readiness.message,
-        recommendation: activeUser.readiness.message,
-      },
-      metrics: {
-        sleep: { current: activeUser.metrics.sleep.current, baseline: 8.0, trend: activeUser.metrics.sleep.trend },
-        hrv: { current: activeUser.metrics.hrv.current, baseline: activeUser.metrics.hrv.trend[0] ?? 65, trend: activeUser.metrics.hrv.trend },
-        rhr: { current: activeUser.metrics.rhr.current, trend: activeUser.metrics.rhr.trend },
-        trainingLoad: { current: activeUser.metrics.trainingLoad },
-      },
-      trainingPlan: {
-        type: tp?.type || 'Zone 2 Endurance',
-        duration: tp?.duration || 45,
-        intensity: tp?.intensity || 'Moderate',
-        reason: tp?.reason || '',
-        todaysWorkout: `${tp?.type || 'Zone 2 Endurance'} (${tp?.duration || 45} min)`,
-        recommendedIntensity: tp?.intensity || 'Moderate',
-        adjustmentReason: tp?.reason || '',
-      },
-      nutrition: {
-        calories: nut?.calories,
-        protein: nut?.protein,
-        carbs: nut?.carbs,
-        fat: nut?.fat,
-        hydration: nut?.hydration,
-        dailyCalorieTarget: nut?.calories?.target ?? 2600,
-        macros: {
-          proteinGrams: nut?.protein?.target ?? 180,
-          carbsGrams: nut?.carbs?.target ?? 250,
-          fatGrams: nut?.fat?.target ?? 80,
-        },
-        hydrationLiters: nut?.hydration?.target ?? 3.5,
-        electrolyteNeeds: `${nut?.hydration?.current ?? 2.4}L logged today of ${nut?.hydration?.target ?? 3.5}L target`,
-      },
-      flags: activeUser.flags,
-      biologicalAge: execReport.overallBiologicalAge,
-      organHealth: organSystems.map((o) => ({
-        name: o.name,
-        biologicalAge: o.biologicalAge,
-        chronologicalAgeDelta: o.chronologicalAgeDelta,
-        biologicalReservePercent: o.biologicalReservePercent,
-        status: o.status,
-        clinicalSummary: o.clinicalSummary,
-        priorityAction: o.priorityAction,
-      })),
-      biomarkers: biomarkerSummary || 'ApoB 62 mg/dL, hs-CRP 0.4 mg/L, Fasting Glucose 86 mg/dL, HbA1c 5.0%, Vitamin D 58 ng/mL, VO2 Max 54.2 mL/kg/min',
-      biohackingProtocols: (activeUser.biohackingProtocols?.length ? activeUser.biohackingProtocols : BIOHACKING_PROTOCOLS.slice(0, 5)).map((b) => ({
-        title: b.title,
-        category: b.category,
-        protocol: b.protocol,
-        recommendedTiming: b.recommendedTiming,
-        targetOutcome: b.targetOutcome,
-      })),
-      activeRegimen: activeUser.id === 'u1'
-        ? [
-            { name: 'Whey Protein Isolate (Grass-Fed)', dailyDosage: '30g post-workout', timing: 'Within 45 mins after exercise', daysRemaining: 12 },
-            { name: 'Magnesium Glycinate (Elemental 400mg)', dailyDosage: '400mg', timing: '45 mins before bedtime', daysRemaining: 30 },
-            { name: 'BPC-157 (Body Protection Compound)', dailyDosage: 'Clinician Consult Required', timing: 'Under Medical Guidance', daysRemaining: 10 },
-            { name: 'Electrolyte Balance Complex', dailyDosage: '1 stick pack', timing: 'During endurance sessions', daysRemaining: 3 },
-            { name: 'Omega-3 High-EPA 2000mg', dailyDosage: '2000mg', timing: 'Morning with food', daysRemaining: 4 },
-          ]
-        : activeUser.inventory.map((p) => ({
-            name: p.name,
-            dosage: p.dailyDosage || '1 serving',
-            timing: p.timing || 'Daily',
-            daysRemaining: p.daysRemaining,
-            category: p.category,
-          })),
-    };
-
-    w.__CUASARX_COACH_CTX = {
-      profileSummary: `${activeUser.name}, age ${activeUser.age}, ${activeUser.role} (${activeUser.lifestylePersona}). Overall biological age ${execReport.overallBiologicalAge} (chronological ${activeUser.age}). Readiness ${activeUser.readiness.score}/100 (${activeUser.readiness.status}): ${activeUser.readiness.message} Sleep ${activeUser.metrics.sleep.current}h, HRV ${activeUser.metrics.hrv.current}ms, RHR ${activeUser.metrics.rhr.current}bpm, Training Load ${activeUser.metrics.trainingLoad}. Today's workout: ${profileDetails.trainingPlan.todaysWorkout} (${profileDetails.trainingPlan.recommendedIntensity}) — ${profileDetails.trainingPlan.adjustmentReason}. Nutrition target: ${profileDetails.nutrition.dailyCalorieTarget} kcal (${profileDetails.nutrition.macros.proteinGrams}g protein, ${profileDetails.nutrition.macros.carbsGrams}g carbs, ${profileDetails.nutrition.macros.fatGrams}g fat, ${profileDetails.nutrition.hydrationLiters}L hydration). Labs: ${profileDetails.biomarkers}.`,
-      profileDetails,
-      goals: Array.isArray(activeUser.goals) ? activeUser.goals : [],
-      topProducts: MOCK_PRODUCTS.map((p) => ({
-        name: p.name,
-        category: p.category,
-        price: p.price || 49,
-        dosage: p.dailyDosage,
-        reason: p.tailoredReason || p.description,
-      })),
-    };
-
-    const H = 3600e3;
-    const now = Date.now();
-    const m = activeUser.metrics;
-
-    // Derive pending to take & pending to buy from user's active inventory + cart
-    const invToTake = activeUser.id === 'u1'
-      ? [
-          { name: 'Whey Protein Isolate (Grass-Fed) 30g post-workout', dose: '', time: 'Within 45 mins after exercise', taken: false },
-          { name: 'Magnesium Glycinate (Elemental 400mg)', dose: '', time: '45 mins before bedtime', taken: false },
-          { name: 'BPC-157 (Body Protection Compound) Clinician Consult Required', dose: '', time: 'Under Medical Guidance', taken: false },
-        ]
-      : activeUser.inventory.slice(0, 4).map((p) => ({
-          name: p.name,
-          dose: p.dailyDosage || '1 serving',
-          time: p.timing || 'Today',
-          taken: false,
-        }));
-    const invLow = activeUser.id === 'u1'
-      ? [
-          { name: 'BPC-157 (Body Protection Compound)', daysRemaining: 10, status: 'low' },
-          { name: 'Electrolyte Balance Complex', daysRemaining: 3, status: 'low' },
-          { name: 'Omega-3 High-EPA 2000mg', daysRemaining: 4, status: 'low' },
-        ]
-      : activeUser.inventory
-          .filter((p) => p.daysRemaining !== undefined && p.daysRemaining <= 7)
-          .map((p) => ({
-            name: p.name,
-            daysRemaining: p.daysRemaining,
-            price: p.price ? `$${p.price.toFixed(0)}` : undefined,
-            status: 'low',
-          }));
-
-    let latestBriefing: Awaited<ReturnType<typeof fetchBriefing>> = null;
-
     const applyToVoiceLayer = () => {
       try {
-        const allServerCal = latestBriefing?.calendar?.length
-          ? latestBriefing.calendar.map((e) => {
-              const dt = new Date(e.time);
-              const hh = String(dt.getHours()).padStart(2, '0');
-              const mm = String(dt.getMinutes()).padStart(2, '0');
-              return { title: e.title, time: `${hh}:${mm}`, location: e.location || '', kind: e.kind };
-            })
-          : [];
-
-        // Calendar 1 (Primary Clinical & Appointments Calendar)
-        const calEvents = activeUser.id === 'u1'
-          ? [
-              { title: 'Dr. Chen follow-up (labs review)', time: '09:00', location: 'Telehealth', kind: 'medical' },
-            ]
-          : allServerCal.filter((e) => e.kind === 'medical' || e.kind === 'appointment').length
-          ? allServerCal.filter((e) => e.kind === 'medical' || e.kind === 'appointment')
-          : [
-              { title: 'Dr. Chen follow-up (labs & ApoB review)', time: '09:00', location: 'Telehealth', kind: 'medical' },
-              { title: 'AOSM Organ Reserve & DEXA Check-in', time: '11:30', location: 'Keel Longevity Clinic', kind: 'medical' },
-            ];
-
-        // Calendar 2 (Work Meetings, Training Sessions & Business Trips / Travel Calendar)
-        const workCalEvents = activeUser.id === 'u1'
-          ? [
-              { title: 'Weekly review — Keel Performance Board', time: '15:00', location: 'Zoom', kind: 'work' },
-              {
-                title: 'Zone 2 Active Recovery Ride — 45 min (Low (115-130 BPM))',
-                time: '18:30',
-                location: 'Key Biscayne loop',
-                kind: 'training',
-              },
-            ]
-          : [
-              { title: 'Weekly review — Keel Performance Board', time: '15:00', location: 'Zoom', kind: 'work' },
-              {
-                title: `${tp?.type || 'Zone 2 Active Recovery Ride'} — ${tp?.duration || 45} min (${tp?.intensity || 'Moderate'})`,
-                time: '18:30',
-                location: 'Key Biscayne loop',
-                kind: 'training',
-              },
-              {
-                title: 'NYC Longevity Summit Flight & Circadian Jet-Lag Protocol',
-                time: 'Tomorrow 07:30',
-                location: 'MIA → JFK',
-                kind: 'trip',
-              },
-            ];
-
-        const medsToTake = activeUser.id === 'u1' ? invToTake : (latestBriefing?.meds?.length
-          ? latestBriefing.meds.map((med) => ({
-              name: med.name,
-              dose: med.dose,
-              time: med.time,
-              taken: false,
-            }))
-          : invToTake);
-
-        const medsLow = activeUser.id === 'u1' ? invLow : (latestBriefing?.meds?.length
-          ? latestBriefing.meds
-              .filter((med) => med.daysLeft <= 7)
-              .map((med) => ({ name: med.name, daysRemaining: med.daysLeft, status: 'low' }))
-          : invLow);
-
-        const reorders = (latestBriefing?.reorderSoon ?? []).map((r) => ({
-          name: r.name,
-          reason: `auto-delivery ${r.due}`,
-          status: 'refill',
+        const events = today(activeUser).map(e => ({
+          title: e.title, time: format(new Date(e.starts_at), 'HH:mm'), kind: e.kind,
         }));
-
-        const mergedToBuy = [...medsLow];
-        if (activeUser.id !== 'u1') {
-          for (const r of reorders) {
-            if (!mergedToBuy.some((x) => x.name.toLowerCase().includes(r.name.toLowerCase().split(' ')[0]))) {
-              mergedToBuy.push(r as any);
-            }
-          }
-        }
-
-        const weatherPayload = activeUser.id === 'u1'
-          ? {
-              tempC: 27,
-              tempF: 81,
-              raining: true,
-              dry: false,
-              condition: { en: 'overcast', es: 'nublado' },
-            }
-          : latestBriefing?.weather
-          ? {
-              tempC: latestBriefing.weather.tempC,
-              tempF: Math.round((latestBriefing.weather.tempC * 9) / 5 + 32),
-              raining: latestBriefing.weather.rainProb >= 50 || /rain|drizzle|shower|storm/i.test(latestBriefing.weather.description),
-              dry: latestBriefing.weather.rainProb < 40 && !/rain|drizzle|shower|storm/i.test(latestBriefing.weather.description),
-              condition: { en: latestBriefing.weather.description, es: latestBriefing.weather.description },
-            }
-          : undefined;
-
+        const calEvents = events.filter(e => e.kind === 'appointment');
+        const workCalEvents = events.filter(e => e.kind !== 'appointment');
+        const medsToTake = activeUser.inventory.filter(scheduled).map(p => ({
+          name: p.name, time: p.timing, taken: !!activeUser.completed?.includes(p.id),
+        }));
+        const mergedToBuy = activeUser.inventory.filter(p => scheduled(p) && (p.daysRemaining ?? Infinity) <= 7)
+          .map(p => ({ name: p.name, daysRemaining: p.daysRemaining, status: 'low' }));
+        const sample = activeUser.demo && activeUser.device !== 'Off';
         const profilePayload = {
-          id: activeUser.id,
-          name: activeUser.name,
-          goals: Array.isArray(activeUser.goals) ? activeUser.goals : [],
-          summary: (w.__CUASARX_COACH_CTX as any)?.profileSummary,
-          ...profileDetails,
+          name: activeUser.name, goals: activeUser.goals, ...profileDetails,
+          ...(sample ? { readiness: activeUser.readiness, metrics: activeUser.metrics } : {}),
         };
-
-        const knowledgePayload = [
-          {
-            heading: 'CuasarX Longevity By Keel Platform Overview',
-            text: 'CuasarX Longevity By Keel is a clinical longevity marketplace, daily supplement regimen manager, organ system biological age modeling (AOSM) platform, longitudinal lab telemetry tracker, and bio-intelligence optimization portal.',
-          },
-          {
-            heading: 'Organ Longevity & Biological Age Modeling (AOSM)',
-            text: `Overall biological age for ${activeUser.name} is ${execReport.overallBiologicalAge} years vs chronological age ${activeUser.age}. Organ systems modeled: ${organSystems.map((o) => `${o.name} (bio-age ${o.biologicalAge}, ${o.biologicalReservePercent}% reserve, ${o.status})`).join('; ')}.`,
-          },
-          {
-            heading: 'Lab Telemetry & Longitudinal Blood Biomarkers',
-            text: `Recorded biomarkers for ${activeUser.name}: ${profileDetails.biomarkers}. Tracked longitudinally across 6-month blood draws alongside DEXA body composition and VO2 Max diagnostics.`,
-          },
-          {
-            heading: 'Active Supplement Regimen & Refill Status',
-            text: `Active daily stack for ${activeUser.name}: ${activeUser.inventory.map((p) => `${p.name} (${p.dailyDosage || '1 serving'}, ${p.timing || 'daily'}, ${p.daysRemaining ?? 14} days remaining)`).join('; ')}.`,
-          },
-          {
-            heading: 'Work Calendar, Training Schedule & Upcoming Trips',
-            text: `Primary clinical calendar for ${activeUser.name}: ${calEvents.map((c) => `${c.title} at ${c.time} (${c.location})`).join('; ')}. Work, training & travel calendar: ${workCalEvents.map((c) => `${c.title} at ${c.time} (${c.location}) [${c.kind}]`).join('; ')}.`,
-          },
-          {
-            heading: 'Biohacking & Recovery Protocols',
-            text: profileDetails.biohackingProtocols.map((b) => `${b.title} (${b.category}): ${b.protocol} — ${b.targetOutcome}`).join(' | '),
-          },
-          {
-            heading: 'Telemedicine, Cold-Chain Shipping & Privacy Consent',
-            text: 'CuasarX offers same-day clinician video consultations (Medical Review, Dietitian, Mental Health), temperature-controlled cold-chain shipping for peptides and NAD+ precursors, and granular HIPAA-aligned Privacy & Consent controls.',
-          },
-        ];
-
-        const inventoryPayload = MOCK_PRODUCTS.map((p) => ({
-          id: p.id,
-          name: p.name,
-          price: p.price ? `$${p.price.toFixed(2)}` : '$49.00',
-          value: p.price || 49,
-          category: p.category,
-          description: p.description,
-          inStock: true,
-        }));
-
+        const inventoryPayload = activeUser.inventory;
+        const knowledgePayload = [{ heading: 'Checkout', text: 'Test orders only. No payment or shipping.' }];
         const signalsPayload = {
-          name: activeUser.name.split(' ')[0],
-          metrics: {
-            readiness: { value: activeUser.readiness.score, unit: '', label: { en: 'Readiness' }, at: now, source: 'CuasarX' },
-            sleep_hours: { value: realMetrics?.sleep_hours?.value ?? m.sleep.current, prev: m.sleep.trend[m.sleep.trend.length - 2] ?? m.sleep.current, unit: 'h', label: { en: 'sleep' }, at: now - H, source: realMetrics?.sleep_hours ? 'health_readings (your device)' : 'CuasarX (demo data)' },
-            hrv: { value: realMetrics?.hrv_ms?.value ?? m.hrv.current, prev: m.hrv.trend[m.hrv.trend.length - 2] ?? m.hrv.current, unit: 'ms', label: { en: 'HRV' }, at: now - H, source: realMetrics?.hrv_ms ? 'health_readings (your device)' : 'CuasarX (demo data)' },
-            resting_hr: { value: realMetrics?.resting_hr?.value ?? m.rhr.current, unit: 'bpm', label: { en: 'resting HR' }, at: now - H, source: realMetrics?.resting_hr ? 'health_readings (your device)' : 'CuasarX (demo data)' },
-            ...(realMetrics?.systolic && realMetrics?.diastolic ? {
-              systolic: { value: realMetrics.systolic.value, unit: 'mmHg', label: { en: 'systolic BP' }, at: now - H, source: 'health_readings (your device)' },
-              diastolic: { value: realMetrics.diastolic.value, unit: 'mmHg', label: { en: 'diastolic BP' }, at: now - H, source: 'health_readings (your device)' },
-            } : {}),
-          },
-          calendar: calEvents,
-          workCalendar: workCalEvents,
-          toTake: medsToTake,
-          toBuy: mergedToBuy,
-          ...(weatherPayload ? { weather: weatherPayload } : {}),
-          tasks: [],
-          goals: Array.isArray(activeUser.goals) ? activeUser.goals.join(', ') : '',
-          loyalty_points: authProfile?.loyalty_points ?? 320,
+          name: activeUser.name.split(' ')[0], calendar: calEvents, workCalendar: workCalEvents,
+          toTake: medsToTake, toBuy: mergedToBuy, goals: activeUser.goals?.join(', ') ?? '',
+          metrics: sample ? {
+            sleep_hours: { value: activeUser.metrics.sleep.current, unit: 'h', source: 'Demo' },
+            hrv: { value: activeUser.metrics.hrv.current, unit: 'ms', source: 'Demo' },
+            resting_hr: { value: activeUser.metrics.rhr.current, unit: 'bpm', source: 'Demo' },
+          } : (sync ? realMetrics ?? {} : {}),
         };
 
         const customActions = [
@@ -614,7 +348,7 @@ function AppInner() {
             phrases: ['open organ longevity', 'show organ longevity', 'go to organ longevity', 'show biological age model'],
             handler: () => {
               setActiveTab('profile');
-              return `Opened Organ Longevity (AOSM) for ${activeUser.name} — overall biological age ${execReport.overallBiologicalAge} years.`;
+              return `Opened Organ Longevity (AOSM) for ${activeUser.name}.`;
             },
           },
           {
@@ -675,8 +409,9 @@ function AppInner() {
             handler: () => {
               const idx = SYNTHETIC_USERS.findIndex((u) => u.id === activeUser.id);
               const next = SYNTHETIC_USERS[(idx + 1) % SYNTHETIC_USERS.length];
-              setActiveUser(next);
-              return `Switched active profile to ${next.name} (${next.role}) with isolated VoiceLayer memory.`;
+              if (!activeUser.demo) return 'Switching is only available in the demo.';
+              select(next);
+              return `Switched demo to ${next.name}.`;
             },
           },
         ];
@@ -691,7 +426,7 @@ function AppInner() {
           workCalendar: workCalEvents,
           toTake: medsToTake,
           toBuy: mergedToBuy,
-          ...(weatherPayload ? { weather: weatherPayload } : {}),
+
           inventory: inventoryPayload,
           knowledge: knowledgePayload,
           signals: signalsPayload,
@@ -714,29 +449,26 @@ function AppInner() {
     };
 
     applyToVoiceLayer();
-    // Whenever a user signs in (e.g., Guest Mode demo@quasarkeel.com) or switches tabs, ensure the VoiceLayer assistant is visible and rescans the authenticated dashboard
-    if (authUser) {
-      try {
-        (w.VoiceLayer as any)?.show?.();
-        (w.VoiceLayer as any)?.rescan?.();
-      } catch { /* ignore */ }
-    }
-    fetchBriefing().then((b) => {
-      if (b) {
-        latestBriefing = b;
-        applyToVoiceLayer();
-      }
-    });
-    const t = window.setTimeout(() => {
-      applyToVoiceLayer();
-      if (authUser) {
-        try {
-          (w.VoiceLayer as any)?.rescan?.();
-        } catch { /* ignore */ }
-      }
-    }, 1500);
-    return () => window.clearTimeout(t);
-  }, [activeUser, authProfile, authUser, activeTab, realMetrics]);
+    const t = window.setTimeout(applyToVoiceLayer, 1500);
+    return () => {
+      window.clearTimeout(t);
+      delete w.__KEEL_ANSWER;
+      delete w.__CUASARX_COACH_CTX;
+      delete w.__VOICELAYER_SYMBIOSIS__;
+      w.VoiceLayer?.setSignals?.({});
+      w.VoiceLayer?.setCart?.({ items: [], count: 0, total: 0 });
+    };
+  }, [activeUser, consentAI, realMetrics, sync, select]);
+
+  useEffect(() => () => {
+    const vl = (window as any).VoiceLayer;
+    vl?.hide?.();
+    vl?.setProfile?.({});
+    vl?.setCalendar?.([]);
+    vl?.setWorkCalendar?.([]);
+    vl?.setToTake?.([]);
+    vl?.setToBuy?.([]);
+  }, [consentAI]);
 
   // Keep VoiceLayer cart state synchronized with React cartItems
   useEffect(() => {
@@ -747,6 +479,7 @@ function AppInner() {
       const price = item.isSubscription ? base * 0.85 : base;
       return sum + price * item.quantity;
     }, 0);
+    if (!consentAI) return;
     const syncCart = () => {
       try {
         w.VoiceLayer?.setCart?.({
@@ -764,7 +497,7 @@ function AppInner() {
     syncCart();
     const t = window.setTimeout(syncCart, 1600);
     return () => window.clearTimeout(t);
-  }, [cartItems]);
+  }, [cartItems, consentAI, activeUser]);
 
   // Voice intent analytics: 'voicelayer:command' events → behavioral log.
   useEffect(() => {
@@ -791,6 +524,7 @@ function AppInner() {
     // UX friction & attention capture follows the same consent switch; re-armed per tab so
     // attention grids and scroll depth are recorded per page.
     configureUxCapture({ granted: isGranted('behavioral_analytics'), page: activeTab });
+    return () => configureUxCapture({ granted: false, page: activeTab });
   }, [activeTab, isGranted]);
 
   // Daily briefing: when the voice receptionist wakes, refresh live briefing signals.
@@ -798,6 +532,7 @@ function AppInner() {
   // speaks the full briefing natively without interruption.
   const speakBriefing = useRef(0);
   useEffect(() => {
+    if (!consentAI || activeUser.demo) return;
     const onAwake = async (e: Event) => {
       const state = (e as CustomEvent).detail?.state;
       if (state && state !== 'awake') return;
@@ -823,11 +558,12 @@ function AppInner() {
     };
     window.addEventListener('voicelayer:glass', onAwake);
     return () => window.removeEventListener('voicelayer:glass', onAwake);
-  }, [activeUser.name]);
+  }, [activeUser.name, consentAI]);
 
   // Proactive coach nudge: exit intent toward the browser chrome, once per
   // session, only while the assistant is closed.
   useEffect(() => {
+    if (!isGranted('behavioral_analytics') || !consentAI) return;
     const onExitIntent = (e: MouseEvent) => {
       if (e.clientY > 8 || chatOpen) return;
       if (sessionStorage.getItem('cx_coach_nudged')) return;
@@ -837,7 +573,7 @@ function AppInner() {
     };
     document.addEventListener('mouseout', onExitIntent);
     return () => document.removeEventListener('mouseout', onExitIntent);
-  }, [chatOpen]);
+  }, [chatOpen, isGranted, consentAI]);
 
   const navigateToVitamins = () => {
     window.location.hash = 'vitamins';
@@ -856,11 +592,11 @@ function AppInner() {
     }));
     // Persist the clinical intake / goals to the signed-in user's profile row.
     if (authUser && (updatedFields.baselineDiagnostics || updatedFields.goals)) {
-      saveProfile({
+      void saveProfile({
         ...(updatedFields.baselineDiagnostics ? { baseline_diagnostics: updatedFields.baselineDiagnostics as unknown as Record<string, unknown> } : {}),
         ...(updatedFields.goals ? { goals: updatedFields.goals } : {}),
         ...(updatedFields.name ? { name: updatedFields.name } : {}),
-      });
+      }).then(ok => setSaveError(ok ? "" : "Profile changes could not be saved. Please retry."));
     }
   };
 
@@ -870,9 +606,11 @@ function AppInner() {
   };
 
   const handleAddProductsToCart = (products: Product[], opts?: { isSubscription?: boolean }) => {
+    products = products.filter(canPurchase);
+    if (!products.length) return;
     tracker.current.track('add_to_cart', { products: products.map(p => p.id), subscription: opts?.isSubscription ?? false });
     setCartItems(prev => {
-      const next = [...prev];
+      const next = prev.map(item => ({ ...item }));
       products.forEach(p => {
         const existing = next.find(i => i.product.id === p.id);
         if (existing) {
@@ -912,19 +650,6 @@ function AppInner() {
     const price = item.isSubscription ? base * 0.85 : base;
     return sum + (price * item.quantity);
   }, 0);
-
-  // Auth gate: when the database is configured, a signed-in identity is required.
-  if (dbReady && authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-xs text-stone-400">
-        Checking your session…
-      </div>
-    );
-  }
-  if (dbReady && !authUser) {
-    return <AuthGate />;
-  }
-
 
   // One list feeds the capsule menu (≥1280), the tab row (<1280) and the path bar
   const navItems: { key: string; label: string; active: boolean; go: () => void }[] = [
@@ -996,11 +721,11 @@ function AppInner() {
       <p className="k px-4 pt-3 pb-2 border-b border-[#e3e3e3]">Active member · {activeUser.lifestylePersona}</p>
       <p className="k px-4 pt-3 pb-1">Switch persona</p>
       <div className="pb-1">
-        {SYNTHETIC_USERS.map(u => (
+        {(activeUser.demo ? SYNTHETIC_USERS : [activeUser]).map(u => (
           <button
             key={u.id}
             role="menuitem"
-            onClick={() => { setActiveUser(u); setPersonaMenuOpen(false); }}
+            onClick={() => { select(u); setPersonaMenuOpen(false); }}
             className={cn(
               'w-full grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2 text-left text-xs cursor-pointer transition-colors',
               activeUser.id === u.id ? 'bg-[#0a0a0a] text-white' : 'hover:bg-[#f4f4f4]'
@@ -1275,10 +1000,10 @@ function AppInner() {
 
                 <p className="k px-5 pb-2">Switch persona</p>
                 <div className="border-t border-[#e3e3e3]">
-                  {SYNTHETIC_USERS.map(u => (
+                  {(activeUser.demo ? SYNTHETIC_USERS : [activeUser]).map(u => (
                     <button
                       key={u.id}
-                      onClick={() => { setActiveUser(u); setMobileMenuOpen(false); }}
+                      onClick={() => { select(u); setMobileMenuOpen(false); }}
                       className={cn(
                         "w-full grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 py-2.5 text-left text-xs border-b border-[#e3e3e3] cursor-pointer transition-colors",
                         activeUser.id === u.id ? "bg-[#0a0a0a] text-white" : "hover:bg-[#f4f4f4]"
@@ -1305,29 +1030,27 @@ function AppInner() {
             initialDepartment={marketplaceDepartment}
             onAddToCart={handleAddProductsToCart}
             onOpenCart={() => setCartOpen(true)}
-            onBuyNow={(prod) => {
-              handleAddProductsToCart([prod]);
-              setCartOpen(true);
-            }}
+            cartIds={cartItems.map(item => item.product.id)}
           />
         )}
         {activeTab === 'supplements' && (
           <div className="space-y-8 pb-8">
-            <KeelPacks user={activeUser} onAddToCart={handleAddProductsToCart} />
-            <SupplementManager user={activeUser} onAddToCart={handleAddProductsToCart} />
+            <KeelPacks cartIds={cartItems.map(i => i.product.id)} user={activeUser} onAddToCart={handleAddProductsToCart} />
+            <SupplementManager onUpdateInventory={inventory => handleUpdateUserData({ inventory })} onCheck={completed => handleUpdateUserData({ completed })} user={activeUser} onAddToCart={handleAddProductsToCart} />
             <section aria-labelledby="regimen-autodelivery" className="space-y-2">
               <h2 id="regimen-autodelivery" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
                 <Repeat className="w-4 h-4 text-stone-400" aria-hidden="true" />
                 Auto-deliveries &amp; buy more
               </h2>
               <p className="text-xs text-stone-400">
-                Bottles running low ship automatically so your daily dose never has a gap — pause or change cadence any time.
+                Test auto-delivery schedules here. Nothing ships and no charges recur.
               </p>
-              <SubscriptionsPanel user={activeUser} onAddToCart={handleAddProductsToCart} products={activeUser.inventory} />
+              <SubscriptionsPanel onChange={subscriptions => handleUpdateUserData({ subscriptions })} user={activeUser} onAddToCart={handleAddProductsToCart} products={activeUser.inventory} />
             </section>
           </div>
         )}
-        {activeTab === 'trends' && (
+        {activeTab === 'trends' && <p className="p-4 bg-amber-50">Illustrative trends only · Independent sample data, excluded from the daily plan.</p>}
+        {activeTab === 'trends' && activeUser.demo && (
           <BiomarkerTrends
             user={activeUser}
             onAddToCart={handleAddProductsToCart}
@@ -1344,33 +1067,12 @@ function AppInner() {
         )}
         {activeTab === 'profile' && (
           <div className="space-y-10 pb-8">
-            {/* Reorder nudge — the regimen math surfaced at login */}
-            {(() => {
-              const low = (activeUser.inventory || [])
-                .filter((p) => typeof p.daysRemaining === 'number' && p.daysRemaining <= 7)
-                .sort((a, b) => (a.daysRemaining ?? 0) - (b.daysRemaining ?? 0));
-              if (low.length === 0) return null;
-              return (
-                <button
-                  onClick={() => setActiveTab('cart')}
-                  className="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-amber-500/25 bg-amber-500/10 hover:bg-amber-500/15 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-                >
-                  <span className="flex items-center gap-2 text-xs font-semibold text-amber-700">
-                    <AlertTriangle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
-                    {low[0].daysRemaining === 0
-                      ? low[0].name + ' runs out today'
-                      : low[0].name + ' runs out in ' + low[0].daysRemaining + ' days'}
-                    {low.length > 1 && <span className="text-amber-700/70 font-normal">+{low.length - 1} more running low</span>}
-                  </span>
-                  <span className="text-[11px] font-bold text-amber-700 flex items-center gap-1 flex-shrink-0">
-                    Review cart <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                  </span>
-                </button>
-              );
-            })()}
             {/* PROFILE 1-4: personal info, device connections, readiness vitals,
                blood panels & medical records — all sub-tabs inside UserProfileTab */}
+            {saveError && <p role="alert">{saveError}</p>}
             <UserProfileTab
+              onChat={() => setChatOpen(true)}
+              onRegimen={() => setActiveTab("supplements")}
               user={activeUser}
               onUpdateUser={handleUpdateUserData}
               onAddToCart={handleAddProductsToCart}
@@ -1380,77 +1082,6 @@ function AppInner() {
               }}
             />
 
-            {/* PROFILE 5: longitudinal readiness & blood panel telemetry */}
-            <section aria-labelledby="profile-labs" className="space-y-2">
-              <h2 id="profile-labs" className="text-lg font-bold text-[#0a0a0a] font-serif-title flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-stone-400" aria-hidden="true" />
-                Readiness &amp; blood panels over time
-              </h2>
-              <p className="text-xs text-stone-400 max-w-2xl">
-                How your numbers move between draws and devices — the trend matters more than any single reading.
-              </p>
-              <BiomarkerTrends
-                user={activeUser}
-                onAddToCart={handleAddProductsToCart}
-                onNavigateToTab={(tab) => setActiveTab(tab)}
-              />
-            </section>
-
-            {/* PROFILE 6: recommendations tuned to the two lifestyle tracks */}
-            <section aria-labelledby="profile-lifestyle" className="space-y-3">
-              <h2 id="profile-lifestyle" className="text-lg font-bold text-[#0a0a0a] font-serif-title flex items-center gap-2">
-                <Compass className="w-4 h-4 text-stone-400" aria-hidden="true" />
-                Recommendations for your life
-              </h2>
-              <div className="grid gap-3 md:grid-cols-2">
-                <div className="rounded-xl border border-[#e3e3e3] bg-white p-4 space-y-2">
-                  <h3 className="text-xs font-bold text-[#0a0a0a] flex items-center gap-1.5">
-                    <Dumbbell className="w-3.5 h-3.5 text-stone-400" aria-hidden="true" /> Athletic performance track
-                  </h3>
-                  <p className="text-[11px] text-stone-400 leading-relaxed">
-                    Train on high-readiness days, protect sleep before hard sessions, keep protein
-                    and creatine steady, and re-test VO2 max and body composition each quarter.
-                  </p>
-                  <div className="flex gap-2 pt-1">
-                    <button
-                      onClick={() => setActiveTab('supplements')}
-                      className="px-3 py-1.5 bg-[#0a0a0a] text-white rounded-lg text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-                    >
-                      Open my regimen
-                    </button>
-                    <button
-                      onClick={() => { setActiveTab('marketplace'); setMarketplaceDepartment('all'); }}
-                      className="px-3 py-1.5 bg-white border border-[#e3e3e3] text-[#0a0a0a] rounded-lg text-[11px] font-semibold hover:bg-[#f4f4f4] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-                    >
-                      Performance stack
-                    </button>
-                  </div>
-                </div>
-                <div className="rounded-xl border border-[#e3e3e3] bg-white p-4 space-y-2">
-                  <h3 className="text-xs font-bold text-[#0a0a0a] flex items-center gap-1.5">
-                    <Briefcase className="w-3.5 h-3.5 text-stone-400" aria-hidden="true" /> Busy-professional stress track
-                  </h3>
-                  <p className="text-[11px] text-stone-400 leading-relaxed">
-                    For long work weeks and family load: anchor wake time, evening wind-down,
-                    magnesium at night, HRV as your stress early-warning, and travel-day protocols.
-                  </p>
-                  <div className="flex gap-2 pt-1">
-                    <button
-                      onClick={() => setActiveTab('research')}
-                      className="px-3 py-1.5 bg-[#0a0a0a] text-white rounded-lg text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-                    >
-                      Stress &amp; sleep research
-                    </button>
-                    <button
-                      onClick={() => { setActiveTab('marketplace'); setMarketplaceDepartment('all'); }}
-                      className="px-3 py-1.5 bg-white border border-[#e3e3e3] text-[#0a0a0a] rounded-lg text-[11px] font-semibold hover:bg-[#f4f4f4] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-                    >
-                      Recovery stack
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </section>
           </div>
         )}
 
@@ -1494,6 +1125,17 @@ function AppInner() {
         onUpdateQuantity={handleUpdateCartQuantity}
         onToggleSubscription={handleToggleCartSubscription}
         onRemoveItem={handleRemoveCartItem}
+        onDemoOrder={order => handleUpdateUserData({
+          orders: [order, ...(activeUser.orders ?? [])],
+          subscriptions: [
+            ...(activeUser.subscriptions ?? []),
+            ...cartItems.filter(line => line.isSubscription).map(line => ({
+              id: crypto.randomUUID(), product_id: line.product.id, product_name: line.quantity + ' × ' + line.product.name,
+              dosage: null, cadence_days: Number(line.frequency), status: 'active' as const,
+              next_delivery: format(addDays(new Date(), Number(line.frequency)), 'yyyy-MM-dd'),
+            })),
+          ],
+        })}
         onClearCart={handleClearCart}
         user={activeUser}
       />
@@ -1537,6 +1179,7 @@ function AppInner() {
             className="fixed right-0 top-0 bottom-0 w-full sm:w-96 md:w-[420px] bg-white z-50 border-l border-[#0a0a0a] overflow-hidden"
           >
             <PhiChat 
+              deviceAverages={sync ? realMetrics : null}
               user={activeUser} 
               incomingEvaluation={incomingEvaluation}
               onClose={() => setChatOpen(false)} 

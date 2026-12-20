@@ -5,7 +5,7 @@
  * data to read out.
  *
  * Create the auth user first (anon signup works while autoconfirm is on):
- *   curl -X POST $SUPABASE_URL/auth/v1/signup -H "apikey: $ANON" ... -d '{"email":"demo@quasarkeel.com","password":"DemoMVP-2026!","data":{"name":"Alex Rivera"}}'
+ *   Use an isolated test identity provisioned in Supabase Auth.
  * Then run this with the DB password.
  */
 import pg from 'pg';

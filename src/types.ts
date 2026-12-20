@@ -125,6 +125,25 @@ export type BaselineDiagnostics = {
   };
 };
 
+export type CalendarEvent = {
+  id: string;
+  title: string;
+  starts_at: string;
+  location: string | null;
+  kind: 'meeting' | 'training' | 'appointment' | 'personal';
+};
+
+export type DemoOrder = {
+  id: string;
+  order_number: string;
+  total: number;
+  payment_status: 'test_simulated';
+  fulfillment_status: 'Demo';
+  shipping_address: null;
+  items: { product_id: string; name: string; quantity: number }[];
+  created_at: string;
+};
+
 export type UserProfile = {
   id: string;
   name: string;
@@ -134,6 +153,13 @@ export type UserProfile = {
   gender: string;
   lifestylePersona: 'High-Stress Executive / Zero-Time' | 'Peak Endurance Athlete' | 'Biohacking Enthusiast' | 'Recreational Maintenance';
   dataCompleteness: number;
+  demo?: boolean;
+  calendar?: CalendarEvent[];
+  orders?: DemoOrder[];
+  subscriptions?: import('./lib/dataService').SubscriptionRow[];
+  geneticsNote?: string;
+  completed?: string[];
+  device?: "WHOOP" | "Oura Ring" | "Off";
   baselineDiagnostics?: BaselineDiagnostics;
   readiness: {
     score: number;

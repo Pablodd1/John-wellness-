@@ -1,3 +1,4 @@
+import { scheduled, slotFor } from '../lib/plan';
 import React, { useState } from 'react';
 import { UserProfile, Product, BiohackingCard } from '../types';
 import { BIOHACKING_PROTOCOLS } from '../data';
@@ -30,12 +31,14 @@ import { cn } from '../lib/utils';
 interface SupplementManagerProps {
   user: UserProfile;
   onAddToCart?: (products: Product[]) => void;
+  onCheck: (ids: string[]) => void;
   onUpdateInventory?: (newInventory: Product[]) => void;
 }
 
 export function SupplementManager({ 
   user, 
   onAddToCart,
+  onCheck,
   onUpdateInventory 
 }: SupplementManagerProps) {
   const [activeTab, setActiveTab] = useState<'daily' | 'inventory' | 'burnrate' | 'biohacking' | 'peptides_knowledge'>('daily');
@@ -43,15 +46,8 @@ export function SupplementManager({
   const [showAddModal, setShowAddModal] = useState(false);
   const [reorderSuccess, setReorderSuccess] = useState<string | null>(null);
 
-  const [dailyCheckoffs, setDailyCheckoffs] = useState<{ [id: string]: boolean }>({
-    'supp-d3k2': true,
-    'supp-bcomplex': true,
-    'p5': true,
-    'supp-omega3': false,
-    'p2': false,
-  });
-
-  const [localInventory, setLocalInventory] = useState<Product[]>(user.inventory);
+  const dailyCheckoffs = Object.fromEntries((user.completed ?? []).map(id => [id, true]));
+  const localInventory = user.inventory;
 
   const [newName, setNewName] = useState('');
   const [newCategory, setNewCategory] = useState<'Nutrition' | 'Recovery' | 'Peptide' | 'Hydration' | 'Nootropic'>('Nutrition');
@@ -59,9 +55,10 @@ export function SupplementManager({
   const [newDosage, setNewDosage] = useState('1 serving daily');
   const [newTiming, setNewTiming] = useState('Morning');
 
-  const lowStockItems = localInventory.filter(p => p.daysRemaining !== undefined && p.daysRemaining <= 5);
+  const lowStockItems = localInventory.filter(p => !p.id.startsWith('supp-custom-') && p.daysRemaining !== undefined && p.daysRemaining <= 5);
 
   const handleReorder = (product: Product) => {
+    if (!product.price) return;
     setReorderSuccess(product.id);
     if (onAddToCart) {
       onAddToCart([product]);
@@ -78,10 +75,10 @@ export function SupplementManager({
   };
 
   const handleToggleCheckoff = (id: string) => {
-    setDailyCheckoffs(prev => ({
-      ...prev,
-      [id]: !prev[id]
-    }));
+    const done = new Set(user.completed);
+    if (done.has(id)) done.delete(id);
+    else done.add(id);
+    onCheck([...done]);
   };
 
   const handleCreateSupplement = (e: React.FormEvent) => {
@@ -100,31 +97,21 @@ export function SupplementManager({
       dailyUsageRate: 1,
       dailyDosage: newDosage,
       timing: newTiming,
-      price: 29.99,
-      evidenceData: {
-        confidenceScore: 92,
-        grade: 'A',
-        referenceTitle: 'Personalized Protocol Formulation',
-        journal: 'Clinical Regimen Log',
-        year: 2026,
-        clinicalRationale: 'Self-directed nutrient supplementation synced with active wearable monitoring.'
-      }
     };
 
     const updated = [newProd, ...localInventory];
-    setLocalInventory(updated);
     if (onUpdateInventory) onUpdateInventory(updated);
 
     setNewName('');
     setShowAddModal(false);
   };
 
-  const morningItems = localInventory.filter(p => p.timing?.toLowerCase().includes('morning') || p.timing?.toLowerCase().includes('am') || p.category === 'Nutrition' || p.category === 'Executive Stack');
-  const middayItems = localInventory.filter(p => p.timing?.toLowerCase().includes('noon') || p.timing?.toLowerCase().includes('midday') || p.category === 'Hydration' || p.category === 'Nootropic');
-  const eveningItems = localInventory.filter(p => p.timing?.toLowerCase().includes('evening') || p.timing?.toLowerCase().includes('bed') || p.timing?.toLowerCase().includes('night') || p.category === 'Recovery');
-
-  const totalScheduleItems = morningItems.length + middayItems.length + eveningItems.length || localInventory.length;
-  const completedCount = Object.values(dailyCheckoffs).filter(Boolean).length;
+  const daily = localInventory.filter(scheduled);
+  const morningItems = daily.filter(p => slotFor(p) === 'AM');
+  const middayItems = daily.filter(p => slotFor(p) === 'Midday');
+  const eveningItems = daily.filter(p => slotFor(p) === 'PM');
+  const totalScheduleItems = daily.length;
+  const completedCount = daily.filter(p => dailyCheckoffs[p.id]).length;
   const adherenceRate = Math.min(100, Math.round((completedCount / Math.max(1, totalScheduleItems)) * 100));
 
   const categoryIcons: Record<string, any> = {
@@ -268,7 +255,7 @@ export function SupplementManager({
               <div className="flex items-center justify-between pb-2 border-b border-[#e3e3e3]">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#0a0a0a] uppercase tracking-wider">
                   <Sun className="w-3.5 h-3.5 text-amber-700" />
-                  <span>Morning Fasted</span>
+                  <span>Morning</span>
                 </div>
                 <span className="text-[10px] text-stone-500 font-mono">07:00 - 09:00 AM</span>
               </div>
@@ -279,6 +266,8 @@ export function SupplementManager({
                   return (
                     <div
                       key={item.id}
+                      role="checkbox" tabIndex={0} aria-checked={isDone} aria-label={'Log ' + item.name}
+                      onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); handleToggleCheckoff(item.id); } }}
                       onClick={() => handleToggleCheckoff(item.id)}
                       className={cn(
                         "p-2.5 rounded-lg border transition-all cursor-pointer flex items-start gap-2.5 select-none text-xs",
@@ -308,7 +297,7 @@ export function SupplementManager({
               <div className="flex items-center justify-between pb-2 border-b border-[#e3e3e3]">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#0a0a0a] uppercase tracking-wider">
                   <Activity className="w-3.5 h-3.5 text-stone-400" />
-                  <span>Midday / Pre-Workout</span>
+                  <span>Midday</span>
                 </div>
                 <span className="text-[10px] text-stone-500 font-mono">12:00 - 02:00 PM</span>
               </div>
@@ -319,6 +308,8 @@ export function SupplementManager({
                   return (
                     <div
                       key={item.id}
+                      role="checkbox" tabIndex={0} aria-checked={isDone} aria-label={'Log ' + item.name}
+                      onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); handleToggleCheckoff(item.id); } }}
                       onClick={() => handleToggleCheckoff(item.id)}
                       className={cn(
                         "p-2.5 rounded-lg border transition-all cursor-pointer flex items-start gap-2.5 select-none text-xs",
@@ -348,7 +339,7 @@ export function SupplementManager({
               <div className="flex items-center justify-between pb-2 border-b border-[#e3e3e3]">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#0a0a0a] uppercase tracking-wider">
                   <Clock className="w-3.5 h-3.5 text-stone-400" />
-                  <span>Evening Sleep Prep</span>
+                  <span>Evening</span>
                 </div>
                 <span className="text-[10px] text-stone-500 font-mono">09:00 - 10:30 PM</span>
               </div>
@@ -359,6 +350,8 @@ export function SupplementManager({
                   return (
                     <div
                       key={item.id}
+                      role="checkbox" tabIndex={0} aria-checked={isDone} aria-label={'Log ' + item.name}
+                      onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); handleToggleCheckoff(item.id); } }}
                       onClick={() => handleToggleCheckoff(item.id)}
                       className={cn(
                         "p-2.5 rounded-lg border transition-all cursor-pointer flex items-start gap-2.5 select-none text-xs",
@@ -455,8 +448,8 @@ export function SupplementManager({
                       <div className="text-xs text-stone-500 mb-3 italic">Continuous replenishment</div>
                     )}
 
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-[#0a0a0a]">${(product.price || 29.99).toFixed(2)}</span>
+                    {product.price ? <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-[#0a0a0a]">${product.price.toFixed(2)}</span>
                       <button
                         onClick={() => handleReorder(product)}
                         className={cn(
@@ -474,11 +467,11 @@ export function SupplementManager({
                         ) : (
                           <>
                             <ShoppingCart className="w-3 h-3" />
-                            Refill Auto-Delivery
+                            Add refill to cart
                           </>
                         )}
                       </button>
-                    </div>
+                    </div> : <span className="text-xs">Personal entry · unavailable to buy</span>}
                   </div>
                 </div>
               );

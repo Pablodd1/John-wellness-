@@ -1,3 +1,4 @@
+import { recordActivity } from './demoActivity';
 import { supabase, isSupabaseConfigured } from './supabase';
 
 /**
@@ -39,6 +40,7 @@ let currentPage = 'marketplace';
 
 /** Called from App whenever consent or auth state changes. */
 export function configureTracker(opts: { granted: boolean; userId: string | null }) {
+  if (!opts.granted || opts.userId !== currentUserId) recentSignals.length = 0;
   consentGranted = opts.granted;
   currentUserId = opts.userId;
 }
@@ -49,8 +51,12 @@ export function setPage(page: string) {
 
 export function createTracker(): Tracker {
   const track = (eventName: string, metadata: Record<string, unknown> = {}, page?: string) => {
-    if (!consentGranted || !isSupabaseConfigured || !supabase) return;
+    if (!consentGranted || !currentUserId) return;
     recordSignal(eventName);
+    if (!isSupabaseConfigured || !supabase) {
+      recordActivity(currentUserId, eventName, metadata);
+      return;
+    }
     // Fire-and-forget; never await, never throw into the UI.
     void supabase
       .from('app_events')

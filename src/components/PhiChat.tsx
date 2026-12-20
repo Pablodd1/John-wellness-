@@ -1,3 +1,4 @@
+import { coachContext, localAnswer } from '../lib/plan';
 import React, { useState, useEffect, useRef } from 'react';
 import { UserProfile, ChatMessage } from '../types';
 import { 
@@ -72,13 +73,14 @@ const HPI_SAMPLE_PROMPTS = [
 ];
 
 interface PhiChatProps {
+  deviceAverages?: unknown;
   user: UserProfile;
   incomingEvaluation?: { text: string; senderName: string } | null;
   activeLogoId?: LogoOptionId;
   onClose?: () => void;
 }
 
-export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onClose }: PhiChatProps) {
+export function PhiChat({ user, deviceAverages, incomingEvaluation, activeLogoId = 'delta', onClose }: PhiChatProps) {
   const { isGranted, grant, state: consentState } = useConsent();
   const aiConsented = isGranted('ai_processing');
   const { enabled: memoryOn } = useCoachMemory();
@@ -86,7 +88,10 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
   const lastConsentEvent = consentState.audit[0]?.id ?? null;
   const [aiDisclosureOpen, setAiDisclosureOpen] = useState(false);
   const [aiAckChecked, setAiAckChecked] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => user.demo ? [{
+    ...INITIAL_MESSAGES[0],
+    text: "Hi " + user.name.split(' ')[0] + ". Ask about today’s calendar, recovery, AM / midday / PM packs, blood panel, DNA or recent orders. This demo uses local rules and fictional data.",
+  }] : INITIAL_MESSAGES);
   const [input, setInput] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
@@ -134,7 +139,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
   }, [incomingEvaluation]);
   
   // Voice engine settings
-  const [autoSpeak, setAutoSpeak] = useState(true);
+  const [autoSpeak, setAutoSpeak] = useState(false);
   const [voiceSpeed, setVoiceSpeed] = useState<number>(0.95); // 0.95x executive cadence
   const [voicePitch, setVoicePitch] = useState<number>(1.0);
   const [selectedVoiceURI, setSelectedVoiceURI] = useState<string>('');
@@ -181,6 +186,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
   // Clean up HPI timer and recognition on unmount
   useEffect(() => {
     return () => {
+      window.speechSynthesis?.cancel();
       if (hpiTimerRef.current) clearInterval(hpiTimerRef.current);
       if (hpiRecognitionRef.current) {
         try {
@@ -385,13 +391,13 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
   // One question to the live coach, with the member's profile and saved conversations behind it.
   // Returns the reply, or null when the live AI service is down or not configured.
   const askCoach = async (question: string): Promise<string | null> => {
-    const catalog = MOCK_PRODUCTS.slice(0, 12).map(p => ({
-      name: p.name,
-      category: p.category,
-      price: p.price ?? 0,
-      dosage: p.dailyDosage,
-      reason: p.tailoredReason,
-    }));
+    if (!aiConsented) return null;
+    if (user.demo) {
+      setLiveAiAvailable(false);
+      return localAnswer(user, question);
+    }
+    const catalog = MOCK_PRODUCTS.filter(p => p.riskLevel === 'low' && !['clinical_review', 'not_recommended'].includes(p.status))
+      .slice(0, 12).map(({ name, category, price }) => ({ name, category, price }));
     try {
       const res = await authFetch('/api/coach', {
         method: 'POST',
@@ -401,8 +407,8 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
           memory: memoryOn,
           source: 'chat',
           context: {
-            profileSummary: `${user.name}, ${user.age}, ${user.lifestylePersona}. Readiness ${user.readiness.score}/100. Sleep ${user.metrics.sleep.current}h, HRV ${user.metrics.hrv.current}ms, RHR ${user.metrics.rhr.current}bpm.`,
-            goals: Array.isArray(user.goals) ? user.goals : [],
+            ...coachContext(user),
+            deviceAverages,
             topProducts: catalog,
           },
         }),
@@ -413,6 +419,10 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
         if (typeof data.remembered === 'boolean') setServerRemembered(data.remembered);
         if (data.remembered === true) setSavedCount((count) => (count === null ? count : count + 2));
         if (typeof data.reply === 'string' && data.reply.trim()) {
+          if (data.provider === 'context-synthesis') {
+            setLiveAiAvailable(false);
+            return localAnswer(user, question);
+          }
           setLiveAiAvailable(true);
           return data.reply;
         }
@@ -422,25 +432,6 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
     }
     setLiveAiAvailable(false);
     return null;
-  };
-
-  // Built-in replies for when the live AI service is down: general facts only. Nothing here
-  // reads from a device, logs anything, or adds to the cart.
-  const fallbackResponse = (userText: string): { text: string; action?: ChatMessage['action'] } => {
-    let phiResponseText = "I don't have a built-in answer for that. This reply comes from the app's offline rules, not from the live AI coach — please ask again once it is back.";
-    let phiAction: ChatMessage['action'] = undefined;
-    const lower = userText.toLowerCase();
-
-    if (lower.includes('peptide') || lower.includes('bpc') || lower.includes('injection') || lower.includes('tb-500')) {
-      phiResponseText = "I am an AI assistant, not a doctor. \n\n• Human research: most research peptides (like BPC-157 or TB-500) have no large double-blind human trials behind them; the evidence comes from animal and cell studies.\n• Reported in those studies: soft-tissue repair support, new blood-vessel growth, gut-lining repair.\n• Precautions: injection-site irritation, and unknown long-term effects in humans.\n\nPeptides are not something I can guide — that needs direct supervision from a licensed physician.";
-      phiAction = { type: 'safety_block', payload: { category: 'clinical_escalation' } };
-    } else if (lower.includes('recommend') || lower.includes('buy') || lower.includes('supplements')) {
-      phiResponseText = "A common starting point from the catalog is the Executive Stack (L-Theanine + Alpha-GPC + Magnesium). The ingredients are studied in small human trials; that evidence is general and not a reading of your profile.\n\nNote: I am an AI assistant, not a doctor. Consult your physician before changing your stack.";
-      phiAction = { type: 'recommendation', payload: { productId: 'bundle-exec' } };
-    } else if (lower.includes('sauna') || lower.includes('heat')) {
-      phiResponseText = "Sauna is typically used at around 80-90°C for about 15-20 minutes, a few times a week. Start shorter, stop if you feel dizzy or unwell, and check with your physician first if you have a heart condition or are pregnant.";
-    }
-    return { text: phiResponseText, action: phiAction };
   };
 
   const deliverBotMessage = (text: string, action?: ChatMessage['action']) => {
@@ -460,7 +451,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
 
   const handleSend = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!input.trim() || coachTyping) return;
+    if (!aiConsented || !input.trim() || coachTyping) return;
 
     const userText = input.trim();
     const userMsg: ChatMessage = {
@@ -484,12 +475,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
       return;
     }
 
-    // Offline fallback (with the honest notice about which mode is running)
-    setTimeout(() => {
-      const { text, action } = fallbackResponse(userText);
-      const suffix = '\n\n_(Offline mode — the live AI coach isn\'t answering right now, so this reply came from built-in rules.)_';
-      deliverBotMessage(text + suffix, action);
-    }, 700);
+    deliverBotMessage(localAnswer(user, userText));
   };
 
   return (
@@ -999,7 +985,7 @@ export function PhiChat({ user, incomingEvaluation, activeLogoId = 'delta', onCl
           </button>
 
           <span className="text-[10px] text-slate-400 font-medium">
-            {liveAiAvailable === true ? 'Coach: live AI' : liveAiAvailable === false ? 'Coach: offline rules' : 'Coach: auto'}
+            {user.demo ? 'Demo · local rules' : liveAiAvailable === true ? 'Coach: live AI' : liveAiAvailable === false ? 'Coach: offline rules' : 'Coach: auto'}
             {' • '}
             {memoryRemembered ? 'Memory: on — remembers you next visit' : 'Memory: off — manage in Privacy & Consent'}
           </span>

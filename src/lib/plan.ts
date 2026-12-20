@@ -1,0 +1,156 @@
+import { format, isToday } from 'date-fns';
+import type { CalendarEvent, Product, UserProfile } from '../types';
+import type { AppProfile } from './auth';
+
+export const slots = ['AM', 'Midday', 'PM'] as const;
+export type Slot = typeof slots[number];
+
+export function slotFor(p: Product): Slot {
+  const time = p.timing || '';
+  if (/bed|evening|night|dinner|\bpm\b/i.test(time)) return 'PM';
+  if (/midday|mid-day|noon|lunch|mid-morning/i.test(time)) return 'Midday';
+  if (/morning|waking|breakfast|\bam\b/i.test(time)) return 'AM';
+  return 'Midday';
+}
+
+export function scheduled(p: Product) {
+  return ['owned', 'running_low'].includes(p.status) && p.riskLevel === 'low'
+    && ['Nutrition', 'Recovery', 'Hydration', 'Nootropic'].includes(p.category);
+}
+
+// A pack is one priced demo SKU, with its own contents and time window.
+// No custom items, unverified products or clinician-only products enter checkout.
+export function packsFor(user: UserProfile) {
+  return slots.map(slot => {
+    const items = user.inventory.filter(p => scheduled(p) && slotFor(p) === slot
+      && !p.id.startsWith('supp-custom-') && (p.price ?? 0) > 0);
+    const product: Product = {
+      id: 'keel-' + slot.toLowerCase() + '-' + items.map(p => p.id).sort().join('-'),
+      name: 'KEEL ' + slot + ' · ' + items.map(p => p.name.split(' (')[0]).join(' + '),
+      description: items.map(p => p.name).join(', '), category: 'Nutrition',
+      status: 'owned', riskLevel: 'low', timing: slot,
+      price: items.reduce((sum, p) => sum + (p.price ?? 0), 0),
+    };
+    return { slot, items, product };
+  });
+}
+
+export function demoProfile(seed: UserProfile): UserProfile {
+  const at = (hour: number, minute = 0) => {
+    const d = new Date();
+    d.setHours(hour, minute, 0, 0);
+    return d.toISOString();
+  };
+  const calendar: CalendarEvent[] = [
+    { id: 'training', title: seed.trainingPlan.type + ' · ' + seed.trainingPlan.duration + ' min',
+      starts_at: at(seed.id === 'u1' ? 18 : 8, 30), location: null, kind: 'training' },
+  ];
+  if (seed.id === 'u1') calendar.unshift(
+    { id: 'labs', title: 'Review blood panel with clinician', starts_at: at(9), location: 'Video', kind: 'appointment' },
+    { id: 'work', title: 'Team planning', starts_at: at(12, 30), location: null, kind: 'meeting' },
+  );
+  const base = { ...seed, calendar };
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('keel-demo-v2-' + seed.id) || 'null');
+    if (saved?.id === seed.id && saved.date === format(new Date(), 'yyyy-MM-dd')) return saved;
+  } catch { /* Storage is optional. */ }
+  return base;
+}
+
+export function memberProfile(id: string, profile: AppProfile | null): UserProfile {
+  const zero = { current: 0, trend: [] };
+  const target = { current: 0, target: 0 };
+  return {
+    id, name: profile?.name || 'Member', role: 'Member', age: 0, gender: '', avatar: '',
+    lifestylePersona: 'Recreational Maintenance', goals: profile?.goals ?? [],
+    baselineDiagnostics: profile?.baseline_diagnostics ?? undefined,
+    inventory: [], flags: [], dataCompleteness: 0,
+    readiness: { score: 0, status: 'low', message: 'No readiness assessment' },
+    metrics: { sleep: zero, hrv: zero, rhr: zero, trainingLoad: 0 },
+    trainingPlan: { type: '', duration: 0, intensity: '', reason: '' },
+    nutrition: { calories: target, protein: target, carbs: target, fat: target, hydration: target },
+  };
+}
+
+export function today(user: UserProfile) {
+  return (user.calendar ?? []).filter(e => isToday(new Date(e.starts_at)))
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+}
+
+export function planFor(user: UserProfile) {
+  const events = today(user);
+  const training = events.find(e => e.kind === 'training');
+  const busyLunch = events.some(e => e.kind === 'meeting' && new Date(e.starts_at).getHours() === 12);
+  const labs = user.baselineDiagnostics?.bloodwork;
+  const history = user.baselineDiagnostics?.medicalHistory;
+  const device = user.demo && user.device && user.device !== 'Off' ? user.device : null;
+  const readings = device ? device + ' sample · ' + user.metrics.sleep.current + ' h sleep · HRV ' + user.metrics.hrv.current + ' ms · resting HR ' + user.metrics.rhr.current + ' bpm' : '';
+  const question = !user.goals?.length ? 'Which goal would you like to focus on?'
+    : !history?.medicationsPeptides?.some(x => x.trim()) ? 'Would you like to add any current medications before reviewing supplements?'
+    : !history?.allergies?.some(x => x.trim()) ? 'Are there any allergies you want to flag?' : '';
+  const slotSummary = slots.map(slot => {
+    const items = user.inventory.filter(p => scheduled(p) && slotFor(p) === slot);
+    return slot + ' · ' + (items.map(p => p.name.split(' (')[0] + (user.completed?.includes(p.id) ? ' (logged)' : '')).join(', ') || 'nothing scheduled');
+  });
+  const labSummary = [
+    labs?.apoB != null && 'ApoB ' + labs.apoB + ' mg/dL',
+    labs?.hba1c != null && 'HbA1c ' + labs.hba1c + '%',
+    labs?.fastingGlucose != null && 'Fasting glucose ' + labs.fastingGlucose + ' mg/dL',
+    labs?.vitaminD != null && 'Vitamin D ' + labs.vitaminD + ' ng/mL',
+  ].filter(Boolean).join(' · ');
+  const focus = training ? format(new Date(training.starts_at), 'HH:mm') + ' · ' + training.title : 'No training on your calendar today';
+  const advice = [
+    device && ['warning','low'].includes(user.readiness.status) && training
+      ? 'Your sample recovery is below target. Keep the session easy and check how you feel.' : '',
+    busyLunch ? 'Your noon meeting overlaps lunch. Set aside a break to review your midday pack.' : '',
+    user.goals?.includes('Sleep Optimization') ? 'Protect a quiet wind-down before bed.' : '',
+    user.goals?.includes('Longevity & Biomarker Optimization') && labSummary ? 'Bring your blood panel to your next review.' : '',
+  ].filter(Boolean).join(' ');
+  return { events, focus, advice, readings, slotSummary, labSummary, question };
+}
+
+export function coachContext(user: UserProfile) {
+  const plan = planFor(user);
+  return {
+    profileSummary: user.demo ? 'Fictional profile. ' + plan.readings : 'Member-provided information only.',
+    goals: user.goals ?? [],
+    profileDetails: {
+      today: plan.events.slice(0, 12).map(e => ({ at: format(new Date(e.starts_at), 'HH:mm'), kind: e.kind })),
+      regimen: plan.slotSummary, biomarkers: plan.labSummary, missing: plan.question,
+      medications: user.baselineDiagnostics?.medicalHistory?.medicationsPeptides,
+      allergies: user.baselineDiagnostics?.medicalHistory?.allergies,
+      sport: user.baselineDiagnostics?.sportsProfile?.primaryDiscipline,
+    },
+  };
+}
+
+export function localAnswer(user: UserProfile, prompt: string) {
+  const p = planFor(user);
+  const q = prompt.toLowerCase();
+  if (/chest pain|trouble breathing|fainting|overdose/.test(q)) return 'For a possible emergency, call local emergency services now.';
+  if (/dna|genes?|genetic|cyp1a2/.test(q)) return (user.geneticsNote || 'No genetic report on file.') + '. Review any results with a genetics professional before making changes. I cannot infer a supplement or dose from DNA.';
+  if (/blood|lab|apob|hba1c|glucose|vitamin d/.test(q)) return p.labSummary
+    ? p.labSummary + '. Ask your clinician how these compare with your previous panel and the lab’s reference ranges.'
+    : 'No blood panel on file. You can add values in Intake if you want to review them.';
+  if (/medication|interact|dose|dosage|peptide|pregnan|allerg/.test(q)) return 'Have a clinician or pharmacist check the ingredients against your medications and allergies before changing anything. ' + p.question;
+  if (/calendar|schedule|agenda/.test(q)) return p.events.map(e => format(new Date(e.starts_at), 'HH:mm') + ' · ' + e.title).join('\n') || 'No events listed today.';
+  if (/buy|order|shop|purchase|spend|refill|cost|budget/.test(q)) {
+    const low = user.inventory.filter(i => scheduled(i) && (i.daysRemaining ?? Infinity) <= 7);
+    const last = user.orders?.[0];
+    const spend = (user.orders ?? []).reduce((total,o) => total + o.total, 0);
+    return [last && 'Total simulated spending $' + spend.toFixed(2) + '.', last && 'Last simulated order $' + last.total.toFixed(2) + ' · ' + last.items.map(i => i.quantity + ' × ' + i.name).join(', ') + '.',
+      ...low.map(i => i.name + ' has ' + i.daysRemaining + ' days remaining.'),
+      'Check stock and existing orders before reordering. No purchase required.', p.question].filter(Boolean).join(' ');
+  }
+  if (/pack|supplement|regimen|midday|ergogenic|take|recommend/.test(q)) return [...p.slotSummary, p.advice, p.question || 'These are existing items. Review changes with a clinician.'].filter(Boolean).join('\n');
+  if (/today|plan|train|recovery|sleep|whoop|oura|hrv|heart|goal|profile|workout|readiness|performance|longevity/.test(q)) {
+    return [user.goals?.join(' · '), p.readings || 'No wearable sample selected.', p.focus, p.advice, p.question].filter(Boolean).join('\n');
+  }
+  return 'I can summarize today’s plan, your packs, blood panel, DNA notes or orders. ' + p.question;
+}
+
+export function canPurchase(product: Product) {
+  return product.riskLevel !== 'high' && product.category !== 'Peptide'
+    && !['clinical_review', 'not_recommended'].includes(product.status)
+    && !product.id.startsWith('supp-custom-') && (product.price ?? 0) > 0;
+}

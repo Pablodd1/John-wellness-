@@ -119,7 +119,7 @@ export function FirstRunConsent() {
             </li>
             <li className="flex gap-2.5">
               <Check className="w-4 h-4 text-stone-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
-              <span><strong>This demo stores everything locally in your browser</strong> — nothing is sent to a server.</span>
+              <span><strong>Use fictional data only.</strong> Guest orders stay in this tab. Signed-in test accounts use online services.</span>
             </li>
           </ul>
 
@@ -143,7 +143,7 @@ export function FirstRunConsent() {
 
           <div>
             <label htmlFor="firstrun-signature" className="block font-bold text-xs text-[#0a0a0a] mb-1">
-              Electronic signature <span className="text-red-600">*</span>
+              Electronic signature (use a test name) <span className="text-red-600">*</span>
             </label>
             <input
               id="firstrun-signature"

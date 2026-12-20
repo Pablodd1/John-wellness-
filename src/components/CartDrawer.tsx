@@ -41,6 +41,7 @@ interface CartDrawerProps {
   onToggleSubscription: (productId: string, isSub: boolean, freq?: '30' | '45' | '60' | '90') => void;
   onRemoveItem: (productId: string) => void;
   onClearCart: () => void;
+  onDemoOrder: (order: import('../types').DemoOrder) => void;
   user: UserProfile;
 }
 
@@ -66,6 +67,7 @@ export function CartDrawer({
   onToggleSubscription,
   onRemoveItem,
   onClearCart,
+  onDemoOrder,
   user,
 }: CartDrawerProps) {
   const { user: authUser, profile, refreshProfile } = useAuth();
@@ -76,6 +78,7 @@ export function CartDrawer({
   const [freeShipOverride, setFreeShipOverride] = useState(false);
 
   const [step, setStep] = useState<CheckoutStep>('cart');
+  const [orderError, setOrderError] = useState('');
   const [placing, setPlacing] = useState(false);
   const [orderConfirmed, setOrderConfirmed] = useState<OrderConfirmation | null>(null);
   const [redeemPoints, setRedeemPoints] = useState(false);
@@ -85,12 +88,12 @@ export function CartDrawer({
 
   // Address form
   const [fullName, setFullName] = useState(user.name);
-  const [email, setEmail] = useState(authUser?.email ?? '');
-  const [street, setStreet] = useState('');
+  const [email, setEmail] = useState(authUser?.email ?? 'tester@example.com');
+  const [street, setStreet] = useState(user.demo ? '100 Example Street' : '');
   const [apt, setApt] = useState('');
-  const [city, setCity] = useState('');
-  const [stateCode, setStateCode] = useState('');
-  const [zip, setZip] = useState('');
+  const [city, setCity] = useState(user.demo ? 'Miami' : '');
+  const [stateCode, setStateCode] = useState(user.demo ? 'FL' : '');
+  const [zip, setZip] = useState(user.demo ? '33101' : '');
   const [addressError, setAddressError] = useState<string | null>(null);
 
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -115,7 +118,7 @@ export function CartDrawer({
   const discountAmount = subtotal * appliedDiscount;
   const estimatedTax = (subtotal - discountAmount) * 0.0825;
   const grandTotalPreLoyalty = Math.max(0, subtotal - discountAmount + shippingCost + estimatedTax);
-  const maxLoyaltyDiscount = Math.min(Math.floor(pointsBalance / 100) * 5, Math.floor(grandTotalPreLoyalty * 0.5));
+  const maxLoyaltyDiscount = Math.min(Math.floor(pointsBalance / 100) * 5, Math.floor(grandTotalPreLoyalty / 10) * 5);
   const loyaltyDiscount = redeemPoints && maxLoyaltyDiscount >= 5 ? maxLoyaltyDiscount : 0;
   const grandTotal = Math.max(0, grandTotalPreLoyalty - loyaltyDiscount);
   const itemsCount = cartItems.reduce((acc, i) => acc + i.quantity, 0);
@@ -123,6 +126,8 @@ export function CartDrawer({
   const handleApplyPromo = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = promoCode.trim().toUpperCase();
+    setFreeShipOverride(false);
+    setAppliedDiscount(0);
     if (clean === 'LONGEVITY20') {
       setAppliedDiscount(0.20);
       setPromoMessage('20% Longevity VIP discount applied.');
@@ -159,7 +164,8 @@ export function CartDrawer({
   };
 
   const handlePlaceOrder = async () => {
-    if (placing || !authUser) return;
+    if (placing || (!authUser && !user.demo) || !cartItems.length) return;
+    setOrderError('');
     setPlacing(true);
     const address = {
       name: fullName.trim(),
@@ -170,24 +176,34 @@ export function CartDrawer({
       zip: zip.trim(),
     };
     const result = await createOrder(
-      authUser.id,
-      authUser.email ?? null,
+      authUser?.id ?? user.id,
+      email.trim(),
       cartItems,
       { subtotal, discount: discountAmount, tax: estimatedTax, shipping: shippingCost, total: grandTotal, loyaltyDiscount },
       address
     );
+    if (!result.persisted && !user.demo) {
+      setOrderError('Order was not saved. Your cart is intact. Please try again.');
+      setPlacing(false);
+      return;
+    }
+    if (user.demo) onDemoOrder({
+      id: crypto.randomUUID(), order_number: result.orderNumber, created_at: new Date().toISOString(),
+      total: Number(grandTotal.toFixed(2)), payment_status: 'test_simulated', fulfillment_status: 'Demo',
+      shipping_address: null, items: cartItems.map(i => ({ product_id: i.product.id, name: i.product.name, quantity: i.quantity })),
+    });
     tracker.current.track('order_placed', { total: grandTotal, persisted: result.persisted, items: cartItems.length, productIds: cartItems.map((p) => p.product.id), loyaltyRedeemed: loyaltyDiscount > 0 }, 'checkout');
     void refreshProfile();
     setOrderConfirmed({
       orderNumber: result.orderNumber,
       persisted: result.persisted,
-      notice: result.error ?? null,
+      notice: user.demo ? 'Saved in this tab for today. Auto-delivery is simulated. No loyalty points are created.' : result.error ?? null,
       address: `${address.street}${address.apt ? `, ${address.apt}` : ''}, ${address.city}, ${address.state} ${address.zip}`,
       total: grandTotal.toFixed(2),
       itemsCount,
-      pointsEarned: result.pointsEarned ?? 0,
+      pointsEarned: user.demo ? 0 : result.pointsEarned ?? 0,
       pointsRedeemed: result.pointsRedeemed ?? 0,
-      subscriptionsStarted: cartItems.filter((i) => i.isSubscription).length,
+      subscriptionsStarted: user.demo ? cartItems.filter((i) => i.isSubscription).length : result.subscriptionsStarted ?? 0,
     });
     setPlacing(false);
     onClearCart();
@@ -266,6 +282,7 @@ export function CartDrawer({
               {/* ---- ADDRESS STEP ---- */}
               {step === 'address' && (
                 <form onSubmit={handleAddressContinue} className="flex-1 overflow-y-auto p-4 space-y-3">
+                  <p className="text-sm font-semibold">Simulation only · Use fictional delivery details.</p>
                   <h3 className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-stone-400" aria-hidden="true" /> Delivery address
                   </h3>
@@ -331,9 +348,7 @@ export function CartDrawer({
                   <p className="text-[11px] text-amber-700 font-semibold p-3 rounded-xl border border-amber-500/25 bg-amber-500/10 flex items-start gap-2">
                     <FlaskConical className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" aria-hidden="true" />
                     <span>
-                      <strong>Test mode — no real charge.</strong> Stripe isn't connected yet, so this checkout runs a
-                      full simulation: your order and address are saved to the database with payment marked
-                      "test_simulated". When Stripe is added, this step becomes a real card form and nothing else changes.
+                      <strong>Test mode · No charge or shipment.</strong> Use fictional information. {user.demo ? 'Only the order summary stays in this tab.' : 'The order and delivery address will be saved to your test account.'}
                     </span>
                   </p>
 
@@ -379,6 +394,7 @@ export function CartDrawer({
                     </div>
                   </div>
 
+                  {orderError && <p role="alert">{orderError}</p>}
                   <button
                     onClick={handlePlaceOrder}
                     disabled={placing}
@@ -595,7 +611,7 @@ export function CartDrawer({
                         </div>
                       </div>
 
-                      {!authUser ? (
+                      {!authUser && !user.demo ? (
                         <p className="text-[11px] text-red-600 font-semibold p-2.5 rounded-lg border border-red-500/25 bg-red-500/10 text-center">
                           Sign in to place an order — your cart needs an account so it's saved and tracked.
                         </p>
@@ -642,10 +658,10 @@ export function CartDrawer({
 
               <div className="text-center space-y-1">
                 <h3 id="order-confirm-title" className="text-base font-bold text-[#0a0a0a]">
-                  Order placed
+                  {user.demo ? "Demo order complete" : "Order placed"}
                 </h3>
                 <p className="text-xs text-stone-400">
-                  Your order was saved and set to <strong>processing</strong>. Fulfillment is simulated in this MVP —
+                  Fulfillment is simulated here —
                   nothing ships and <strong>no charge was made</strong>.
                 </p>
                 <div className="inline-block bg-white text-[#0a0a0a] text-xs font-mono font-semibold px-2.5 py-0.5 rounded-md mt-1 border border-[#e3e3e3]">

@@ -121,57 +121,9 @@ export default async function handler(req, res) {
     return;
   }
 
-  // ---- order: create the physical AM/MID/PM pack shipment ----
+  // Never forward client-supplied consumer data during simulated checkout.
   if (req.method === 'POST' && action === 'order') {
-    const { consumer = {}, shippingAddress = {}, packs = [] } = body;
-    if (!packs.length) { res.status(400).json({ error: 'no_packs' }); return; }
-
-    const order_lines = packs
-      .filter((p) => TOA[p.slot] && Array.isArray(p.contents) && p.contents.length)
-      .map((p) => ({
-        name: p.label || `MY ${p.slot.toUpperCase()} KEEL`,
-        duration: Math.min(60, Math.max(1, Number(p.duration) || 30)),
-        pouches: [{
-          time_of_administration: TOA[p.slot],
-          custom_label: (p.label || `MY ${p.slot.toUpperCase()} KEEL`).slice(0, 30),
-          contents: p.contents.slice(0, 8).map((c) => ({
-            client_product_id: c.client_product_id,
-            ...(c.serving_size ? { serving_size: c.serving_size } : {}),
-          })),
-        }],
-      }));
-
-    if (!order_lines.length) { res.status(400).json({ error: 'invalid_packs' }); return; }
-
-    const payload = {
-      consumer: {
-        first_name: String(consumer.firstName || '').slice(0, 60),
-        last_name: String(consumer.lastName || '').slice(0, 60),
-        ...(consumer.email ? { email: String(consumer.email).slice(0, 100) } : {}),
-      },
-      shipping_address: {
-        address1: shippingAddress.address1,
-        city: shippingAddress.city,
-        province_name: shippingAddress.province,
-        country_name: shippingAddress.country || 'United States',
-        postal_code: shippingAddress.postalCode,
-      },
-      order_lines,
-      source: 'cuasarx-platform',
-    };
-
-    if (!payload.consumer.first_name || !payload.consumer.last_name ||
-        !payload.shipping_address.address1 || !payload.shipping_address.city) {
-      res.status(400).json({ error: 'missing_consumer_or_address' });
-      return;
-    }
-
-    const r = await okc('/v2/orders', { method: 'POST', body: JSON.stringify(payload) });
-    if (!r.ok) {
-      res.status(502).json({ ok: false, error: r.body?.error || 'order_failed', detail: r.body });
-      return;
-    }
-    res.status(200).json({ ok: true, order: { id: r.body?.order?.id, status: r.body?.order?.status || 'Pending' } });
+    res.status(409).json({ error: 'SIMULATED_CHECKOUT_ONLY' });
     return;
   }
 

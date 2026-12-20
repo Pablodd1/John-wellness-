@@ -1,5 +1,5 @@
 import { useAuth } from './auth';
-import { isWithdrawn, useConsent } from './consent';
+import { useConsent } from './consent';
 import { authFetch } from './dataService';
 
 /**
@@ -39,8 +39,8 @@ export const MEMORY_STATUS_TEXT: Record<MemoryStatus, string> = {
 /** Whether the assistant may remember this member right now, and whether AI consent was withdrawn. */
 export function useCoachMemory(): { status: MemoryStatus; enabled: boolean; aiWithdrawn: boolean } {
   const { user } = useAuth();
-  const { state } = useConsent();
-  const aiWithdrawn = isWithdrawn(state.records.ai_processing);
+  const { isGranted } = useConsent();
+  const aiWithdrawn = !isGranted('ai_processing');
   const status = memoryStatus({ signedIn: Boolean(user), email: user?.email, aiWithdrawn });
   return { status, enabled: status === 'on', aiWithdrawn };
 }

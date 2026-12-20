@@ -1,3 +1,4 @@
+import { planFor } from '../lib/plan';
 import React, { useState, useEffect } from 'react';
 import { UserProfile, ExtractedFact, BaselineDiagnostics } from '../types';
 import { 
@@ -39,7 +40,7 @@ type OnboardingStep = {
 const BASE_QUESTIONS: OnboardingStep[] = [
   {
     id: 'q1',
-    question: "Hello! I am CuasarX Assistant, your Health Intelligence engine for JohnMatrix. What are your primary athletic or longevity goals for this quarter?",
+    question: "Hello! I am CuasarX Assistant, your Health Intelligence engine for Keel. What are your primary athletic or longevity goals for this quarter?",
     category: 'Primary Goals',
     whyItMatters: "Helps tailor periodization, daily readiness calculations, and recovery protocols.",
     structuredOptions: ['Marathon / Endurance Race', 'Hypertrophy & Strength', 'Fat Loss & Body Composition', 'Executive Stress & Energy']
@@ -67,107 +68,7 @@ const BASE_QUESTIONS: OnboardingStep[] = [
   }
 ];
 
-const PRESET_EXECUTIVE: BaselineDiagnostics = {
-  dexa: {
-    bodyFatPercent: 14.2,
-    leanMassKg: 72.5,
-    visceralFatGrams: 340,
-    boneDensityZScore: 1.4
-  },
-  bloodwork: {
-    apoB: 78,
-    hsCRP: 0.45,
-    fastingGlucose: 88,
-    hba1c: 5.1,
-    fastingInsulin: 4.2,
-    vitaminD: 62,
-    testosteroneFree: 21.5,
-    cortisolAM: 14.8,
-    altAst: '21 / 23 U/L',
-    tsh: 1.85
-  },
-  diagnostics: {
-    ekgFindings: 'Normal Sinus Rhythm, 52 bpm, Normal Axis, No Arrhythmias',
-    vo2Max: 51.5,
-    rmrKcal: 1840
-  },
-  anthropometrics: {
-    weightKg: 81.5,
-    heightCm: 182,
-    rhrBpm: 52,
-    hrvMs: 68,
-    sleepEfficiencyPercent: 88
-  },
-  medicalHistory: {
-    chronicConditions: ['Mild Seasonal Allergies', 'Prior Left Meniscus Arthroscopy (2021)'],
-    medicationsPeptides: ['Telmisartan 20mg (Preventative)', 'BPC-157 250mcg (Post-Injury)', 'Omega-3 3g/day'],
-    familyHistory: ['Maternal Type 2 Diabetes (Age 68)', 'Paternal Hypertension'],
-    allergies: ['Penicillin', 'Lactose (Mild Sensitivity)']
-  },
-  sportsProfile: {
-    primaryDiscipline: 'Executive Fitness & Zone 2 Cycling',
-    weeklyHours: 7.5,
-    zone2WeeklyHours: 4.0,
-    activeInjuries: ['Left Knee Patellar Tendinopathy (Mild)']
-  },
-  psychologicalProfile: {
-    perceivedStressScore: 7,
-    burnoutIndex: 'Moderate',
-    cognitiveFatigueScore: 6,
-    sleepOnsetRumination: true
-  }
-};
-
-const PRESET_ATHLETE: BaselineDiagnostics = {
-  dexa: {
-    bodyFatPercent: 9.8,
-    leanMassKg: 78.0,
-    visceralFatGrams: 180,
-    boneDensityZScore: 2.1
-  },
-  bloodwork: {
-    apoB: 65,
-    hsCRP: 0.25,
-    fastingGlucose: 82,
-    hba1c: 4.9,
-    fastingInsulin: 3.1,
-    vitaminD: 75,
-    testosteroneFree: 28.4,
-    cortisolAM: 16.2,
-    altAst: '25 / 27 U/L',
-    tsh: 1.45
-  },
-  diagnostics: {
-    ekgFindings: 'Sinus Bradycardia (Athlete Heart), 44 bpm, Normal EKG',
-    vo2Max: 64.2,
-    rmrKcal: 2100
-  },
-  anthropometrics: {
-    weightKg: 76.0,
-    heightCm: 180,
-    rhrBpm: 44,
-    hrvMs: 92,
-    sleepEfficiencyPercent: 92
-  },
-  medicalHistory: {
-    chronicConditions: ['None'],
-    medicationsPeptides: ['Creatine Monohydrate 5g', 'Beta-Alanine 3.2g', 'Electrolyte Complex'],
-    familyHistory: ['No Early Cardiovascular Disease'],
-    allergies: ['None']
-  },
-  sportsProfile: {
-    primaryDiscipline: 'Triathlon & Endurance Racing',
-    weeklyHours: 14.0,
-    zone2WeeklyHours: 9.0,
-    activeInjuries: ['Right Achillis Tightness']
-  },
-  psychologicalProfile: {
-    perceivedStressScore: 3,
-    burnoutIndex: 'Low',
-    cognitiveFatigueScore: 3,
-    sleepOnsetRumination: false
-  }
-};
+import { PRESET_ATHLETE, PRESET_EXECUTIVE } from '../data/baselines';
 
 export function IntakeOnboarding({ 
   user, 
@@ -188,7 +89,7 @@ export function IntakeOnboarding({
 
   // Form State for Baseline Diagnostics
   const [diagForm, setDiagForm] = useState<BaselineDiagnostics>(
-    user.baselineDiagnostics || PRESET_EXECUTIVE
+    user.baselineDiagnostics ?? {}
   );
 
   const currentStep = BASE_QUESTIONS[currentStepIndex] || BASE_QUESTIONS[0];
@@ -242,24 +143,18 @@ export function IntakeOnboarding({
       setCurrentStepIndex(nextIndex);
       speakQuestion(BASE_QUESTIONS[nextIndex].question);
     } else {
-      setSubmittedStatus("Conversational intake complete! Syncing with diagnostic profile.");
-      if (onComplete) {
-        onComplete({
-          dataCompleteness: Math.min(100, user.dataCompleteness + 25)
-        });
-      }
+      setSubmittedStatus("Interview complete. Review and save your details in the form.");
     }
   };
 
   const handleSaveForm = (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmittedStatus("Comprehensive Baseline Diagnostic Data Saved Successfully!");
+    setSubmittedStatus("Baseline updated in this view.");
     setIntakeMode('report');
 
     if (onComplete) {
       onComplete({
-        baselineDiagnostics: diagForm,
-        dataCompleteness: 100
+        baselineDiagnostics: diagForm
       });
     }
 
@@ -280,17 +175,17 @@ export function IntakeOnboarding({
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="px-2.5 py-0.5 rounded-md bg-orange-500/20 text-indigo-300 border border-orange-500/30 text-[10px] font-extrabold uppercase tracking-wider">
-                JohnMatrix &amp; CuasarX AI Intake
+                Keel intake
               </span>
               <span className="px-2.5 py-0.5 rounded-md bg-orange-500/20 text-emerald-700 border border-orange-500/30 text-[10px] font-bold">
-                Medical-Grade Baseline Engine
+                Test data only
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-white">
               Comprehensive Health, Athletic &amp; Diagnostic Intake
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              Capture granular medical history, athletic performance, stress psychology, and gold-standard diagnostic testing (DEXA, Blood Biomarkers, EKG, VO2 Max, HRV) for AI comparative analysis.
+              Add the information you want to share. Leave unknown fields blank.
             </p>
           </div>
 
@@ -329,7 +224,7 @@ export function IntakeOnboarding({
         </div>
 
         {/* Quick Preset Buttons */}
-        <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+        {user.demo && <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="text-slate-400 text-[11px] font-semibold">Load Sample Biomarker Preset:</span>
           <div className="flex flex-wrap gap-2">
             <button
@@ -347,7 +242,7 @@ export function IntakeOnboarding({
               <Zap className="w-3 h-3" /> Peak Endurance Athlete Preset
             </button>
           </div>
-        </div>
+        </div>}
       </div>
 
       {submittedStatus && (
@@ -378,7 +273,7 @@ export function IntakeOnboarding({
                 <label className="block font-bold text-stone-300 mb-1">Active / Past Chronic Conditions</label>
                 <input
                   type="text"
-                  value={diagForm.medicalHistory?.chronicConditions.join(', ') || ''}
+                  value={diagForm.medicalHistory?.chronicConditions?.join(', ') || ''}
                   onChange={(e) => setDiagForm({
                     ...diagForm,
                     medicalHistory: {
@@ -395,7 +290,7 @@ export function IntakeOnboarding({
                 <label className="block font-bold text-stone-300 mb-1">Prescription Medications, HRT/TRT &amp; Peptides</label>
                 <input
                   type="text"
-                  value={diagForm.medicalHistory?.medicationsPeptides.join(', ') || ''}
+                  value={diagForm.medicalHistory?.medicationsPeptides?.join(', ') || ''}
                   onChange={(e) => setDiagForm({
                     ...diagForm,
                     medicalHistory: {
@@ -412,7 +307,7 @@ export function IntakeOnboarding({
                 <label className="block font-bold text-stone-300 mb-1">Family Medical History Flags</label>
                 <input
                   type="text"
-                  value={diagForm.medicalHistory?.familyHistory.join(', ') || ''}
+                  value={diagForm.medicalHistory?.familyHistory?.join(', ') || ''}
                   onChange={(e) => setDiagForm({
                     ...diagForm,
                     medicalHistory: {
@@ -429,7 +324,7 @@ export function IntakeOnboarding({
                 <label className="block font-bold text-stone-300 mb-1">Allergies &amp; Food Intolerances</label>
                 <input
                   type="text"
-                  value={diagForm.medicalHistory?.allergies.join(', ') || ''}
+                  value={diagForm.medicalHistory?.allergies?.join(', ') || ''}
                   onChange={(e) => setDiagForm({
                     ...diagForm,
                     medicalHistory: {
@@ -476,10 +371,10 @@ export function IntakeOnboarding({
                 <input
                   type="number"
                   step="0.5"
-                  value={diagForm.sportsProfile?.weeklyHours || 0}
+                  value={diagForm.sportsProfile?.weeklyHours ?? ''}
                   onChange={(e) => setDiagForm({
                     ...diagForm,
-                    sportsProfile: { ...diagForm.sportsProfile!, weeklyHours: parseFloat(e.target.value) || 0 }
+                    sportsProfile: { ...diagForm.sportsProfile!, weeklyHours: e.target.value === '' ? undefined : Number(e.target.value) }
                   })}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0a0a0a]"
                 />
@@ -490,10 +385,10 @@ export function IntakeOnboarding({
                 <input
                   type="number"
                   step="0.5"
-                  value={diagForm.sportsProfile?.zone2WeeklyHours || 0}
+                  value={diagForm.sportsProfile?.zone2WeeklyHours ?? ''}
                   onChange={(e) => setDiagForm({
                     ...diagForm,
-                    sportsProfile: { ...diagForm.sportsProfile!, zone2WeeklyHours: parseFloat(e.target.value) || 0 }
+                    sportsProfile: { ...diagForm.sportsProfile!, zone2WeeklyHours: e.target.value === '' ? undefined : Number(e.target.value) }
                   })}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#0a0a0a]"
                 />
@@ -503,7 +398,7 @@ export function IntakeOnboarding({
                 <label className="block font-bold text-stone-300 mb-1">Active Injuries / Soreness</label>
                 <input
                   type="text"
-                  value={diagForm.sportsProfile?.activeInjuries.join(', ') || ''}
+                  value={diagForm.sportsProfile?.activeInjuries?.join(', ') || ''}
                   onChange={(e) => setDiagForm({
                     ...diagForm,
                     sportsProfile: { ...diagForm.sportsProfile!, activeInjuries: e.target.value.split(',').map(s => s.trim()) }
@@ -623,10 +518,10 @@ export function IntakeOnboarding({
                   <input
                     type="number"
                     step="0.1"
-                    value={diagForm.dexa?.bodyFatPercent || 0}
+                    value={diagForm.dexa?.bodyFatPercent ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
-                      dexa: { ...diagForm.dexa!, bodyFatPercent: parseFloat(e.target.value) || 0 }
+                      dexa: { ...diagForm.dexa!, bodyFatPercent: e.target.value === '' ? undefined : Number(e.target.value) }
                     })}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold"
                   />
@@ -636,10 +531,10 @@ export function IntakeOnboarding({
                   <input
                     type="number"
                     step="0.1"
-                    value={diagForm.dexa?.leanMassKg || 0}
+                    value={diagForm.dexa?.leanMassKg ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
-                      dexa: { ...diagForm.dexa!, leanMassKg: parseFloat(e.target.value) || 0 }
+                      dexa: { ...diagForm.dexa!, leanMassKg: e.target.value === '' ? undefined : Number(e.target.value) }
                     })}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold"
                   />
@@ -648,7 +543,7 @@ export function IntakeOnboarding({
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">Visceral Fat VAT (g)</label>
                   <input
                     type="number"
-                    value={diagForm.dexa?.visceralFatGrams || 0}
+                    value={diagForm.dexa?.visceralFatGrams ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
                       dexa: { ...diagForm.dexa!, visceralFatGrams: parseInt(e.target.value) || 0 }
@@ -661,10 +556,10 @@ export function IntakeOnboarding({
                   <input
                     type="number"
                     step="0.1"
-                    value={diagForm.dexa?.boneDensityZScore || 0}
+                    value={diagForm.dexa?.boneDensityZScore ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
-                      dexa: { ...diagForm.dexa!, boneDensityZScore: parseFloat(e.target.value) || 0 }
+                      dexa: { ...diagForm.dexa!, boneDensityZScore: e.target.value === '' ? undefined : Number(e.target.value) }
                     })}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold"
                   />
@@ -682,7 +577,7 @@ export function IntakeOnboarding({
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">ApoB (mg/dL)</label>
                   <input
                     type="number"
-                    value={diagForm.bloodwork?.apoB || 0}
+                    value={diagForm.bloodwork?.apoB ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
                       bloodwork: { ...diagForm.bloodwork!, apoB: parseInt(e.target.value) || 0 }
@@ -695,10 +590,10 @@ export function IntakeOnboarding({
                   <input
                     type="number"
                     step="0.01"
-                    value={diagForm.bloodwork?.hsCRP || 0}
+                    value={diagForm.bloodwork?.hsCRP ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
-                      bloodwork: { ...diagForm.bloodwork!, hsCRP: parseFloat(e.target.value) || 0 }
+                      bloodwork: { ...diagForm.bloodwork!, hsCRP: e.target.value === '' ? undefined : Number(e.target.value) }
                     })}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold"
                   />
@@ -707,7 +602,7 @@ export function IntakeOnboarding({
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">Fasting Glucose (mg/dL)</label>
                   <input
                     type="number"
-                    value={diagForm.bloodwork?.fastingGlucose || 0}
+                    value={diagForm.bloodwork?.fastingGlucose ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
                       bloodwork: { ...diagForm.bloodwork!, fastingGlucose: parseInt(e.target.value) || 0 }
@@ -720,10 +615,10 @@ export function IntakeOnboarding({
                   <input
                     type="number"
                     step="0.1"
-                    value={diagForm.bloodwork?.hba1c || 0}
+                    value={diagForm.bloodwork?.hba1c ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
-                      bloodwork: { ...diagForm.bloodwork!, hba1c: parseFloat(e.target.value) || 0 }
+                      bloodwork: { ...diagForm.bloodwork!, hba1c: e.target.value === '' ? undefined : Number(e.target.value) }
                     })}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold"
                   />
@@ -733,10 +628,10 @@ export function IntakeOnboarding({
                   <input
                     type="number"
                     step="0.1"
-                    value={diagForm.bloodwork?.fastingInsulin || 0}
+                    value={diagForm.bloodwork?.fastingInsulin ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
-                      bloodwork: { ...diagForm.bloodwork!, fastingInsulin: parseFloat(e.target.value) || 0 }
+                      bloodwork: { ...diagForm.bloodwork!, fastingInsulin: e.target.value === '' ? undefined : Number(e.target.value) }
                     })}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold"
                   />
@@ -745,7 +640,7 @@ export function IntakeOnboarding({
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">Vitamin D (ng/mL)</label>
                   <input
                     type="number"
-                    value={diagForm.bloodwork?.vitaminD || 0}
+                    value={diagForm.bloodwork?.vitaminD ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
                       bloodwork: { ...diagForm.bloodwork!, vitaminD: parseInt(e.target.value) || 0 }
@@ -758,10 +653,10 @@ export function IntakeOnboarding({
                   <input
                     type="number"
                     step="0.1"
-                    value={diagForm.bloodwork?.testosteroneFree || 0}
+                    value={diagForm.bloodwork?.testosteroneFree ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
-                      bloodwork: { ...diagForm.bloodwork!, testosteroneFree: parseFloat(e.target.value) || 0 }
+                      bloodwork: { ...diagForm.bloodwork!, testosteroneFree: e.target.value === '' ? undefined : Number(e.target.value) }
                     })}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold"
                   />
@@ -771,10 +666,10 @@ export function IntakeOnboarding({
                   <input
                     type="number"
                     step="0.1"
-                    value={diagForm.bloodwork?.cortisolAM || 0}
+                    value={diagForm.bloodwork?.cortisolAM ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
-                      bloodwork: { ...diagForm.bloodwork!, cortisolAM: parseFloat(e.target.value) || 0 }
+                      bloodwork: { ...diagForm.bloodwork!, cortisolAM: e.target.value === '' ? undefined : Number(e.target.value) }
                     })}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold"
                   />
@@ -796,10 +691,10 @@ export function IntakeOnboarding({
                   <input
                     type="number"
                     step="0.01"
-                    value={diagForm.bloodwork?.tsh || 0}
+                    value={diagForm.bloodwork?.tsh ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
-                      bloodwork: { ...diagForm.bloodwork!, tsh: parseFloat(e.target.value) || 0 }
+                      bloodwork: { ...diagForm.bloodwork!, tsh: e.target.value === '' ? undefined : Number(e.target.value) }
                     })}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold"
                   />
@@ -830,10 +725,10 @@ export function IntakeOnboarding({
                   <input
                     type="number"
                     step="0.1"
-                    value={diagForm.diagnostics?.vo2Max || 0}
+                    value={diagForm.diagnostics?.vo2Max ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
-                      diagnostics: { ...diagForm.diagnostics!, vo2Max: parseFloat(e.target.value) || 0 }
+                      diagnostics: { ...diagForm.diagnostics!, vo2Max: e.target.value === '' ? undefined : Number(e.target.value) }
                     })}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold"
                   />
@@ -842,7 +737,7 @@ export function IntakeOnboarding({
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">Resting Heart Rate (BPM)</label>
                   <input
                     type="number"
-                    value={diagForm.anthropometrics?.rhrBpm || 0}
+                    value={diagForm.anthropometrics?.rhrBpm ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
                       anthropometrics: { ...diagForm.anthropometrics!, rhrBpm: parseInt(e.target.value) || 0 }
@@ -854,7 +749,7 @@ export function IntakeOnboarding({
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">HRV (rMSSD ms)</label>
                   <input
                     type="number"
-                    value={diagForm.anthropometrics?.hrvMs || 0}
+                    value={diagForm.anthropometrics?.hrvMs ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
                       anthropometrics: { ...diagForm.anthropometrics!, hrvMs: parseInt(e.target.value) || 0 }
@@ -867,10 +762,10 @@ export function IntakeOnboarding({
                   <input
                     type="number"
                     step="0.1"
-                    value={diagForm.anthropometrics?.weightKg || 0}
+                    value={diagForm.anthropometrics?.weightKg ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
-                      anthropometrics: { ...diagForm.anthropometrics!, weightKg: parseFloat(e.target.value) || 0 }
+                      anthropometrics: { ...diagForm.anthropometrics!, weightKg: e.target.value === '' ? undefined : Number(e.target.value) }
                     })}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-bold"
                   />
@@ -879,7 +774,7 @@ export function IntakeOnboarding({
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">Height (cm)</label>
                   <input
                     type="number"
-                    value={diagForm.anthropometrics?.heightCm || 0}
+                    value={diagForm.anthropometrics?.heightCm ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
                       anthropometrics: { ...diagForm.anthropometrics!, heightCm: parseInt(e.target.value) || 0 }
@@ -891,7 +786,7 @@ export function IntakeOnboarding({
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">Sleep Efficiency %</label>
                   <input
                     type="number"
-                    value={diagForm.anthropometrics?.sleepEfficiencyPercent || 0}
+                    value={diagForm.anthropometrics?.sleepEfficiencyPercent ?? ''}
                     onChange={(e) => setDiagForm({
                       ...diagForm,
                       anthropometrics: { ...diagForm.anthropometrics!, sleepEfficiencyPercent: parseInt(e.target.value) || 0 }
@@ -1036,105 +931,14 @@ export function IntakeOnboarding({
 
       {/* MODE 3: BASELINE COMPARATIVE REPORT & ANALYTICS */}
       {intakeMode === 'report' && (
-        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-            <div>
-              <span className="text-xs font-bold text-orange-500 uppercase tracking-wider">Analytical Synthesis</span>
-              <h3 className="text-xl font-bold text-[#0a0a0a]">Baseline Diagnostic Health &amp; Athletic Report</h3>
-            </div>
-            <span className="px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full text-xs font-bold flex items-center gap-1">
-              <Check className="w-3.5 h-3.5" /> Data Completeness: 100%
-            </span>
-          </div>
-
-          {/* 4 Pillar Scorecards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-1">
-              <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Cardiometabolic Index</span>
-              <div className="text-2xl font-black text-[#0a0a0a] flex items-baseline gap-1">
-                92 <span className="text-xs text-slate-400 font-normal">/ 100</span>
-              </div>
-              <p className="text-[11px] text-orange-400 font-bold">ApoB {diagForm.bloodwork?.apoB || 78} mg/dL • Optimal</p>
-            </div>
-
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-1">
-              <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Athletic Engine (VO2 Max)</span>
-              <div className="text-2xl font-black text-[#0a0a0a] flex items-baseline gap-1">
-                {diagForm.diagnostics?.vo2Max || 51.5} <span className="text-xs text-slate-400 font-normal">mL/kg/min</span>
-              </div>
-              <p className="text-[11px] text-orange-500 font-bold">Top 5% for Age &amp; Gender</p>
-            </div>
-
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-1">
-              <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Psychophysiological Stress</span>
-              <div className="text-2xl font-black text-[#0a0a0a] flex items-baseline gap-1">
-                {diagForm.psychologicalProfile?.perceivedStressScore || 7} <span className="text-xs text-slate-400 font-normal">/ 10</span>
-              </div>
-              <p className="text-[11px] text-amber-600 font-bold">Burnout: {diagForm.psychologicalProfile?.burnoutIndex || 'Moderate'}</p>
-            </div>
-
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-1">
-              <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">DEXA Lean Mass Index</span>
-              <div className="text-2xl font-black text-[#0a0a0a] flex items-baseline gap-1">
-                {diagForm.dexa?.bodyFatPercent || 14.2}% <span className="text-xs text-slate-400 font-normal">Fat</span>
-              </div>
-              <p className="text-[11px] text-orange-400 font-bold">VAT: {diagForm.dexa?.visceralFatGrams || 340}g (Low Risk)</p>
-            </div>
-          </div>
-
-          {/* Granular Baseline Comparison Breakdown */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-            {/* Left: Medical & Diagnostic Summary */}
-            <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
-              <h4 className="font-bold text-xs text-[#0a0a0a] uppercase tracking-wider flex items-center gap-1.5">
-                <Heart className="w-4 h-4 text-rose-600" /> Medical &amp; Clinical Diagnostics Baseline
-              </h4>
-              <ul className="space-y-2 text-xs text-stone-300">
-                <li className="flex justify-between border-b border-slate-200/80 pb-1.5">
-                  <span className="text-slate-500">EKG Status:</span>
-                  <strong className="text-[#0a0a0a]">{diagForm.diagnostics?.ekgFindings}</strong>
-                </li>
-                <li className="flex justify-between border-b border-slate-200/80 pb-1.5">
-                  <span className="text-slate-500">Prescription / Peptides:</span>
-                  <strong className="text-[#0a0a0a]">{diagForm.medicalHistory?.medicationsPeptides.join(', ')}</strong>
-                </li>
-                <li className="flex justify-between border-b border-slate-200/80 pb-1.5">
-                  <span className="text-slate-500">hs-CRP Inflammation:</span>
-                  <strong className="text-orange-500 font-bold">{diagForm.bloodwork?.hsCRP} mg/L (Low Risk)</strong>
-                </li>
-                <li className="flex justify-between pb-1">
-                  <span className="text-slate-500">Free Testosterone:</span>
-                  <strong className="text-[#0a0a0a]">{diagForm.bloodwork?.testosteroneFree} pg/mL</strong>
-                </li>
-              </ul>
-            </div>
-
-            {/* Right: Sports & Psychology Summary */}
-            <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
-              <h4 className="font-bold text-xs text-[#0a0a0a] uppercase tracking-wider flex items-center gap-1.5">
-                <Zap className="w-4 h-4 text-amber-600" /> Sports &amp; Psychological Performance
-              </h4>
-              <ul className="space-y-2 text-xs text-stone-300">
-                <li className="flex justify-between border-b border-slate-200/80 pb-1.5">
-                  <span className="text-slate-500">Primary Discipline:</span>
-                  <strong className="text-[#0a0a0a]">{diagForm.sportsProfile?.primaryDiscipline}</strong>
-                </li>
-                <li className="flex justify-between border-b border-slate-200/80 pb-1.5">
-                  <span className="text-slate-500">Weekly Training Volume:</span>
-                  <strong className="text-[#0a0a0a]">{diagForm.sportsProfile?.weeklyHours}h ({diagForm.sportsProfile?.zone2WeeklyHours}h Zone 2)</strong>
-                </li>
-                <li className="flex justify-between border-b border-slate-200/80 pb-1.5">
-                  <span className="text-slate-500">Cognitive Fatigue Score:</span>
-                  <strong className="text-indigo-700 font-bold">{diagForm.psychologicalProfile?.cognitiveFatigueScore}/10</strong>
-                </li>
-                <li className="flex justify-between pb-1">
-                  <span className="text-slate-500">Active Joint Soreness:</span>
-                  <strong className="text-amber-800 font-bold">{diagForm.sportsProfile?.activeInjuries.join(', ')}</strong>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
+        <section className="p-5 rounded-xl border border-stone-200 text-sm space-y-3">
+          <h3 className="font-semibold">Saved intake</h3>
+          <p>{planFor(user).labSummary || 'No panel values available.'}</p>
+          <p>Sport · {user.baselineDiagnostics?.sportsProfile?.primaryDiscipline || 'Not provided'}</p>
+          <p>Medications · {user.baselineDiagnostics?.medicalHistory?.medicationsPeptides?.join(', ') || 'Not provided'}</p>
+          <p>Allergies · {user.baselineDiagnostics?.medicalHistory?.allergies?.join(', ') || 'Not provided'}</p>
+          <p>{planFor(user).question}</p>
+        </section>
       )}
     </div>
   );

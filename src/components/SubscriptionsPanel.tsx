@@ -1,8 +1,10 @@
+import { MOCK_PRODUCTS } from '../data';
+import { packsFor } from '../lib/plan';
 import React, { useEffect, useState } from 'react';
 import { Product, UserProfile } from '../types';
 import { useAuth } from '../lib/auth';
 import { fetchSubscriptions, updateSubscription, SubscriptionRow } from '../lib/dataService';
-import { format, addDays } from 'date-fns';
+import { format, addDays, parseISO } from 'date-fns';
 import {
   RefreshCw,
   Pause,
@@ -18,37 +20,46 @@ import { cn } from '../lib/utils';
 
 /**
  * Retention commerce panel: manage auto-deliveries (pause, resume, skip next,
- * change cadence) with a save-offer flow on cancellation. Due-soon deliveries
+ * change cadence and cancel). Due-soon deliveries
  * are highlighted with a one-click reorder.
  */
 export function SubscriptionsPanel({
   user,
+  onChange,
   onAddToCart,
   products,
 }: {
   user: UserProfile;
+  onChange: (rows: SubscriptionRow[]) => void;
   onAddToCart: (products: Product[]) => void;
   products: Product[];
 }) {
   const { user: authUser } = useAuth();
   const [subs, setSubs] = useState<SubscriptionRow[] | null>(null);
   const [cancelTarget, setCancelTarget] = useState<SubscriptionRow | null>(null);
-  const [saveOfferUsed, setSaveOfferUsed] = useState<string | null>(null);
+  const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = async () => {
-    if (!authUser) { setSubs([]); return; }
+    if (!authUser) { setSubs(user.subscriptions ?? []); return; }
     setSubs(await fetchSubscriptions(authUser.id));
   };
 
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authUser]);
+  }, [authUser, user.subscriptions]);
 
   const patch = async (sub: SubscriptionRow, p: Partial<SubscriptionRow>) => {
     setBusyId(sub.id);
-    const ok = await updateSubscription(authUser!.id, sub.id, p);
+    setError('');
+    if (!authUser) {
+      onChange((subs ?? []).map(s => s.id === sub.id ? { ...s, ...p } : s).filter(s => s.status !== 'cancelled'));
+      setBusyId(null);
+      return;
+    }
+    const ok = await updateSubscription(authUser.id, sub.id, p);
+    if (!ok) setError('Could not update this subscription. Please retry.');
     if (ok) {
       setSubs(prev => prev ? prev.map(s => s.id === sub.id ? { ...s, ...p } as SubscriptionRow : s) : prev);
     }
@@ -56,32 +67,19 @@ export function SubscriptionsPanel({
   };
 
   const skipNext = (sub: SubscriptionRow) =>
-    patch(sub, { next_delivery: addDays(new Date(sub.next_delivery), sub.cadence_days).toISOString().slice(0, 10) });
+    patch(sub, { next_delivery: format(addDays(parseISO(sub.next_delivery), sub.cadence_days), 'yyyy-MM-dd') });
 
   const deliverNow = (sub: SubscriptionRow) => {
-    const product = products.find(p => p.id === sub.product_id);
+    const product = [...products, ...MOCK_PRODUCTS, ...packsFor(user).map(p => p.product)].find(p => p.id === sub.product_id);
     if (product) onAddToCart([product]);
-    patch(sub, { next_delivery: addDays(new Date(sub.next_delivery), sub.cadence_days).toISOString().slice(0, 10) });
+    else setError('Product no longer available. Review your current regimen.');
   };
 
   const dueSoon = (sub: SubscriptionRow) =>
-    sub.status === 'active' && new Date(sub.next_delivery).getTime() - Date.now() < 7 * 86400000;
+    sub.status === 'active' && parseISO(sub.next_delivery).getTime() - Date.now() < 7 * 86400000;
 
-  const confirmCancel = async (accept: 'discount' | 'pause' | 'cancel') => {
+  const confirmCancel = async () => {
     if (!cancelTarget) return;
-    if (accept === 'discount') {
-      // Save offer: 30% off next delivery — paused until the discount window,
-      // labeled clearly. In production this issues a coupon code.
-      setSaveOfferUsed(cancelTarget.id);
-      await patch(cancelTarget, { status: 'active', next_delivery: addDays(new Date(cancelTarget.next_delivery), 14).toISOString().slice(0, 10) });
-      setCancelTarget(null);
-      return;
-    }
-    if (accept === 'pause') {
-      await patch(cancelTarget, { status: 'paused' });
-      setCancelTarget(null);
-      return;
-    }
     await patch(cancelTarget, { status: 'cancelled' });
     setCancelTarget(null);
   };
@@ -92,6 +90,7 @@ export function SubscriptionsPanel({
         <RefreshCw className="w-4 h-4 text-stone-400" aria-hidden="true" /> My Auto-Deliveries
       </h2>
 
+      {error && <p role="alert">{error}</p>}
       {subs === null ? (
         <p className="text-xs text-stone-400">Loading subscriptions…</p>
       ) : subs.length === 0 ? (
@@ -124,7 +123,7 @@ export function SubscriptionsPanel({
                 <div className="text-[11px] text-stone-400 flex items-center gap-2 flex-wrap">
                   <span className={cn('inline-flex items-center gap-1 font-semibold', due && 'text-amber-700')}>
                     <Truck className="w-3 h-3" aria-hidden="true" />
-                    {sub.status === 'paused' ? 'Paused' : `Next delivery: ${format(new Date(sub.next_delivery), 'MMM d')}`}
+                    {sub.status === 'paused' ? 'Paused' : `Next delivery: ${format(parseISO(sub.next_delivery), 'MMM d')}`}
                     {due && ' — due soon'}
                   </span>
                   <span>• every {sub.cadence_days} days</span>
@@ -135,7 +134,7 @@ export function SubscriptionsPanel({
                     onClick={() => deliverNow(sub)}
                     className="px-3 py-1.5 bg-[#0a0a0a] hover:bg-[#e2452a] text-white text-[11px] font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                   >
-                    <FastForward className="w-3 h-3" aria-hidden="true" /> Deliver now — reorder in one click
+                    <FastForward className="w-3 h-3" aria-hidden="true" /> Add one to cart
                   </button>
                 )}
 
@@ -208,45 +207,15 @@ export function SubscriptionsPanel({
             <div className="flex items-center gap-2 text-amber-700">
               <CalendarX className="w-5 h-5" aria-hidden="true" />
               <h3 id="cancel-title" className="text-sm font-bold text-[#0a0a0a]">
-                Before you cancel {cancelTarget.product_name}…
+                Cancel {cancelTarget.product_name}?
               </h3>
             </div>
             <p className="text-xs text-stone-400 leading-relaxed">
-              Most people cancel because of timing, not because the product stopped working. Take one of these instead:
+              Stop future simulated deliveries for this item?
             </p>
-
             <div className="space-y-2">
-              {saveOfferUsed === cancelTarget.id ? (
-                <div className="p-3 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-xs text-emerald-700 font-bold flex items-center gap-2">
-                  <Tag className="w-4 h-4" aria-hidden="true" />
-                  30% off locked in — next delivery pushed 2 weeks so you can use it.
-                </div>
-              ) : (
-                <button
-                  onClick={() => confirmCancel('discount')}
-                  className="w-full p-3 text-left rounded-xl border border-[#0a0a0a] bg-[#f4f4f4] hover:bg-[#ececec] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-                >
-                  <span className="text-xs font-bold text-emerald-700 flex items-center gap-1.5">
-                    <Tag className="w-3.5 h-3.5" aria-hidden="true" /> Take 30% off your next delivery
-                  </span>
-                  <span className="text-[11px] text-stone-400 block mt-0.5">Plus we'll push the next delivery 2 weeks out.</span>
-                </button>
-              )}
-
-              {!saveOfferUsed && (
-                <button
-                  onClick={() => confirmCancel('pause')}
-                  className="w-full p-3 text-left rounded-xl border border-[#e3e3e3] bg-white hover:bg-[#f4f4f4] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-                >
-                  <span className="text-xs font-bold text-[#0a0a0a] flex items-center gap-1.5">
-                    <Pause className="w-3.5 h-3.5" aria-hidden="true" /> Just pause it for now
-                  </span>
-                  <span className="text-[11px] text-stone-400 block mt-0.5">Resume whenever you're ready — nothing is deleted.</span>
-                </button>
-              )}
-
               <button
-                onClick={() => confirmCancel('cancel')}
+                onClick={confirmCancel}
                 className="w-full p-3 text-left rounded-xl border border-red-500/25 bg-red-500/[0.06] hover:bg-red-500/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
               >
                 <span className="text-xs font-bold text-red-600 flex items-center gap-1.5">

@@ -1,3 +1,4 @@
+import { canPurchase } from '../lib/plan';
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { UserProfile, Product, BiohackingCard } from '../types';
@@ -33,6 +34,7 @@ import { createTracker } from '../lib/analytics';
 
 interface MarketplaceProps {
   user: UserProfile;
+  cartIds: string[];
   initialDepartment?: string;
   searchQuery?: string;
   onAddToCart?: (products: Product[], opts?: { isSubscription?: boolean }) => void;
@@ -42,6 +44,7 @@ interface MarketplaceProps {
 
 export function Marketplace({
   user,
+  cartIds,
   initialDepartment = 'all',
   searchQuery = '',
   onAddToCart,
@@ -52,7 +55,7 @@ export function Marketplace({
   const [localSearch, setLocalSearch] = useState<string>(searchQuery);
   const [sortBy, setSortBy] = useState<'featured' | 'grade' | 'price-asc' | 'price-desc' | 'rating'>('featured');
   const [riskFilter, setRiskFilter] = useState<'all' | 'low' | 'medium' | 'high'>('all');
-  const [purchasedIds, setPurchasedIds] = useState<string[]>([]);
+
   const [activeSubCadence, setActiveSubCadence] = useState<{ [productId: string]: boolean }>({});
   
   // Quick View Modal
@@ -61,7 +64,7 @@ export function Marketplace({
   // Consented activity → explainable interest bonus on match scores (see lib/interestProfile.ts).
   const activityTracker = useRef(createTracker());
   const viewedRef = useRef(new Set<string>());
-  const { profile: interests, refresh: refreshInterests } = useInterestProfile(MOCK_PRODUCTS);
+  const { profile: interests, refresh: refreshInterests } = useInterestProfile(MOCK_PRODUCTS, user.id);
   const openQuickView = (product: Product) => {
     // tracker.track is inert unless Product Analytics consent is granted
     activityTracker.current.track('product_view', { productId: product.id, category: product.category }, 'marketplace');
@@ -71,18 +74,6 @@ export function Marketplace({
     }
     setQuickViewProduct(product);
   };
-
-  // Bundle Selector
-  const [bundleChecked, setBundleChecked] = useState<{ [key: string]: boolean }>({
-    'p5': true,
-    'p2': true,
-    'p4': true
-  });
-  const [bundlePurchased, setBundlePurchased] = useState(false);
-  const [vitaminBundlePurchased, setVitaminBundlePurchased] = useState(false);
-
-  // Live countdown timer
-  const [timeLeft, setTimeLeft] = useState({ hours: 4, minutes: 28, seconds: 45 });
 
   useEffect(() => {
     if (initialDepartment) {
@@ -94,21 +85,9 @@ export function Marketplace({
     setLocalSearch(searchQuery);
   }, [searchQuery]);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev.seconds > 0) return { ...prev, seconds: prev.seconds - 1 };
-        if (prev.minutes > 0) return { ...prev, minutes: 59, seconds: 59 };
-        if (prev.hours > 0) return { hours: prev.hours - 1, minutes: 59, seconds: 59 };
-        return { hours: 4, minutes: 0, seconds: 0 };
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
   const handleAddToCart = (product: Product, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    setPurchasedIds(prev => prev.includes(product.id) ? prev : [...prev, product.id]);
+    if (cartIds.includes(product.id) || !canPurchase(product)) return;
     if (onAddToCart) {
       // The card's Subscribe & Save toggle is real: it now carries through to the cart.
       onAddToCart([product], { isSubscription: activeSubCadence[product.id] || false });
@@ -123,26 +102,6 @@ export function Marketplace({
     } else if (onOpenCart) {
       onOpenCart();
     }
-  };
-
-  const executiveBundle: Product = {
-    id: 'bundle-exec',
-    name: 'Executive Neuro-Vascular Resilience Stack',
-    category: 'Executive Stack',
-    description: 'High-purity L-Theanine, Alpha-GPC, Chelation-Grade Magnesium Glycinate, and Micronutrient Hydration. Calibrated to modulate cortisol response and preserve nocturnal deep sleep architecture.',
-    status: 'recommended',
-    riskLevel: 'low',
-    price: 110.00,
-    evidenceData: {
-      confidenceScore: 98,
-      grade: 'A',
-      referenceTitle: 'Synergistic Effects of L-Theanine and Nootropic Precursors in High-Cognitive Load Environments',
-      journal: 'Neuroscience & Executive Health Quarterly',
-      year: 2024,
-      doiOrUrl: 'https://pubmed.ncbi.nlm.nih.gov/18296328/',
-      clinicalRationale: 'Attenuates salivary cortisol AUC by 28% while sustaining executive working memory speed.'
-    },
-    tailoredReason: `Calibrated for ${user.name} to counterbalance elevated HRV strain and sleep deficit.`
   };
 
   const allProducts = MOCK_PRODUCTS;
@@ -166,8 +125,7 @@ export function Marketplace({
       const matchName = p.name.toLowerCase().includes(q);
       const matchDesc = p.description.toLowerCase().includes(q);
       const matchCat = p.category.toLowerCase().includes(q);
-      const matchReason = p.tailoredReason?.toLowerCase().includes(q);
-      if (!matchName && !matchDesc && !matchCat && !matchReason) return false;
+      if (!matchName && !matchDesc && !matchCat) return false;
     }
 
     if (riskFilter !== 'all' && p.riskLevel !== riskFilter) return false;
@@ -217,224 +175,15 @@ export function Marketplace({
 
   const diagnosticProducts = allProducts.filter(p => p.category === 'Diagnostics');
 
-  const bundleItems = [
-    { id: 'p5', product: allProducts.find(p => p.id === 'p5') || allProducts[0], name: 'Executive Nootropic Stack', price: 65.00 },
-    { id: 'p2', product: allProducts.find(p => p.id === 'p2') || allProducts[1], name: 'Magnesium Glycinate (Elemental 400mg)', price: 25.00 },
-    { id: 'p4', product: allProducts.find(p => p.id === 'p4') || allProducts[2], name: 'Electrolyte Balance Complex', price: 30.00 },
-  ];
-  const totalBundleOriginalPrice = bundleItems.reduce((sum, item) => bundleChecked[item.id] ? sum + item.price : sum, 0);
-  const bundleDiscountPrice = (totalBundleOriginalPrice * 0.85).toFixed(2);
-
-  const handleAddAllVitamins = () => {
-    const keyVitamins = vitaminProducts.slice(0, 5);
-    setVitaminBundlePurchased(true);
-    setPurchasedIds(prev => [...new Set([...prev, ...keyVitamins.map(v => v.id)])]);
-    if (onAddToCart) {
-      onAddToCart(keyVitamins);
-    }
-  };
-
   return (
-    <div className="space-y-10 pb-16">
-
-      {/* ======================================================== */}
-      {/* 1. SOFT EDITORIAL HERO CURATION                          */}
-      {/* ======================================================== */}
-      <div className="bg-white rounded-2xl p-6 sm:p-8 md:p-10 border border-[#e3e3e3] flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
-        
-        <div className="space-y-3.5 max-w-2xl">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="badge-warm">
-              Curated Protocol
-            </span>
-            <span className="badge-clinical">
-              Tailored for {user.name}
-            </span>
-            <span className="badge-neutral">
-              {user.lifestylePersona}
-            </span>
-          </div>
-
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[#0a0a0a] leading-tight font-serif-title">
-            Executive Neuro-Vascular &amp; Cellular Recovery Stack
-          </h1>
-          
-          <p className="text-xs sm:text-sm text-stone-400 leading-relaxed font-normal">
-            A targeted four-pillar regimen formulated to modulate acute sympathetic tone, support restorative deep sleep architecture, and preserve executive cognitive endurance under sustained load.
-          </p>
-
-          <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-stone-400">
-            <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-md border border-[#e3e3e3] font-mono text-[11px] font-medium text-[#0a0a0a]">
-              <Clock className="w-3.5 h-3.5 text-amber-700" />
-              <span>Curated window closes in {String(timeLeft.hours).padStart(2, '0')}h : {String(timeLeft.minutes).padStart(2, '0')}m : {String(timeLeft.seconds).padStart(2, '0')}s</span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <div className="w-28 bg-white rounded-full h-1.5 overflow-hidden">
-                <div className="bg-[#0a0a0a] h-full rounded-full w-[82%]" />
-              </div>
-              <span className="text-[11px] text-stone-400 font-medium">82% Claimed</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Buy Box */}
-        <div className="bg-white p-5 rounded-xl border border-[#e3e3e3] shadow-xs w-full lg:w-76 flex-shrink-0 space-y-3">
-          <div className="flex items-baseline justify-between border-b border-[#e3e3e3] pb-2.5">
-            <div>
-              <span className="text-2xl font-bold text-[#0a0a0a]">$110.00</span>
-              <span className="text-xs text-stone-500 line-through ml-2 font-mono">$170.00</span>
-            </div>
-            <span className="text-[11px] font-semibold text-amber-700 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/25">
-              Save 35%
-            </span>
-          </div>
-
-          <div className="text-xs space-y-1.5 text-stone-400">
-            <div className="flex items-center gap-1.5 text-emerald-700 font-semibold">
-              <Truck className="w-3.5 h-3.5" />
-              <span>Complimentary cold-chain delivery</span>
-            </div>
-            <p className="text-[11px] text-stone-400">
-              Dispatch tomorrow morning for confirmed members.
-            </p>
-            <div className="flex items-center gap-1.5 text-[#0a0a0a] text-[11px] font-medium">
-              <CheckCircle2 className="w-3.5 h-3.5 text-stone-400" />
-              <span>In stock. Verified 3rd-party purity tested.</span>
-            </div>
-          </div>
-
-          <div className="pt-2 space-y-2">
-            <button
-              onClick={() => handleAddToCart(executiveBundle)}
-              className={cn(
-                "w-full py-2.5 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer",
-                purchasedIds.includes(executiveBundle.id)
-                  ? "bg-[#0a0a0a] text-white"
-                  : "btn-ink"
-              )}
-            >
-              {purchasedIds.includes(executiveBundle.id) ? (
-                <>
-                  <Check className="w-3.5 h-3.5" />
-                  <span>Added to Active Regimen</span>
-                </>
-              ) : (
-                <>
-                  <ShoppingCart className="w-3.5 h-3.5" />
-                  <span>Add Stack to Cart</span>
-                </>
-              )}
-            </button>
-
-            <button
-              onClick={() => handleQuickBuy(executiveBundle)}
-              className="w-full py-2 px-3 rounded-lg text-xs font-semibold btn-stone transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Zap className="w-3.5 h-3.5 text-amber-700" />
-              <span>1-Click Instant Order</span>
-            </button>
-          </div>
-
-          <p className="text-[10px] text-stone-500 text-center flex items-center justify-center gap-1">
-            <ShieldCheck className="w-3 h-3 text-stone-400" /> Physician reviewed &amp; cGMP audited
-          </p>
-        </div>
-      </div>
-
-      {/* ======================================================== */}
-      {/* 2. FOUR QUIET DISCOVERY CARDS                            */}
-      {/* ======================================================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="soft-card p-4 flex flex-col justify-between space-y-3">
-          <div>
-            <span className="badge-flag mb-2">
-              Biomarker Focus
-            </span>
-            <h3 className="text-xs font-bold text-[#0a0a0a] leading-snug">
-              ApoB &amp; hs-CRP Modulation
-            </h3>
-            <p className="text-[11px] text-stone-400 mt-1 leading-relaxed">
-              Arterial inflammatory markers show room for optimization. Bergamot &amp; high-EPA Omega-3 recommended.
-            </p>
-          </div>
-          <button
-            onClick={() => setActiveDepartment('vitamins')}
-            className="text-xs font-semibold text-[#0a0a0a] hover:text-black flex items-center gap-1 pt-1 cursor-pointer"
-          >
-            <span>View Cardiovascular Stacks</span>
-            <ChevronRight className="w-3 h-3" />
-          </button>
-        </div>
-
-        <div className="soft-card p-4 flex flex-col justify-between space-y-3">
-          <div>
-            <span className="badge-warm mb-2">
-              Refill Notice (4 Days)
-            </span>
-            <h3 className="text-xs font-bold text-[#0a0a0a] leading-snug">
-              Magnesium Glycinate 400mg
-            </h3>
-            <p className="text-[11px] text-stone-400 mt-1 leading-relaxed">
-              Estimated supply depletes in 4 days. Auto-refill with Subscribe &amp; Save (15% off).
-            </p>
-          </div>
-          <button
-            onClick={() => {
-              const mg = allProducts.find(p => p.id === 'p2');
-              if (mg) handleAddToCart(mg);
-            }}
-            className="text-xs font-semibold text-[#0a0a0a] hover:text-black flex items-center gap-1 pt-1 cursor-pointer"
-          >
-            <span>1-Click Refill ($21.25)</span>
-            <ChevronRight className="w-3 h-3" />
-          </button>
-        </div>
-
-        <div className="soft-card p-4 flex flex-col justify-between space-y-3">
-          <div>
-            <span className="badge-clinical mb-2">
-              Clinical Protocol
-            </span>
-            <h3 className="text-xs font-bold text-[#0a0a0a] leading-snug">
-              5-Pillar Essential Vitamins
-            </h3>
-            <p className="text-[11px] text-stone-400 mt-1 leading-relaxed">
-              Liposomal D3+K2, Methyl-B12, High-EPA Omega-3, Liposomal C &amp; Ubiquinol CoQ10.
-            </p>
-          </div>
-          <button
-            onClick={handleAddAllVitamins}
-            className="text-xs font-semibold text-[#0a0a0a] hover:text-black flex items-center gap-1 pt-1 cursor-pointer"
-          >
-            <span>Add 5-Pillar Bundle ($165)</span>
-            <ChevronRight className="w-3 h-3" />
-          </button>
-        </div>
-
-        <div className="soft-card p-4 flex flex-col justify-between space-y-3">
-          <div>
-            <span className="badge-neutral mb-2">
-              Diagnostic Panel
-            </span>
-            <h3 className="text-xs font-bold text-[#0a0a0a] leading-snug">
-              Epigenetic Biological Age Panel
-            </h3>
-            <p className="text-[11px] text-stone-400 mt-1 leading-relaxed">
-              Assesses Horvath DNA methylation clock and 42 cellular senescence markers.
-            </p>
-          </div>
-          <button
-            onClick={() => setActiveDepartment('diagnostics')}
-            className="text-xs font-semibold text-[#0a0a0a] hover:text-black flex items-center gap-1 pt-1 cursor-pointer"
-          >
-            <span>Explore Diagnostic Kits</span>
-            <ChevronRight className="w-3 h-3" />
-          </button>
-        </div>
-      </div>
-
-      {/* ======================================================== */}
+    <div className="space-y-6 pb-16">
+      <section className="bg-[#122f29] text-white p-6 rounded-2xl space-y-3">
+        <p className="uppercase tracking-wider text-emerald-200 text-xs">Keel · Test store</p>
+        <h1 className="text-2xl font-semibold">Explore your options</h1>
+        <p className="text-sm">{user.goals?.length ? user.goals.join(' · ') : 'Choose goals in Profile to personalize this list.'}</p>
+        {interests?.categories[0] && <p className="text-sm">Recent interest · {interests.categories[0].category} from {interests.events} shopping actions. Manage this in Privacy &amp; Consent.</p>}
+        <p className="text-xs">Scores reflect preferences only. No payment or shipment. Check changes with your clinician.</p>
+      </section>
       {/* 3. SOFT DEPARTMENT FILTER PILLS & CONTROLS TOOLBAR       */}
       {/* ======================================================== */}
       <div className="bg-white rounded-xl border border-[#e3e3e3] p-3 space-y-3">
@@ -548,7 +297,7 @@ export function Marketplace({
             <span className="text-xs font-normal text-stone-500 font-mono">({filteredProducts.length})</span>
           </h2>
           <span className="text-xs text-stone-400 flex items-center gap-1">
-            <Truck className="w-3.5 h-3.5 text-stone-400" /> Cold-chain courier eligible
+            <Truck className="w-3.5 h-3.5 text-stone-400" /> Simulation only
           </span>
         </div>
 
@@ -557,8 +306,8 @@ export function Marketplace({
             const basePrice = product.price || 45.00;
             const isSub = activeSubCadence[product.id] || false;
             const price = isSub ? basePrice * 0.85 : basePrice;
-            const isPurchased = purchasedIds.includes(product.id);
-            const grade = product.evidenceData?.grade || 'A';
+            const isPurchased = cartIds.includes(product.id);
+            const grade = product.evidenceData?.grade || 'Unrated';
             const match = matchScores[product.id] ?? { score: 50, reasons: [] as string[] };
 
             return (
@@ -612,7 +361,7 @@ export function Marketplace({
                       <span className="text-[10px] text-stone-500 px-1.5 py-0.5">{match.score}% match</span>
                     )}
                     {match.reasons[0] && (
-                      <span className="text-[10px] text-stone-400 truncate">— {match.reasons[0]}</span>
+                      <span className="text-[10px] text-stone-600">— {match.reasons.join(" · ")}</span>
                     )}
                   </div>
 
@@ -620,12 +369,6 @@ export function Marketplace({
                     {product.description}
                   </p>
 
-                  {product.tailoredReason && (
-                    <div className="mt-2.5 p-2 bg-white border border-[#e3e3e3] rounded-lg text-[11px] text-stone-300 leading-tight flex items-start gap-1.5">
-                      <Sparkles className="w-3 h-3 text-amber-700 flex-shrink-0 mt-0.5" />
-                      <span>{product.tailoredReason}</span>
-                    </div>
-                  )}
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-[#e3e3e3] space-y-2">
@@ -641,11 +384,11 @@ export function Marketplace({
                       )}
                     </div>
                     <span className="text-[10px] text-stone-400 bg-white px-1.5 py-0.5 rounded font-medium">
-                      Next-Day AM
+                      Simulation
                     </span>
                   </div>
 
-                  {/* Subscribe & Save Toggle */}
+                  {canPurchase(product) ? <>
                   <label className="flex items-center justify-between p-1.5 bg-white hover:bg-[#f4f4f4] rounded-lg border border-[#e3e3e3] text-xs cursor-pointer select-none transition-colors">
                     <div className="flex items-center gap-1.5">
                       <input
@@ -671,6 +414,7 @@ export function Marketplace({
                   {/* Buttons */}
                   <div className="grid grid-cols-2 gap-1.5 pt-1">
                     <button
+                      disabled={isPurchased}
                       onClick={(e) => handleAddToCart(product, e)}
                       className={cn(
                         "py-2 px-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer",
@@ -697,10 +441,11 @@ export function Marketplace({
                       className="py-2 px-2 rounded-lg text-xs font-semibold btn-stone transition-all flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <Zap className="w-3 h-3 text-amber-700" />
-                      <span>1-Click Order</span>
+                      <span>Review cart</span>
                     </button>
                   </div>
 
+                  </> : <p className="text-xs font-semibold">For clinician review only</p>}
                   <button
                     onClick={() => openQuickView(product)}
                     className="w-full text-center text-[11px] font-medium text-stone-400 hover:text-[#0a0a0a] py-0.5 transition-colors flex items-center justify-center gap-1 cursor-pointer"
@@ -712,84 +457,6 @@ export function Marketplace({
               </div>
             );
           })}
-        </div>
-      </div>
-
-      {/* ======================================================== */}
-      {/* 5. FREQUENTLY PAIRED REGIMEN BUNDLE                      */}
-      {/* ======================================================== */}
-      <div className="soft-card p-5 md:p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <span className="badge-warm mb-1">
-              Paired Synergy Protocol (Save 15%)
-            </span>
-            <h3 className="text-sm font-bold text-[#0a0a0a] mt-1">
-              Frequently Paired Together: Executive Anti-Burnout Protocol
-            </h3>
-          </div>
-          <span className="text-xs text-emerald-700 font-medium hidden sm:inline">
-            Complimentary Cold-Chain Shipping
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-2 space-y-2">
-            {bundleItems.map(item => (
-              <label
-                key={item.id}
-                className="flex items-center gap-3 p-3 bg-white hover:bg-[#f4f4f4] rounded-xl border border-[#e3e3e3] cursor-pointer transition-colors"
-              >
-                <input
-                  type="checkbox"
-                  checked={bundleChecked[item.id] || false}
-                  onChange={(e) => setBundleChecked(prev => ({ ...prev, [item.id]: e.target.checked }))}
-                  className="w-3.5 h-3.5 accent-orange-500 rounded"
-                />
-                <div className="flex-1 flex justify-between items-center text-xs">
-                  <span className="font-semibold text-[#0a0a0a]">{item.name}</span>
-                  <span className="font-semibold text-[#0a0a0a]">${item.price.toFixed(2)}</span>
-                </div>
-              </label>
-            ))}
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-[#e3e3e3] flex flex-col justify-between space-y-3">
-            <div>
-              <span className="text-xs text-stone-400 block">Bundle Total:</span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-xl font-bold text-[#0a0a0a]">${bundleDiscountPrice}</span>
-                <span className="text-xs text-stone-500 line-through font-mono">${totalBundleOriginalPrice.toFixed(2)}</span>
-                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-500/10 px-1.5 py-0.5 rounded">Save 15%</span>
-              </div>
-            </div>
-
-            <button
-              onClick={() => {
-                setBundlePurchased(true);
-                const selected = bundleItems.filter(i => bundleChecked[i.id]).map(i => i.product);
-                if (onAddToCart) onAddToCart(selected);
-              }}
-              className={cn(
-                "w-full py-2.5 px-4 rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer",
-                bundlePurchased
-                  ? "bg-[#0a0a0a] text-white"
-                  : "btn-ink"
-              )}
-            >
-              {bundlePurchased ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-white" />
-                  Added All 3 to Regimen
-                </>
-              ) : (
-                <>
-                  <ShoppingCart className="w-3.5 h-3.5 text-white" />
-                  Add All 3 to Cart (${bundleDiscountPrice})
-                </>
-              )}
-            </button>
-          </div>
         </div>
       </div>
 
@@ -915,10 +582,10 @@ export function Marketplace({
               <div className="pt-3 border-t border-[#e3e3e3] flex items-center justify-between gap-3">
                 <div>
                   <span className="text-xl font-bold text-[#0a0a0a]">${(quickViewProduct.price || 49.00).toFixed(2)}</span>
-                  <span className="text-xs text-stone-500 block">Complimentary cold-chain delivery</span>
+                  <span className="text-xs text-stone-500 block">Simulated delivery</span>
                 </div>
 
-                <div className="flex gap-2">
+                {canPurchase(quickViewProduct) && <div className="flex gap-2">
                   <button
                     onClick={() => {
                       handleAddToCart(quickViewProduct);
@@ -938,9 +605,9 @@ export function Marketplace({
                     className="py-2 px-4 rounded-lg font-semibold text-xs btn-stone flex items-center gap-1.5 cursor-pointer"
                   >
                     <Zap className="w-3.5 h-3.5 text-amber-700" />
-                    <span>1-Click Order</span>
+                    <span>Review cart</span>
                   </button>
-                </div>
+                </div>}
               </div>
             </motion.div>
           </div>
