@@ -225,12 +225,57 @@ test('subscriptions — pause, resume, skip, cadence and cancel all confirm firs
 test('calendar by voice — add with a time, then it is on the agenda', () => {
   const s = persona('u1');
   const ask = chat(s, 'Add a 3 p.m. meeting called vendor call');
-  assert.match(ask.text, /Add “vendor call” at 3 p\.m\. today\?/);
+  assert.match(ask.text, /Add “Vendor call” at 3 p\.m\. today\?/);
   const yes = chat(s, 'Yes');
   assert.equal(yes.action?.type, 'add-event');
   if (yes.action?.type === 'add-event') assert.equal(yes.action.event.kind, 'meeting');
-  assert.match(chat(s, "What's on my calendar?").text, /3 p\.m\. vendor call/);
+  assert.match(chat(s, "What's on my calendar?").text, /3 p\.m\. Vendor call/);
   assert.match(chat(s, 'What about tomorrow?').text, /Nothing is on your calendar tomorrow/);
+});
+
+test('calendar — a named day is honoured, the event name stays clean, and it can be removed by name alone', () => {
+  const s = persona('u1');
+  const ask = chat(s, 'Add a meeting called Demo Sync tomorrow at 3pm');
+  assert.match(ask.text, /Add “Demo Sync” at 3 p\.m\. tomorrow\?/, ask.text);
+  const yes = chat(s, 'Yes');
+  assert.equal(yes.action?.type, 'add-event');
+  if (yes.action?.type === 'add-event') {
+    const at = new Date(yes.action.event.starts_at);
+    assert.equal(at.getHours(), 15);
+    assert.equal(Math.round((new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime() - new Date(s.now.getFullYear(), s.now.getMonth(), s.now.getDate()).getTime()) / 86_400_000), 1, 'one day ahead');
+  }
+  assert.match(chat(s, 'What is on my calendar tomorrow?').text, /Tomorrow: 3 p\.m\. Demo Sync/);
+  assert.doesNotMatch(chat(s, "What's on my calendar?").text, /Demo Sync/, 'today is untouched');
+  const remove = chat(s, 'Remove Demo Sync');
+  assert.match(remove.text, /Remove Demo Sync at 3 p\.m\. tomorrow\?/, remove.text);
+  assert.equal(chat(s, 'Yes').action?.type, 'remove-event');
+  assert.match(chat(s, 'What about tomorrow?').text, /Nothing is on your calendar tomorrow/);
+});
+
+test('calendar — phrasings that used to give the wrong name or the wrong day', () => {
+  const cases: [string, string, number][] = [
+    ['Add Demo Sync at 3pm tomorrow', 'Demo Sync', 15],
+    ['put my flight to Madrid at 6pm tomorrow', 'Flight to Madrid', 18],
+    ['add lunch with Sam at noon', 'Lunch with Sam', 12],
+    ['schedule a dentist appointment on friday at 9:30 am', 'Dentist appointment', 9],
+    ['add a call with the team at 3', 'Call with the team', 15],
+    ['add a meeting with the team at 3pm', 'Meeting with the team', 15],
+    ['Add a meeting at 3pm called Vendor call', 'Vendor call', 15],
+    ['create a 7 a.m. workout called easy spin', 'Easy spin', 7],
+  ];
+  for (const [text, title, hour] of cases) {
+    const reply = chat(persona('u1'), text);
+    assert.ok(reply.text.startsWith(`Add “${title}” at `), `${text} → ${reply.text}`);
+    assert.equal(reply.pending?.kind, 'confirm', text);
+    if (reply.pending?.kind === 'confirm' && reply.pending.action.type === 'add-event') {
+      assert.equal(new Date(reply.pending.action.event.starts_at).getHours(), hour, text);
+    }
+  }
+  // An event added later the same day is read back as still ahead, with honest tense.
+  const evening = persona('u1', 20);
+  chat(evening, 'Add a meeting called late review at 9pm');
+  chat(evening, 'Yes');
+  assert.match(chat(evening, "What's on my calendar?").text, /Earlier today: [\s\S]*Still ahead: 9 p\.m\. Late review/);
 });
 
 test('a preference is saved only after confirmation and never touches the regimen', () => {

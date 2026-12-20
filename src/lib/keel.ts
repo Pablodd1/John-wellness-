@@ -223,47 +223,107 @@ function deviceFrom(t: string): NonNullable<UserProfile['device']> | null {
   return null;
 }
 
-function parseEvent(t: string, now: Date): Pick<CalendarEvent, 'title' | 'starts_at' | 'kind'> | null {
-  // "at 3", "at 15:30", "3 p.m." — a bare number needs "at"/"for" in front of it
-  const m = /\b(?:at|for) (\d{1,2})(?::(\d{2}))?\b/.exec(t) ?? /\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)\b/.exec(t);
-  if (!m) return null;
-  let hour = Number(m[1]) % 24;
-  if (/p/i.test(m[3] ?? '') && hour < 12) hour += 12;
-  if (/a/i.test(m[3] ?? '') && hour === 12) hour = 0;
-  const minute = Number(m[2] ?? 0);
-  if (minute > 59) return null;
-  const endOfTime = t.indexOf(m[0]) + m[0].length;
-  const afterRaw = t.slice(endOfTime).trim();
-  const named = /\b(?:called|named|titled) (.+)$/.exec(afterRaw);
-  const filler = /\b(add|create|put|schedule|set up|block|a|an|new|my|the|to|on|calendar|for today|today|please)\b/g;
-  const lead = /^(?:meeting|task|event|appointment|reminder|session|workout|ride|call)\s+/;
-  const after = afterRaw.replace(lead, '').trim();
-  const before = t.slice(0, t.indexOf(m[0])).replace(filler, ' ').replace(lead, '').replace(/\s+/g, ' ').trim();
-  const title = (named?.[1] ?? (after || before) ?? '').replace(/^['"]|['"]$/g, '').trim().slice(0, 80);
-  const kind: CalendarEvent['kind'] = /\b(ride|run|workout|training|gym|swim|session)\b/.test(t) ? 'training'
-    : /\b(appointment|visit|clinic|dentist|telehealth)\b/.test(t) ? 'appointment'
-      : /\b(meeting|call|sync|stand-?up|review|interview|presentation)\b/.test(t) ? 'meeting' : 'personal';
-  const at = new Date(now);
-  at.setHours(hour, minute, 0, 0);
-  return { title: title || (kind === 'training' ? 'Training session' : kind === 'appointment' ? 'Appointment' : 'New event'), starts_at: at.toISOString(), kind };
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const DAY_PHRASE = /\b(?:on\s+)?(?:today|tonight|tomorrow|this (?:morning|afternoon|evening)|next (?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)|(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,2}(?:st|nd|rd|th)?|the \d{1,2}(?:st|nd|rd|th))\b/i;
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** Which day a sentence points at, as an offset from today; null when it names no day. */
+function dayOffset(t: string, now: Date): number | null {
+  if (/\b(?:today|tonight|this (?:morning|afternoon|evening))\b/i.test(t)) return 0;
+  if (/\btomorrow\b/i.test(t)) return 1;
+  const weekday = /\b(next )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i.exec(t);
+  if (weekday) {
+    const ahead = (WEEKDAYS.indexOf(weekday[2].toLowerCase()) - now.getDay() + 7) % 7;
+    return weekday[1] && ahead === 0 ? 7 : ahead;
+  }
+  const month = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})(?:st|nd|rd|th)?\b/i.exec(t);
+  const ordinal = /\bthe (\d{1,2})(?:st|nd|rd|th)\b/i.exec(t);
+  if (month || ordinal) {
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let date = month
+      ? new Date(now.getFullYear(), MONTHS.indexOf(month[1].toLowerCase()), Number(month[2]))
+      : new Date(now.getFullYear(), now.getMonth(), Number(ordinal![1]));
+    if (Number.isNaN(date.getTime()) || date.getDate() !== Number(month ? month[2] : ordinal![1])) return null;
+    if (date < today) {
+      date = month
+        ? new Date(date.getFullYear() + 1, date.getMonth(), date.getDate())      // that date has passed this year
+        : new Date(date.getFullYear(), date.getMonth() + 1, date.getDate());      // that day of the month has passed
+    }
+    return Math.round((date.getTime() - today.getTime()) / 86_400_000);
+  }
+  return null;
 }
 
-/** The event a sentence points at: by clock time ("the 12:30 meeting", "noon") or by name. */
+/** "today" / "tomorrow" / the weekday and date of any further day. */
+function dayLabel(day: Date, now: Date): string {
+  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const offset = Math.round((startOf(day) - startOf(now)) / 86_400_000);
+  return offset === 0 ? 'today' : offset === 1 ? 'tomorrow' : format(day, 'EEEE, MMM d');
+}
+
+// The words in front of a new event's name: "add", an article, the kind of event (only when a name follows), "called".
+const EVENT_KINDS = 'meeting|event|task|appointment|reminder|session|workout|ride|run|class|check-?in';
+const EVENT_HEAD = new RegExp(`^\\s*(?:please\\s+)?(?:can you\\s+|could you\\s+)?(?:add|create|schedule|put|block|set up|make|new)\\s+(?:(?:a|an|the|my|new|another)\\s+)?(?:(?:${EVENT_KINDS})(?!\\s+(?:with|for|to|at)\\b)\\s+(?=\\S))?(?:(?:called|named|titled)\\s+)?`, 'i');
+const EVENT_LEAD = new RegExp(`^(?:(?:a|an|the|my)\\s+)?(?:(?:${EVENT_KINDS})(?!\\s+(?:with|for|to|at)\\b)\\s+(?=\\S))?(?:(?:called|named|titled)\\s+)?`, 'i');
+const TAIL_DAY = new RegExp(`\\s+${DAY_PHRASE.source}\\s*$`, 'i');
+
+function parseEvent(t: string, now: Date): Pick<CalendarEvent, 'title' | 'starts_at' | 'kind'> | null {
+  const s = ` ${t.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim()} `;
+  // "at 3", "at 15:30", "3 p.m.", "3:30pm", "noon" — a bare number needs "at", "for" or an a.m./p.m. marker
+  const time = /\b(?:at|for|@)\s*(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?\b/i.exec(s)
+    ?? /\b(?:at|for|@)\s*(noon|midnight)\b/i.exec(s)
+    ?? /\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)\b/i.exec(s)
+    ?? /\b(noon|midnight)\b/i.exec(s);
+  if (!time) return null;
+  const named = /^no|^mid/.test(time[1]) ? time[1].toLowerCase() : '';
+  let hour = named === 'noon' ? 12 : named === 'midnight' ? 0 : Number(time[1]);
+  const minute = named ? 0 : Number(time[2] ?? 0);
+  const marker = (time[3] ?? '').toLowerCase();
+  if (minute > 59 || hour > 23) return null;
+  if (/^p/.test(marker) && hour < 12) hour += 12;           // 3 p.m.
+  if (/^a/.test(marker) && hour === 12) hour = 0;           // 12 a.m.
+  if (!marker && hour >= 1 && hour <= 7) hour += 12;        // "at 3" means the afternoon
+  const at = addDays(new Date(now), dayOffset(t, now) ?? 0);
+  at.setHours(hour, minute, 0, 0);
+  // The name is what precedes the time ("a meeting called Demo Sync at 3"), else what follows it ("at 3 p.m. called Demo Sync").
+  const clean = (part: string) => part.replace(TAIL_DAY, '').replace(/^[\s.,;:]+/, '').replace(EVENT_HEAD, '').replace(EVENT_LEAD, '').replace(/^\s*(?:called|named|titled)\s+/i, '').replace(/[.?!]+$/, '').replace(/^['"]|['"]$/g, '').replace(/\s+/g, ' ').trim();
+  const headTitle = clean(s.slice(0, time.index));
+  const tailTitle = clean(s.slice(time.index + time[0].length));
+  const bareKind = new RegExp(`^(?:${EVENT_KINDS})$`, "i").test(headTitle);
+  const title = (!bareKind && headTitle) || tailTitle || headTitle;
+  const kind: CalendarEvent['kind'] = /\b(ride|run|workout|training|gym|swim|session)\b/i.test(t) ? 'training'
+    : /\b(appointment|visit|clinic|dentist|telehealth)\b/i.test(t) ? 'appointment'
+      : /\b(meeting|call|sync|stand-?up|review|interview|presentation|lunch|dinner)\b/i.test(t) ? 'meeting' : 'personal';
+  const name = title.charAt(0).toUpperCase() + title.slice(1).slice(0, 79);
+  return { title: name || (kind === 'training' ? 'Training session' : kind === 'appointment' ? 'Appointment' : 'New event'), starts_at: at.toISOString(), kind };
+}
+
+/** The event a sentence points at: by clock time ("the 12:30 meeting", "noon") or by name — on the day the
+ *  sentence names; with no day named, today first and then later events in time order. */
 function findEvent(user: UserProfile, now: Date, t: string): CalendarEvent | undefined {
-  const events = eventsOn(user, now);
-  if (/\bnoon\b/.test(t)) {
-    const noon = events.find((e) => new Date(e.starts_at).getHours() === 12);
+  const named = dayOffset(t, now);
+  const pool = named === null
+    ? [...eventsOn(user, now), ...(user.calendar ?? []).filter((e) => new Date(e.starts_at) >= addDays(now, 1)).sort((a, b) => a.starts_at.localeCompare(b.starts_at))]
+    : eventsOn(user, addDays(now, named));
+  if (/\bnoon\b/i.test(t)) {
+    const noon = pool.find((e) => new Date(e.starts_at).getHours() === 12);
     if (noon) return noon;
   }
-  const time = /\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?\b/.exec(t);
+  const time = /\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?\b/i.exec(t);
   if (time) {
-    const byTime = events.find((e) => {
+    const byTime = pool.find((e) => {
       const d = new Date(e.starts_at);
       return d.getHours() % 12 === Number(time[1]) % 12 && (!time[2] || d.getMinutes() === Number(time[2]));
     });
     if (byTime) return byTime;
   }
-  return events.find((e) => t.includes(` ${e.title.toLowerCase()}`));
+  return pool.find((e) => t.includes(` ${e.title.toLowerCase()}`));
+}
+
+/** What a given day holds, in time order (no tense: used for tomorrow and later days). */
+function agendaOn(user: UserProfile, day: Date): string {
+  const events = eventsOn(user, day);
+  return events.length ? listOf(events.map((e) => `${clockOf(e.starts_at)} ${e.title}`)) : 'nothing';
 }
 
 export function respond(text: string, state: KeelState): KeelReply {
@@ -311,9 +371,11 @@ export function respond(text: string, state: KeelState): KeelReply {
   if (bareWhy || (/^\s*why\b/.test(t) && t.length < 44 && !/(ride|session|workout|train|easy|lunch|noon|pack|buy|lab|blood|dna|order|cart|hrv|sleep|goal|price|cost)/.test(t))) {
     return say(explain(last?.topic), { topic: last?.topic });
   }
-  if (/\b(what about|and) tomorrow\b|\btomorrow'?s plan\b|\bwhat is (on|planned for) tomorrow\b/.test(t)) {
-    const events = eventsOn(user, addDays(now, 1));
-    return say(events.length ? `Tomorrow: ${listOf(events.map((e) => `${clockOf(e.starts_at)} ${e.title}`))}.` : 'Nothing is on your calendar tomorrow.', { topic: 'day' });
+  const namedDay = dayOffset(t, now);
+  if (namedDay !== null && /\bwhat(?:'s| is)? (?:about|on|planned for)\b|\b(?:tomorrow|tonight|today|\w+day)'?s (?:plan|calendar|agenda|schedule)\b|\banything (?:on|scheduled|planned)\b/.test(t)) {
+    const day = addDays(now, namedDay);
+    const list = agendaOn(user, day);
+    return say(namedDay === 0 ? agenda(user, now) : list === 'nothing' ? `Nothing is on your calendar ${dayLabel(day, now)}.` : `${cap(dayLabel(day, now))}: ${list}.`, { topic: 'day' });
   }
   if (/\b(say that again|repeat( that)?|come again|one more time)\b/.test(t) && last) return say(last.text);
 
@@ -379,19 +441,25 @@ export function respond(text: string, state: KeelState): KeelReply {
     return say(`If you skipped ${target.title} at ${clockOf(target.starts_at)}, nothing else on your calendar moves. ${gone.length ? `This reminder would go away: “${gone.join(' ')}”.` : 'The rest of today’s plan stays the same.'} I haven’t changed anything — say “remove ${target.title.toLowerCase()}” if you want it deleted.`,
       { topic: 'lunch', eventId: target.id });
   }
-  if (wantsRemove && /\b(meeting|event|task|appointment|call)\b/.test(t) && !/\b(subscription|auto-?delivery|cart|pack)\b/.test(t)) {
+  const calendarEdit = !/\b(subscription|auto-?delivery|cart|pack|order|goal|device|reading|lab)\b/.test(t);
+  if (wantsRemove && calendarEdit && (event || /\b(meeting|event|task|appointment|call|calendar)\b/.test(t))) {
     if (!event) return say('Which event? Tell me its time or name, for example “remove the 12:30 meeting”.');
+    const day = new Date(event.starts_at);
+    const today = isSameDay(day, now);
+    const when = `${clockOf(event.starts_at)} ${today ? 'today' : dayLabel(day, now)}`;
     const rest = { ...user, calendar: (user.calendar ?? []).filter((e) => e.id !== event.id) };
-    return say(`Remove ${event.title} at ${clockOf(event.starts_at)} from today’s calendar?`, {
-      pending: confirm({ type: 'remove-event', eventId: event.id }, `remove ${event.title}`, `Removed ${event.title}. ${agenda(rest, now)}`),
+    return say(`Remove ${event.title} at ${when}?`, {
+      pending: confirm({ type: 'remove-event', eventId: event.id }, `remove ${event.title}`, today ? `Removed ${event.title}. ${agenda(rest, now)}` : `Removed ${event.title} ${dayLabel(day, now)}.`),
       eventId: event.id, topic: 'calendar',
     });
   }
-  if (wantsAddEvent && /\b(meeting|event|task|appointment|reminder|calendar|call|ride|session|workout)\b/.test(t) && !/\b(cart|pack)\b/.test(t)) {
-    const parsed = parseEvent(t, now);
-    if (!parsed) return say('What time? For example, “add a 3 p.m. meeting called vendor call”.');
-    return say(`Add “${parsed.title}” at ${clockOf(parsed.starts_at)} today?`, {
-      pending: confirm({ type: 'add-event', event: { ...parsed, location: null, id: crypto.randomUUID() } }, `add ${parsed.title}`, `Added ${parsed.title} at ${clockOf(parsed.starts_at)}.`),
+  const pointsAtTime = /\b(?:at|for|@)\s*\d|\d\s*[ap]\.?m\.?|\bnoon\b|\bmidnight\b/.test(t) || dayOffset(t, now) !== null;
+  if (wantsAddEvent && calendarEdit && (/\b(meeting|event|task|appointment|reminder|calendar|call|ride|session|workout|flight|trip|lunch|dinner|class)\b/.test(t) || pointsAtTime)) {
+    const parsed = parseEvent(text, now);
+    if (!parsed) return say('What time? For example, “add a meeting called vendor call at 3 p.m.”.');
+    const when = `${clockOf(parsed.starts_at)} ${dayLabel(new Date(parsed.starts_at), now)}`;
+    return say(`Add “${parsed.title}” at ${when}?`, {
+      pending: confirm({ type: 'add-event', event: { ...parsed, location: null, id: crypto.randomUUID() } }, `add ${parsed.title}`, `Added ${parsed.title} at ${when}.`),
       topic: 'calendar',
     });
   }
