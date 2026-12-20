@@ -6,7 +6,9 @@ import { canPurchase, coachContext, demoProfile, memberProfile, today, scheduled
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { fmt } from './lib/money';
+import { packMetaFor, priceCartItems } from './lib/cartPricing';
 import { motion, AnimatePresence } from 'motion/react';
 import { SYNTHETIC_USERS, MOCK_PRODUCTS, BIOHACKING_PROTOCOLS } from './data';
 import { UserProfile, Product, TelemedicineMode } from './types';
@@ -189,6 +191,9 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
 
   // Cart
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  // The app's one price calculation for the cart, plus the pack metadata its lines need.
+  const packs = useMemo(() => packMetaFor(activeUser), [activeUser]);
+  const cartPrice = useMemo(() => priceCartItems(cartItems, packs), [cartItems, packs]);
 
   // URL Hash Deep-linking
   useEffect(() => {
@@ -473,23 +478,17 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
   // Keep VoiceLayer cart state synchronized with React cartItems
   useEffect(() => {
     const w = window as unknown as { VoiceLayer?: { setCart?: (c: unknown) => void } };
-    const count = cartItems.reduce((acc, item) => acc + item.quantity, 0);
-    const totalVal = cartItems.reduce((sum, item) => {
-      const base = item.product.price || 49.0;
-      const price = item.isSubscription ? base * 0.85 : base;
-      return sum + price * item.quantity;
-    }, 0);
     if (!consentAI) return;
     const syncCart = () => {
       try {
         w.VoiceLayer?.setCart?.({
-          count,
-          total: `$${totalVal.toFixed(0)}`,
-          items: cartItems.map((i) => ({
-            id: i.product.id,
-            name: i.product.name,
-            qty: i.quantity,
-            price: `$${(i.product.price || 49).toFixed(0)}`,
+          count: cartPrice.itemsCount,
+          total: fmt(cartPrice.subtotal),
+          items: cartPrice.lines.map((line) => ({
+            id: line.id,
+            name: line.name,
+            qty: line.quantity,
+            price: fmt(line.unitCents),
           })),
         });
       } catch { /* ignore */ }
@@ -644,12 +643,8 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
     setCartItems([]);
   };
 
-  const totalCartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
-  const totalCartAmount = cartItems.reduce((sum, item) => {
-    const base = item.product.price || 49.00;
-    const price = item.isSubscription ? base * 0.85 : base;
-    return sum + (price * item.quantity);
-  }, 0);
+  const totalCartCount = cartPrice.itemsCount;
+  const totalCartAmount = cartPrice.subtotal / 100;
 
   // One list feeds the capsule menu (≥1280), the tab row (<1280) and the path bar
   const navItems: { key: string; label: string; active: boolean; go: () => void }[] = [
@@ -1089,6 +1084,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
           <CartPage
             user={activeUser}
             cartItems={cartItems}
+            packs={packs}
             onAddToCart={handleAddProductsToCart}
             onUpdateQuantity={handleUpdateCartQuantity}
             onToggleSubscription={handleToggleCartSubscription}
@@ -1122,6 +1118,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
         cartItems={cartItems}
+        packs={packs}
         onUpdateQuantity={handleUpdateCartQuantity}
         onToggleSubscription={handleToggleCartSubscription}
         onRemoveItem={handleRemoveCartItem}

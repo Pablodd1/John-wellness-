@@ -556,7 +556,7 @@ export function SupplementManager({
                   )}>
                     {prod.category} • {prod.riskLevel.toUpperCase()} RISK
                   </span>
-                  <span className="text-xs font-semibold text-[#0a0a0a]">${(prod.price || 30.00).toFixed(2)}</span>
+                  <span className="text-xs font-semibold text-[#0a0a0a]">{prod.price ? `$${prod.price.toFixed(2)}` : '—'}</span>
                 </div>
                 <h4 className="text-xs font-bold text-[#0a0a0a]">{prod.name}</h4>
                 <p className="text-xs text-stone-400">{prod.description}</p>

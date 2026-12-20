@@ -1,4 +1,5 @@
 import { canPurchase } from '../lib/plan';
+import { fmt, subUnitCents, toCents } from '../lib/money';
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { UserProfile, Product, BiohackingCard } from '../types';
@@ -303,9 +304,9 @@ export function Marketplace({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filteredProducts.map(product => {
-            const basePrice = product.price || 45.00;
+            const listCents = toCents(product.price ?? 0);
             const isSub = activeSubCadence[product.id] || false;
-            const price = isSub ? basePrice * 0.85 : basePrice;
+            const priceLabel = product.price ? fmt(isSub ? subUnitCents(listCents) : listCents) : '—';
             const isPurchased = cartIds.includes(product.id);
             const grade = product.evidenceData?.grade || 'Unrated';
             const match = matchScores[product.id] ?? { score: 50, reasons: [] as string[] };
@@ -375,11 +376,11 @@ export function Marketplace({
                   <div className="flex items-baseline justify-between">
                     <div>
                       <span className="text-base font-bold text-[#0a0a0a]">
-                        ${price.toFixed(2)}
+                        {priceLabel}
                       </span>
                       {isSub && (
                         <span className="text-xs text-stone-500 line-through ml-1.5 font-mono">
-                          ${basePrice.toFixed(2)}
+                          {fmt(listCents)}
                         </span>
                       )}
                     </div>
@@ -407,7 +408,7 @@ export function Marketplace({
                       </span>
                     </div>
                     <span className="text-[10px] font-semibold text-emerald-700">
-                      -${(basePrice * 0.15).toFixed(2)}
+                      −{fmt(listCents - subUnitCents(listCents))}
                     </span>
                   </label>
 
@@ -581,7 +582,7 @@ export function Marketplace({
 
               <div className="pt-3 border-t border-[#e3e3e3] flex items-center justify-between gap-3">
                 <div>
-                  <span className="text-xl font-bold text-[#0a0a0a]">${(quickViewProduct.price || 49.00).toFixed(2)}</span>
+                  <span className="text-xl font-bold text-[#0a0a0a]">{quickViewProduct.price ? fmt(toCents(quickViewProduct.price)) : '—'}</span>
                   <span className="text-xs text-stone-500 block">Simulated delivery</span>
                 </div>
 

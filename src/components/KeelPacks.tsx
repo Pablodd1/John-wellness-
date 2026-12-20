@@ -1,6 +1,7 @@
 import { Sunrise, Sun, Moon } from 'lucide-react';
 import type { Product, UserProfile } from '../types';
 import { packsFor } from '../lib/plan';
+import { fmt, toCents } from '../lib/money';
 
 export function KeelPacks({ user, onAddToCart, cartIds }: {
   user: UserProfile;
@@ -27,7 +28,7 @@ export function KeelPacks({ user, onAddToCart, cartIds }: {
                 {items.map(p => <li key={p.id}>{p.name}</li>)}
               </ul> : <p className="text-sm">No eligible products scheduled</p>}
               <div className="mt-auto pt-3 border-t border-stone-200 flex items-center justify-between">
-                <span>{items.length ? '$' + product.price!.toFixed(2) : '—'}</span>
+                <span>{items.length ? fmt(toCents(product.price ?? 0)) : '—'}</span>
                 <button disabled={!items.length || added} onClick={() => onAddToCart([product])}
                   className="min-h-11 px-4 rounded-lg bg-[#122f29] text-white text-sm disabled:bg-stone-200 disabled:text-stone-600">
                   {added ? 'In cart' : 'Add ' + slot + ' pack'}

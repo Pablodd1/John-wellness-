@@ -1,6 +1,8 @@
 import React from 'react';
 import { Product, UserProfile } from '../types';
 import { CartItem } from './CartDrawer';
+import { FREE_SHIPPING_THRESHOLD_CENTS, fmt, toCents } from '../lib/money';
+import { priceCartItems, type PackMeta } from '../lib/cartPricing';
 import {
   ShoppingCart,
   Pill,
@@ -27,6 +29,8 @@ import { cn } from '../lib/utils';
 interface CartPageProps {
   user: UserProfile;
   cartItems: CartItem[];
+  /** pack id → slot + contents */
+  packs?: PackMeta;
   onAddToCart: (products: Product[]) => void;
   onUpdateQuantity: (productId: string, quantity: number) => void;
   onToggleSubscription: (productId: string, isSub: boolean, freq?: '30' | '45' | '60' | '90') => void;
@@ -65,6 +69,7 @@ const URGENCY_STYLES: Record<Urgency, { label: string; badge: string; reason: st
 export function CartPage({
   user,
   cartItems,
+  packs = {},
   onAddToCart,
   onUpdateQuantity,
   onToggleSubscription,
@@ -86,16 +91,12 @@ export function CartPage({
 
   const inCart = (id: string) => cartItems.some((ci) => ci.product.id === id);
 
-  const pendingEstimate = pending.reduce(
-    (sum, p) => sum + (p.product.price || 49) * p.suggestedQty,
-    0
-  );
+  // Same calculation as the drawer and checkout (money.ts), so every surface shows the same numbers.
+  const cartPrice = priceCartItems(cartItems, packs);
+  const pendingEstimate = pending.reduce((sum, p) => sum + toCents(p.product.price ?? 0) * p.suggestedQty, 0);
 
-  const subtotal = cartItems.reduce((sum, item) => {
-    const base = item.product.price || 49;
-    return sum + (item.isSubscription ? base * 0.85 : base) * item.quantity;
-  }, 0);
-  const freeShipping = subtotal >= 99 || subtotal === 0;
+  const subtotal = cartPrice.subtotal / 100;
+  const freeShipping = cartPrice.freeShipping;
 
   const addToCart = (p: PendingItem) => {
     // The add button never shows for items already in the cart, so setting the
@@ -131,7 +132,7 @@ export function CartPage({
           {pending.length > 0 && (
             <div className="flex items-center gap-3">
               <span className="text-[11px] font-mono text-stone-400">
-                Suggested order ≈ ${pendingEstimate.toFixed(0)}
+                Suggested order ≈ ${fmt(pendingEstimate)}
               </span>
               <button
                 onClick={() => {
@@ -202,7 +203,7 @@ export function CartPage({
 
                   <div className="flex items-center justify-between pt-1 mt-auto">
                     <span className="text-xs font-bold text-[#0a0a0a]">
-                      ${(product.price || 49).toFixed(2)}
+                      {product.price ? fmt(toCents(product.price)) : '—'}
                       <span className="text-[10px] font-medium text-stone-400 ml-1">
                         × {suggestedQty} suggested
                       </span>
@@ -254,8 +255,7 @@ export function CartPage({
         ) : (
           <div className="rounded-xl border border-[#e3e3e3] bg-white divide-y divide-[#e3e3e3]">
             {cartItems.map((item) => {
-              const base = item.product.price || 49;
-              const price = item.isSubscription ? base * 0.85 : base;
+              const priced = cartPrice.lines.find((line) => line.id === item.product.id);
               return (
                 <div key={item.product.id} className="p-4 space-y-2">
                   <div className="flex items-start justify-between gap-3">
@@ -267,7 +267,7 @@ export function CartPage({
                     </div>
                     <div className="text-right flex-shrink-0">
                       <span className="text-xs font-bold text-[#0a0a0a]">
-                        ${(price * item.quantity).toFixed(2)}
+                        {priced ? fmt(priced.lineCents) : '—'}
                       </span>
                       {item.isSubscription && (
                         <span className="block text-[10px] text-emerald-700 font-semibold">-15% sub</span>
@@ -324,15 +324,15 @@ export function CartPage({
               <div className="flex items-center justify-between text-xs text-stone-400">
                 <span className="flex items-center gap-1.5">
                   <Truck className="w-3.5 h-3.5 text-stone-400" aria-hidden="true" />
-                  {freeShipping ? 'Cold-chain shipping: free' : 'Free cold-chain shipping at $99'}
+                  {freeShipping ? 'Shipping: free' : `Free sample shipping at ${fmt(FREE_SHIPPING_THRESHOLD_CENTS)}`}
                 </span>
-                <span className="font-semibold text-[#0a0a0a]">Subtotal ${subtotal.toFixed(2)}</span>
+                <span className="font-semibold text-[#0a0a0a]">Subtotal {fmt(cartPrice.subtotal)}</span>
               </div>
               <button
                 onClick={onCheckout}
                 className="w-full py-2.5 px-4 rounded-lg font-semibold text-xs btn-ink flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
               >
-                <span>Review &amp; checkout (${subtotal.toFixed(2)})</span>
+                <span>Review &amp; checkout ({fmt(cartPrice.subtotal)})</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
               <p className="text-[10px] text-stone-500 text-center">

@@ -25,13 +25,10 @@ import { useDialogBehavior } from '../lib/useDialog';
 import { useAuth } from '../lib/auth';
 import { createOrder } from '../lib/dataService';
 import { createTracker } from '../lib/analytics';
+import { FREE_SHIPPING_THRESHOLD_CENTS, fmt, packRefillConflicts, promoFor, type Promo } from '../lib/money';
+import { priceCartItems, toPriceLines, type CartItem, type PackMeta } from '../lib/cartPricing';
 
-export interface CartItem {
-  product: Product;
-  quantity: number;
-  isSubscription: boolean;
-  frequency: '30' | '45' | '60' | '90';
-}
+export type { CartItem } from '../lib/cartPricing';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -43,6 +40,8 @@ interface CartDrawerProps {
   onClearCart: () => void;
   onDemoOrder: (order: import('../types').DemoOrder) => void;
   user: UserProfile;
+  /** pack id → slot + contents, so a pack line can be described and cross-checked against refills */
+  packs?: PackMeta;
 }
 
 type CheckoutStep = 'cart' | 'address' | 'payment';
@@ -69,13 +68,13 @@ export function CartDrawer({
   onClearCart,
   onDemoOrder,
   user,
+  packs = {},
 }: CartDrawerProps) {
   const { user: authUser, profile, refreshProfile } = useAuth();
   const tracker = useRef(createTracker());
   const [promoCode, setPromoCode] = useState('');
-  const [appliedDiscount, setAppliedDiscount] = useState<number>(0);
+  const [appliedPromo, setAppliedPromo] = useState<Promo | null>(null);
   const [promoMessage, setPromoMessage] = useState<string | null>(null);
-  const [freeShipOverride, setFreeShipOverride] = useState(false);
 
   const [step, setStep] = useState<CheckoutStep>('cart');
   const [orderError, setOrderError] = useState('');
@@ -106,41 +105,30 @@ export function CartDrawer({
     },
   });
 
-  const subtotal = cartItems.reduce((sum, item) => {
-    const basePrice = item.product.price || 49.00;
-    const itemPrice = item.isSubscription ? basePrice * 0.85 : basePrice;
-    return sum + (itemPrice * item.quantity);
-  }, 0);
-
-  const shippingThreshold = 99;
-  const freeShipping = freeShipOverride || subtotal >= shippingThreshold || subtotal === 0;
-  const shippingCost = freeShipping ? 0 : 9.99;
-  const discountAmount = subtotal * appliedDiscount;
-  const estimatedTax = (subtotal - discountAmount) * 0.0825;
-  const grandTotalPreLoyalty = Math.max(0, subtotal - discountAmount + shippingCost + estimatedTax);
-  const maxLoyaltyDiscount = Math.min(Math.floor(pointsBalance / 100) * 5, Math.floor(grandTotalPreLoyalty / 10) * 5);
-  const loyaltyDiscount = redeemPoints && maxLoyaltyDiscount >= 5 ? maxLoyaltyDiscount : 0;
-  const grandTotal = Math.max(0, grandTotalPreLoyalty - loyaltyDiscount);
-  const itemsCount = cartItems.reduce((acc, i) => acc + i.quantity, 0);
+  // One calculation for the whole app: integer cents, each line rounded half-up once (see money.ts).
+  const breakdown = priceCartItems(cartItems, packs, appliedPromo, { redeem: redeemPoints, pointsBalance });
+  // Dollars for the markup below. Every value is whole cents over 100, so toFixed(2) prints it exactly.
+  const subtotal = breakdown.subtotal / 100;
+  const shippingThreshold = FREE_SHIPPING_THRESHOLD_CENTS / 100;
+  const freeShipping = breakdown.freeShipping;
+  const shippingCost = breakdown.shipping / 100;
+  const discountAmount = breakdown.promoDiscount / 100;
+  const estimatedTax = breakdown.tax / 100;
+  const maxLoyaltyDiscount = breakdown.loyaltyAvailable / 100;
+  const loyaltyDiscount = breakdown.loyaltyDiscount / 100;
+  const grandTotal = breakdown.total / 100;
+  const appliedDiscount = appliedPromo ? appliedPromo.offBps / 10000 : 0;
+  const itemsCount = breakdown.itemsCount;
+  const conflicts = packRefillConflicts(toPriceLines(cartItems, packs));
+  const [dismissedConflicts, setDismissedConflicts] = useState<string[]>([]);
 
   const handleApplyPromo = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = promoCode.trim().toUpperCase();
-    setFreeShipOverride(false);
-    setAppliedDiscount(0);
-    if (clean === 'LONGEVITY20') {
-      setAppliedDiscount(0.20);
-      setPromoMessage('20% Longevity VIP discount applied.');
-    } else if (clean === 'BIOHACK15') {
-      setAppliedDiscount(0.15);
-      setPromoMessage('15% Biohacker discount applied.');
-    } else if (clean === 'FREESHIP') {
-      setFreeShipOverride(true);
-      setAppliedDiscount(0.05);
-      setPromoMessage('5% discount applied and shipping is now free.');
-    } else {
-      setPromoMessage('Invalid promo code. Try LONGEVITY20, BIOHACK15, or FREESHIP.');
-    }
+    const promo = promoFor(clean);
+    setAppliedPromo(promo);
+    if (promo) setPromoMessage(promo.label);
+    else setPromoMessage('Invalid promo code. Try LONGEVITY20, BIOHACK15, or FREESHIP.');
   };
 
   const validateAddress = (): string | null => {
@@ -425,22 +413,33 @@ export function CartDrawer({
                       <span className="text-stone-400 flex items-center gap-1.5">
                         <Truck className="w-3.5 h-3.5 text-stone-400" aria-hidden="true" />
                         {freeShipping ? (
-                          <span className="text-emerald-700 font-semibold">Complimentary cold-chain shipping unlocked</span>
+                          <span className="text-emerald-700 font-semibold">Free sample shipping unlocked</span>
                         ) : (
-                          <span>Add ${(shippingThreshold - subtotal).toFixed(2)} for <strong>free cold-chain shipping</strong></span>
+                          <span>Add {fmt(Math.max(0, FREE_SHIPPING_THRESHOLD_CENTS - breakdown.subtotal))} for <strong>free shipping</strong></span>
                         )}
                       </span>
                       <span className="font-mono text-[11px] text-stone-500">
-                        ${subtotal.toFixed(0)} / ${shippingThreshold}
+                        {fmt(breakdown.subtotal)} / {fmt(FREE_SHIPPING_THRESHOLD_CENTS)}
                       </span>
                     </div>
                     <div className="w-full bg-white h-1 rounded-full overflow-hidden" aria-hidden="true">
                       <div
                         className="bg-[#0a0a0a] h-full rounded-full transition-all duration-300"
-                        style={{ width: `${Math.min(100, (subtotal / shippingThreshold) * 100)}%` }}
+                        style={{ width: `${Math.min(100, (breakdown.subtotal / FREE_SHIPPING_THRESHOLD_CENTS) * 100)}%` }}
                       />
                     </div>
                   </div>
+
+                  {/* A pack already contains these items — the visitor decides whether to keep the separate unit */}
+                  {conflicts.filter((c) => !dismissedConflicts.includes(c.refillId)).map((c) => (
+                    <div key={c.refillId} role="status" className="bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                      <span>{c.packName} already includes {c.refillName}. You also have a separate unit in the cart.</span>
+                      <span className="flex gap-2">
+                        <button type="button" onClick={() => onRemoveItem(c.refillId)} className="min-h-11 px-3 rounded-lg border border-amber-700 font-semibold cursor-pointer">Remove separate unit</button>
+                        <button type="button" onClick={() => setDismissedConflicts((prev) => [...prev, c.refillId])} className="min-h-11 px-3 rounded-lg font-semibold underline cursor-pointer">Keep both</button>
+                      </span>
+                    </div>
+                  ))}
 
                   {/* Items List */}
                   <div className="flex-1 overflow-y-auto p-4 space-y-3 divide-y divide-[#e3e3e3]">
@@ -449,19 +448,18 @@ export function CartDrawer({
                         <ShoppingBag className="w-8 h-8 text-[#616161] mb-2" aria-hidden="true" />
                         <h3 className="text-sm font-semibold text-[#0a0a0a] mb-1">Your cart is empty</h3>
                         <p className="text-xs text-stone-400 max-w-xs mb-4">
-                          Select protocols, clinical micronutrients, or diagnostic panels to begin.
+                          Add a daily pack or a product to begin. This store is a simulation — nothing is charged or shipped.
                         </p>
                         <button
                           onClick={onClose}
                           className="px-4 py-2 bg-[#0a0a0a] text-white rounded-lg text-xs font-semibold hover:bg-[#e2452a] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                         >
-                          Explore Formulations
+                          Browse the store
                         </button>
                       </div>
                     ) : (
                       cartItems.map(item => {
-                        const basePrice = item.product.price || 49.00;
-                        const price = item.isSubscription ? basePrice * 0.85 : basePrice;
+                        const priced = breakdown.lines.find((line) => line.id === item.product.id);
                         return (
                           <div key={item.product.id} className="pt-3 first:pt-0 space-y-2">
                             <div className="flex items-start justify-between gap-3">
@@ -478,7 +476,7 @@ export function CartDrawer({
 
                               <div className="text-right flex-shrink-0">
                                 <span className="text-xs font-bold text-[#0a0a0a]">
-                                  ${(price * item.quantity).toFixed(2)}
+                                  {priced ? fmt(priced.lineCents) : '—'}
                                 </span>
                                 {item.isSubscription && (
                                   <span className="block text-[10px] text-emerald-700 font-semibold">
@@ -599,7 +597,7 @@ export function CartDrawer({
                         )}
                         <div className="flex justify-between">
                           <span>Cold-Chain Courier</span>
-                          <span>{shippingCost === 0 ? <strong className="text-emerald-700">Complimentary</strong> : `$${shippingCost.toFixed(2)}`}</span>
+                          <span>{shippingCost === 0 ? <strong className="text-emerald-700">Free</strong> : `$${shippingCost.toFixed(2)}`}</span>
                         </div>
                         <div className="flex justify-between">
                           <span>Estimated Tax</span>
