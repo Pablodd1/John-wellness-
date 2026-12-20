@@ -5,138 +5,175 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex, nofollow, noarchive" />
 <meta name="theme-color" content="#ffffff" />
-<title>CuasarX Longevity By Keel — owner brief</title>
+<title>CuasarX Longevity By Keel — services</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#0a0a0a; --mid:#616161; --line:#e3e3e3; --wash:#f4f4f4; --signal:#e2452a; --ok:#1d5b45; }
+  :root { --ink:#0a0a0a; --mid:#616161; --line:#e3e3e3; --signal:#e2452a; --ok:#1d5b45; }
   * { box-sizing:border-box; margin:0; }
   html,body { height:100%; }
-  body { background:#fff; color:var(--ink); font:16px/1.5 Inter,system-ui,sans-serif; letter-spacing:0; overflow:hidden; }
-  .bar { position:fixed; inset:0 0 auto 0; display:flex; justify-content:space-between; align-items:center; padding:18px 28px; border-bottom:1px solid var(--line); font:500 11px/1 Inter,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--mid); background:#fff; z-index:2; }
-  .bar a { color:var(--ink); text-decoration:none; border-bottom:1px solid var(--ink); }
-  .deck { height:100%; }
-  .slide { display:none; height:100%; padding:96px 28px 72px; flex-direction:column; justify-content:center; gap:28px; max-width:1040px; margin:0 auto; }
+  body { background:#fff; color:var(--ink); font:16px/1.5 Inter,system-ui,sans-serif; overflow:hidden; }
+  .bar { position:fixed; inset:0 0 auto 0; display:flex; justify-content:space-between; gap:12px; padding:18px 28px; border-bottom:1px solid var(--line); font:500 11px/1.5 Inter,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--mid); background:#fff; z-index:2; }
+  .slide { display:none; height:100%; padding:92px 28px 80px; flex-direction:column; justify-content:center; gap:26px; max-width:1040px; margin:0 auto; }
   .slide.on { display:flex; }
   .kicker { font:500 11px/1 Inter,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--signal); }
-  h1 { font-size:clamp(34px,5.2vw,64px); line-height:1.05; font-weight:600; letter-spacing:-.02em; max-width:16ch; }
-  h2 { font-size:clamp(26px,3.6vw,44px); line-height:1.1; font-weight:600; letter-spacing:-.015em; max-width:22ch; }
-  .lead { font-size:clamp(16px,1.6vw,20px); color:var(--mid); max-width:52ch; }
-  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:0; border:1px solid var(--line); }
-  .cell { padding:22px 20px; border-right:1px solid var(--line); border-top:1px solid var(--line); }
-  .cell:nth-child(-n+4) { border-top:0; }
-  .cell:last-child { border-right:0; }
-  .cell b { display:block; font-size:clamp(26px,3vw,40px); font-weight:600; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
-  .cell span { font-size:13px; color:var(--mid); }
+  h1 { font-size:clamp(34px,5.2vw,64px); line-height:1.05; font-weight:600; letter-spacing:-.02em; max-width:18ch; }
+  h2 { font-size:clamp(26px,3.6vw,44px); line-height:1.1; font-weight:600; letter-spacing:-.015em; max-width:24ch; }
+  .lead { font-size:clamp(16px,1.6vw,20px); color:var(--mid); max-width:54ch; }
   ul { list-style:none; border-top:1px solid var(--line); }
-  li { display:flex; justify-content:space-between; gap:16px; padding:13px 0; border-bottom:1px solid var(--line); font-size:clamp(15px,1.5vw,18px); }
-  li em { font-style:normal; font:500 11px/1.8 Inter,sans-serif; letter-spacing:.12em; text-transform:uppercase; white-space:nowrap; }
-  .ok em { color:var(--ok); } .part em { color:var(--signal); } .sim em, .pend em { color:var(--mid); }
-  .note { font-size:14px; color:var(--mid); max-width:60ch; }
-  .nav { position:fixed; inset:auto 0 0 0; display:flex; justify-content:space-between; align-items:center; padding:16px 28px; border-top:1px solid var(--line); background:#fff; }
+  li { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:12px 0; border-bottom:1px solid var(--line); font-size:clamp(15px,1.5vw,18px); }
+  li b { font-weight:600; }
+  li small { display:block; font-size:13px; color:var(--mid); }
+  li em { font-style:normal; font:500 11px/1.8 Inter,sans-serif; letter-spacing:.12em; text-transform:uppercase; white-space:nowrap; color:var(--mid); }
+  li.ok em { color:var(--ok); } li.sim em, li.pend em { color:var(--mid); } li.no em { color:var(--signal); }
+  .cols { display:grid; grid-template-columns:repeat(3,1fr); border:1px solid var(--line); }
+  .cell { padding:22px 20px; border-right:1px solid var(--line); }
+  .cell:last-child { border-right:0; }
+  .cell b { display:block; font-size:clamp(20px,2.4vw,30px); font-weight:600; letter-spacing:-.015em; }
+  .cell span { font-size:13px; color:var(--mid); }
+  .say { border-left:2px solid var(--signal); padding:2px 0 2px 16px; font-size:14px; color:var(--mid); max-width:66ch; }
+  .say b { color:var(--ink); font-weight:600; }
+  a { color:var(--ink); }
+  .nav { position:fixed; inset:auto 0 0 0; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 28px; border-top:1px solid var(--line); background:#fff; }
   .nav button { min-height:44px; min-width:44px; border:1px solid var(--ink); background:#fff; color:var(--ink); font:600 12px/1 Inter,sans-serif; letter-spacing:.12em; text-transform:uppercase; padding:0 18px; cursor:pointer; }
-  .nav button:first-of-type { border-color:var(--line); color:var(--mid); }
-  .nav .count { font:500 11px/1 Inter,sans-serif; letter-spacing:.12em; color:var(--mid); font-variant-numeric:tabular-nums; }
-  .dots { display:flex; gap:6px; }
-  .dots i { width:8px; height:8px; background:var(--line); }
-  .dots i.on { background:var(--signal); }
-  a.cta { color:var(--ink); }
-  @media (max-width:640px) { .slide { padding:84px 20px 84px; justify-content:flex-start; overflow:auto; } .cell:nth-child(2) { border-top:1px solid var(--line); } }
+  #prev { border-color:var(--line); color:var(--mid); }
+  #count { font:500 11px/1 Inter,sans-serif; letter-spacing:.12em; color:var(--mid); font-variant-numeric:tabular-nums; }
+  .dots { display:flex; gap:6px; } .dots i { width:8px; height:8px; background:var(--line); } .dots i.on { background:var(--signal); }
+  @media (max-width:760px) { .bar span:last-child { display:none; } .cols { grid-template-columns:1fr; } .cell { border-right:0; border-bottom:1px solid var(--line); } .cell:last-child { border-bottom:0; }
+    .slide { padding:76px 20px 96px; justify-content:flex-start; overflow:auto; } .dots { display:none; } }
   @media (prefers-reduced-motion:no-preference) { .slide.on { animation:in .22s ease-out; } @keyframes in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } } }
 </style>
 </head>
 <body>
-<div class="bar"><span>CuasarX Longevity By Keel</span><span>Owner brief · 20 December 2026</span></div>
-<main class="deck" id="deck" aria-live="polite">
+<div class="bar"><span>CuasarX Longevity By Keel</span><span>Services &amp; functions · 20 December 2026</span></div>
+<main id="deck" aria-live="polite">
 
   <section class="slide on">
-    <p class="kicker">Owner brief</p>
-    <h1>One assistant, a working store, and connections you can see.</h1>
-    <p class="lead">What is live today, what it is not, and the five things only you can decide. Use the arrow keys, or tap the sides.</p>
+    <p class="kicker">Overview</p>
+    <h1>A daily longevity plan, one assistant, and a store behind it.</h1>
+    <p class="lead">CuasarX turns what a person tells us about themselves — goals, blood panels, DNA notes, wearables, calendar — into AM, Midday and PM recommendations they can follow, order and talk about.</p>
+    <p class="say"><b>Say:</b> one profile feeds everything. The plan, the assistant and the store all read from it, and the person can correct any part.</p>
   </section>
 
   <section class="slide">
-    <p class="kicker">Where it stands</p>
-    <h2>Two verdicts.</h2>
+    <p class="kicker">Services</p>
+    <h2>What the platform does.</h2>
     <ul>
-      <li class="ok"><span>Guided demo</span><em>Ready</em></li>
-      <li class="part"><span>Voice</span><em>Partially ready</em></li>
-      <li class="pend"><span>Real patients or real sales</span><em>Not the purpose</em></li>
+      <li><span><b>Daily plan</b><small>Today's calendar, training focus and what to take, in one screen.</small></span><em>Profile</em></li>
+      <li><span><b>Keel assistant</b><small>Chat, voice and Quick Assist — one assistant, same answers everywhere.</small></span><em>Assistant</em></li>
+      <li><span><b>AM · Midday · PM packs</b><small>Supplements grouped by time of day, with what is logged.</small></span><em>My Regimen</em></li>
+      <li><span><b>Store, cart and auto-delivery</b><small>Marketplace, reorder suggestions, subscription cadence.</small></span><em>The Cart</em></li>
+      <li><span><b>Research base</b><small>Thirteen graded findings from human trials, with sources.</small></span><em>Research</em></li>
+      <li><span><b>Peer network and privacy controls</b><small>Community, and a consent switch for every kind of data.</small></span><em>Peers · Privacy</em></li>
     </ul>
-    <p class="note">Voice is short of Ready for one reason: nobody has yet spoken to it through a real microphone in a test.</p>
   </section>
 
   <section class="slide">
-    <p class="kicker">What works</p>
-    <h2>Tested on the live site on the final build.</h2>
+    <p class="kicker">Recommendations</p>
+    <h2>AM, Midday, PM — timed to the person's day.</h2>
     <div class="cols">
-      <div class="cell"><b>78</b><span>automated tests, all passing</span></div>
-      <div class="cell"><b>25 / 25</b><span>browser checks, local and live</span></div>
-      <div class="cell"><b>21 / 21</b><span>live voice and timing checks</span></div>
-      <div class="cell"><b>0</b><span>console errors on the live site</span></div>
+      <div class="cell"><b>AM</b><span>Hydration and base nutrients, placed before the first block of the day.</span></div>
+      <div class="cell"><b>Midday</b><span>Training support, placed before the session on the calendar.</span></div>
+      <div class="cell"><b>PM</b><span>Recovery and sleep support, placed in the evening.</span></div>
     </div>
-    <p class="note">The assistant answers from each person's own plan, packs, calendar and cart, by text or by voice. Checkout, promo code, order history and reorder all run end to end, with simulated payment.</p>
-  </section>
-
-  <section class="slide">
-    <p class="kicker">Speed, measured live</p>
-    <h2>Fast where it counts, one honest miss.</h2>
-    <div class="cols">
-      <div class="cell"><b>6–14 ms</b><span>to show a typed question was received</span></div>
-      <div class="cell"><b>~1.2 s</b><span>to the first visible AI answer</span></div>
-      <div class="cell"><b>0.6–1.7 s</b><span>to the first spoken word after a command</span></div>
-      <div class="cell"><b>0 ms</b><span>to fall silent when you press Stop</span></div>
-    </div>
-    <p class="note">Miss: a question that needs the AI takes 2.1 to 4.4 seconds to start speaking, against a target of 2. The same sentence is 3.9 s at normal speed and 3.2 s at fast.</p>
-  </section>
-
-  <section class="slide">
-    <p class="kicker">New today</p>
-    <h2>Connections on the profile.</h2>
     <ul>
-      <li class="ok"><span>Calendar file in, plan file out (.ics)</span><em>Working</em></li>
-      <li class="ok"><span>Wearable export in — sleep, HRV, resting heart rate</span><em>Working</em></li>
-      <li class="pend"><span>Direct link: Google, Apple, Outlook, WHOOP, Oura</span><em>Needs app registration</em></li>
-      <li class="pend"><span>Email — Gmail, Outlook</span><em>Needs app registration</em></li>
+      <li><span><b>Chosen from stated goals and sensitivities</b><small>Each item carries a score and the reasons behind it — never a black box.</small></span></li>
+      <li><span><b>Logged, tracked and re-ordered</b><small>What was taken today; what is running low; what to buy next.</small></span></li>
+      <li><span><b>Adjusted by conversation</b><small>"Add the Midday pack", "log the PM pack", "remove that". The assistant confirms first.</small></span></li>
     </ul>
-    <p class="note">Files are read in the browser and never uploaded. Each direct link needs a one-time registration with that provider; the page says “not configured” until then rather than pretending.</p>
+    <p class="say"><b>Say:</b> the plan does not prescribe. It groups and times what the person already has or chooses, and says why.</p>
   </section>
 
   <section class="slide">
-    <p class="kicker">Be clear with clients</p>
-    <h2>What is simulated.</h2>
+    <p class="kicker">User profile &amp; fine-tuning</p>
+    <h2>The profile is the engine. The person holds the wheel.</h2>
     <ul>
-      <li class="sim"><span>The three people and their readings</span><em>Fictional samples</em></li>
-      <li class="sim"><span>Payments and shipments</span><em>Simulated, labelled</em></li>
-      <li class="sim"><span>AI answers to open questions</span><em>General information</em></li>
-    </ul>
-    <p class="note">Nothing here is medical advice, and nothing is ready for a real patient's record or a real charge.</p>
-  </section>
-
-  <section class="slide">
-    <p class="kicker">Only you can decide</p>
-    <h2>Five things I need from you.</h2>
-    <ul>
-      <li><span>Speak five commands to the assistant on your own machine</span><em>5 minutes</em></li>
-      <li><span>Who may read activity events and feedback: staff only?</span><em>Decision</em></li>
-      <li><span>Delete the old shared demo account's sample rows?</span><em>Yes / no</em></li>
-      <li><span>Reconnect GitHub to Vercel so deploys run on their own</span><em>One setting</em></li>
-      <li><span>Free up space on the C: drive (5.5 GB left)</span><em>Housekeeping</em></li>
+      <li><span><b>What it holds</b><small>Goals, lifestyle type, blood panel values, DNA note, medications, allergies, sport, wearables, calendar.</small></span></li>
+      <li><span><b>Fine-tune by intake</b><small>Health intake, blood values and DNA note are entered by the person and can be changed.</small></span></li>
+      <li><span><b>Fine-tune by goals</b><small>Change the goal and the store and the plan re-rank the same day.</small></span></li>
+      <li><span><b>Fine-tune by reminders</b><small>Preferred reminder time and speech pace are remembered on the device.</small></span></li>
+      <li><span><b>Every score explains itself</b><small>"Why 92%?" lists its reasons, one line each.</small></span></li>
     </ul>
   </section>
 
   <section class="slide">
-    <p class="kicker">See it</p>
-    <h2>The demo is one link away.</h2>
-    <p class="lead"><a class="cta" href="/?demo=1">john-wellness.vercel.app/?demo=1</a></p>
-    <p class="note">Sign in as “Demo”, allow AI analysis, and start with “What is in my midday pack?”. Profile → Connections for the new imports.</p>
+    <p class="kicker">Assistant</p>
+    <h2>How Keel learns a person — honestly.</h2>
+    <ul>
+      <li class="ok"><span><b>Reads the profile at every answer</b><small>Plan, packs, calendar, cart, readings and labs are attached to each question.</small></span><em>Works</em></li>
+      <li class="ok"><span><b>Remembers conversations</b><small>Signed-in members: earlier turns and "remember this" notes; one tap forgets.</small></span><em>With consent</em></li>
+      <li class="ok"><span><b>Learns from on-site activity</b><small>Products opened and added tune store highlights, with the reason shown.</small></span><em>With consent</em></li>
+      <li class="ok"><span><b>Chat and voice</b><small>Type, or talk: it greets, answers, acts, and stops when told.</small></span><em>Works</em></li>
+      <li class="pend"><span><b>A video visit</b><small>Runs with a fictional advisor; no clinician is on the call.</small></span><em>Simulated</em></li>
+    </ul>
+    <p class="say"><b>Say:</b> there is no training on anyone's data and no hidden listening. It is a general AI model that is shown the person's profile each time, and learns only what was allowed.</p>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Connections</p>
+    <h2>Blood panels, DNA, wearables, calendar.</h2>
+    <ul>
+      <li class="ok"><span><b>Blood panel</b><small>ApoB, HbA1c, fasting glucose, vitamin D; entered or imported, shown as trends.</small></span></li>
+      <li class="ok"><span><b>DNA note</b><small>A summary note on file, flagged for review by a qualified professional.</small></span></li>
+      <li class="ok"><span><b>Wearables — WHOOP, Oura</b><small>Import an export file: sleep, HRV and resting heart rate update the plan.</small></span></li>
+      <li class="ok"><span><b>Calendar</b><small>Import a calendar file; export the plan to any calendar app.</small></span></li>
+      <li class="pend"><span><b>Automatic sync and email</b><small>Needs an app registration with each provider; not configured.</small></span><em>Pending</em></li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Biohacks &amp; evidence</p>
+    <h2>Protocols, with the evidence behind them.</h2>
+    <ul>
+      <li><span><b>Biohacking protocols on the profile</b><small>Chosen by lifestyle type, from sauna and cold exposure to light and breathing work.</small></span></li>
+      <li><span><b>Research base</b><small>Thirteen findings on creatine, caffeine, vitamin D, interval training, sleep extension and more, graded A to C and linked to their sources.</small></span></li>
+      <li><span><b>What Keel answers</b><small>General information on any ingredient or habit, with how strong the evidence is and the usual cautions.</small></span></li>
+      <li class="no"><span><b>Doses</b><small>Never named. "How much should I take?" is answered with a referral.</small></span><em>By design</em></li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Doctor recommendation</p>
+    <h2>Not included — on purpose.</h2>
+    <p class="lead">CuasarX does not give medical recommendations and Keel never presents itself as a doctor. That is a rule of the product, not a gap.</p>
+    <ul>
+      <li><span><b>What it gives instead</b><small>General wellness information, and a clear referral to a licensed clinician or pharmacist.</small></span></li>
+      <li><span><b>Where a clinician fits</b><small>Lab values and DNA notes are shown plainly so a person can bring them to their own clinician.</small></span></li>
+      <li class="pend"><span><b>If you want it later</b><small>A licensed clinician could review plans through the portal. It needs real staff, credentials and legal review.</small></span><em>Your decision</em></li>
+    </ul>
+    <p class="say"><b>Say:</b> if the client asks for doctor recommendations, the answer is that we prepare everything for the doctor visit and stay on the wellness side.</p>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Store</p>
+    <h2>From plan to order, without pressure.</h2>
+    <ul>
+      <li><span><b>Marketplace ranked for the person</b><small>Score and reasons on every product.</small></span></li>
+      <li><span><b>Cart with real totals</b><small>Shipping, tax and promo codes calculated in one place.</small></span></li>
+      <li><span><b>Auto-delivery</b><small>Choose a cadence, pause or skip — by button or by asking Keel.</small></span></li>
+      <li class="sim"><span><b>Payment and shipment</b><small>Simulated in this demo and labelled so; no charge, nothing ships.</small></span><em>Simulated</em></li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Show it</p>
+    <h2>One link. Five minutes.</h2>
+    <p class="lead"><a href="/?demo=1">john-wellness.vercel.app/?demo=1</a></p>
+    <ul>
+      <li><span><b>1 · Profile</b><small>Plan, readings, AM / Midday / PM.</small></span></li>
+      <li><span><b>2 · Ask Keel</b><small>"What is in my midday pack?" — then allow AI and ask "Is creatine good for recovery?"</small></span></li>
+      <li><span><b>3 · Talk to Keel</b><small>"Open my cart." Change speed. Press Stop.</small></span></li>
+      <li><span><b>4 · Connections</b><small>Import a calendar or wearable file.</small></span></li>
+      <li><span><b>5 · Checkout</b><small>Add a pack, check out, show the order.</small></span></li>
+    </ul>
+    <p class="say"><b>Close with:</b> three fictional people, sample readings, simulated payment — and every recommendation explains itself.</p>
   </section>
 
 </main>
 <nav class="nav" aria-label="Slides">
   <button type="button" id="prev" aria-label="Previous slide">Back</button>
   <span class="dots" id="dots" aria-hidden="true"></span>
-  <span class="count" id="count">1 / 8</span>
+  <span id="count">1 / 10</span>
   <button type="button" id="next" aria-label="Next slide">Next</button>
 </nav>
 <script>
