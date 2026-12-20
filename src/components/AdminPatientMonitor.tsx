@@ -39,14 +39,9 @@ export function AdminPatientMonitor({
   onStartVisit?: (patient: UserProfile) => void;
   onNavigateToConsent?: () => void;
 }) {
-  // Admin credential gate — only the practice admin reviews all patients here.
-  // MVP shared passcode; replace with a Supabase role check when roles ship.
-  const ADMIN_PASSCODE = 'KEEL-ADMIN-911';
-  const [adminOk, setAdminOk] = useState(() => {
-    try { return sessionStorage.getItem('cx_admin_gate') === '1'; } catch { return false; }
-  });
-  const [passcode, setPasscode] = useState('');
-  const [gateError, setGateError] = useState<string | null>(null);
+  // This portal lists the three fictional demo profiles only — it holds no real records, so there is
+  // no credential to check here. (An earlier build carried a hard-coded passcode in the browser bundle;
+  // a value every visitor can read is not a gate. Real staff access waits for account roles.)
   const { state, isGranted } = useConsent();
   const [patients, setPatients] = useState<UserProfile[]>(SYNTHETIC_USERS);
   const [selectedPatientId, setSelectedPatientId] = useState<string>(SYNTHETIC_USERS[0].id);
@@ -55,50 +50,6 @@ export function AdminPatientMonitor({
   const [clinicalNoteInput, setClinicalNoteInput] = useState('');
   const [sentNoteSuccess, setSentNoteSuccess] = useState(false);
 
-  if (!adminOk) {
-    return (
-      <div className="max-w-md mx-auto px-4 py-16">
-        <div className="rounded-2xl border border-[#e3e3e3] bg-white p-6 space-y-3">
-          <h2 className="text-base font-bold text-[#0a0a0a]">Physician Portal — admin access</h2>
-          <p className="text-xs text-stone-400">
-            This portal shows every patient record for clinical review and telehealth
-            visits. Enter the practice admin passcode to continue.
-          </p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (passcode.trim() === ADMIN_PASSCODE) {
-                try { sessionStorage.setItem('cx_admin_gate', '1'); } catch { /* noop */ }
-                setAdminOk(true);
-              } else {
-                setGateError('Incorrect passcode.');
-              }
-            }}
-            className="space-y-2"
-          >
-            <label htmlFor="admin-passcode" className="block text-[11px] font-bold text-[#0a0a0a]">Admin passcode</label>
-            <input
-              id="admin-passcode"
-              type="password"
-              value={passcode}
-              onChange={(e) => setPasscode(e.target.value)}
-              autoFocus
-              className="w-full px-3 py-2 rounded-lg text-xs bg-white border border-[#e3e3e3] focus:outline-none focus:ring-2 focus:ring-orange-500 text-[#0a0a0a]"
-            />
-            {gateError && (
-              <p role="alert" className="text-[11px] text-red-600 font-bold">{gateError}</p>
-            )}
-            <button
-              type="submit"
-              className="w-full py-2.5 rounded-lg font-semibold text-xs btn-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-            >
-              Unlock portal
-            </button>
-          </form>
-        </div>
-      </div>
-    );
-  }
 
   const selectedPatient = patients.find(p => p.id === selectedPatientId) || patients[0];
 
@@ -146,20 +97,20 @@ export function AdminPatientMonitor({
                 <Stethoscope className="w-3 h-3 text-rose-400" /> Clinical Command Center
               </span>
               <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-[#7fd6b4] border border-emerald-500/30 text-[10px] font-bold">
-                Live Patient Telemetry
+                Fictional demo profiles
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-white flex items-center gap-2">
-              ADM Executive Patient Monitoring Portal
+              Practice Portal
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              Comprehensive clinical dashboard for managing longitudinal patient panels, triaging biometric risk flags, reviewing EKG/blood panels, and issuing direct care directives.
+              A practice-view demonstration built on the three fictional profiles. Nothing here is live: no real person’s records, readings or notes are shown, stored or sent. Notes written here stay on this screen.
             </p>
           </div>
 
           <div className="flex items-center gap-2 bg-slate-800/90 px-4 py-2.5 rounded-2xl border border-slate-700 text-xs font-bold self-start sm:self-auto">
             <Users className="w-4 h-4 text-stone-400" />
-            <span>Monitored Panel: <strong className="text-white">{patients.length} Active Patients</strong></span>
+            <span>Shown: <strong className="text-white">{patients.length} fictional profiles</strong></span>
           </div>
         </div>
 
