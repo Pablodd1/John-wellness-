@@ -134,6 +134,11 @@ test('api/keel-demo — the model sees only the allowlisted fictional facts', as
     assert.ok(!system.includes('Real Drug'), 'free-text medications never reach the model');
     assert.ok(!system.includes('Made Up Goal'));
     assert.ok(!system.includes('<script>'));
+    // a general wellness question gets a general answer; facts about the character stay bound to DATA
+    assert.ok(system.includes('General wellness'), 'the prompt allows a general answer');
+    assert.ok(system.includes('use only DATA'), 'character facts stay bound to DATA');
+    assert.ok(system.includes('Never name a dose'), 'no doses');
+    assert.ok(system.includes('never as "you should"'), 'cautions are worded impersonally');
     const roles = (captured[0] as { messages: { role: string }[] }).messages.map((m) => m.role);
     assert.deepEqual(roles, ['system', 'user', 'user'], 'only user/assistant history is forwarded, after the system prompt');
   } finally {
