@@ -234,7 +234,7 @@ export function KeelChat({ brain, user, onClose, onOpenConsent }: Props) {
         })}
 
         {typing && (
-          <div className="mr-auto flex items-center gap-2 rounded-2xl rounded-tl-sm border border-slate-200/80 bg-white px-4 py-3 text-xs text-stone-500" role="status">
+          <div className="mr-auto flex items-center gap-2 rounded-2xl rounded-tl-sm border border-slate-200/80 bg-white px-4 py-3 text-xs text-stone-500" role="status" data-testid="typing">
             <span className="h-2 w-2 rounded-full bg-stone-400 animate-pulse" aria-hidden="true" />Keel is thinking…
           </div>
         )}
