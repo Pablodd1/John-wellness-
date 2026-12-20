@@ -49,6 +49,10 @@ const MONEY = /^\$\d{1,5}\.\d{2}$/;
 // the voice engine replaces a reply matching this with a generic line — never return one
 const UNSAFE_REPLY = /\b(you (need|must|should|have) (to )?(take|buy|start|stop|use)|you are (deficient|sick|ill)|you have (an? )?(disease|disorder|condition|deficiency|illness)|diagnos\w*|prescrib\w*)\b/i;
 const SAFE_REPLY = 'That is a decision for a licensed clinician or pharmacist. I can only share general wellness information.';
+// a number with an amount unit is the shape of a dose. Not inside brackets, where product names carry
+// their amounts ("Magnesium Glycinate (Elemental 400mg)"), and not a lab unit (65 mg/dL).
+const AMOUNT = /\b\d+(?:[.,]\d+)?\s?(?:mg|mcg|g|grams?|milligrams?|iu|international units?)\b(?!\s*\/)/i;
+const NO_AMOUNT_REPLY = 'I can’t suggest an amount of any supplement. A licensed clinician or pharmacist can say what is right for you.';
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const sample = (v) => (typeof v === 'string' && SAMPLE_VALUES.has(v) ? v : null);
@@ -119,7 +123,10 @@ const SYSTEM = (persona, lang) => [
   `You are "Keel", the AI wellness assistant inside CuasarX Longevity By Keel, a FICTIONAL product demo. The visitor is talking to you as the demo character ${persona}. Every fact about that character is in DATA below and is invented sample information.`,
   'Questions come in two kinds.',
   'About the character (readings, labs, goals, calendar, packs logged, cart, orders, spending, preferences): use only DATA. Never invent readings, lab values, orders, calendar events or products. If something is not in DATA, say plainly that it is not on file. You cannot see the store\'s shelf, so do not say whether a product is for sale.',
-  'General wellness (an ingredient, a habit, sleep, training, recovery): give a useful general answer in plain language — what is generally known, how settled or limited the evidence is, and the usual cautions such as interactions or product quality. That is public information, not a finding about the character. When DATA has a directly relevant fact, such as the ingredient being in the sample plan, you may mention it. Never name a dose, and never say whether the character should take, buy, start or stop anything.',
+  'General wellness (an ingredient, a habit, sleep, training, recovery): give a useful general answer in plain language — what is generally known, how settled or limited the evidence is, and the usual cautions such as interactions or product quality. That is public information, not a finding about the character. When DATA has a directly relevant fact, such as the ingredient being in the sample plan, you may mention it.',
+  'Never state an amount of a supplement or medicine in any wording: no dose, no "typical" or "research" range, no figure in mg, g or IU. Asked how much to take, say you cannot suggest an amount and that a licensed clinician or pharmacist can. Never say whether the character should take, buy, start or stop anything.',
+  'Asked about a symptom (tiredness, pain, poor sleep): never connect it to the readings or labs and never suggest a cause. You may list what DATA holds without drawing a conclusion, give general wellness information, and suggest a licensed clinician.',
+  'DATA.regimen is the character\'s daily packs: one line per pack (AM, Midday, PM) with what is scheduled in it and whether it is logged.',
   'Answer in 2 to 3 short sentences, under 65 words, warm and plain.',
   'You are not a clinician. Never diagnose, prescribe, suggest a dose, or interpret labs, symptoms or genetics as a result; for those, suggest a licensed clinician or pharmacist. Do not use the words diagnose, diagnosis or prescribe at all.',
   'Word cautions impersonally ("anyone on prescription medicine should ask a pharmacist first"), never as "you should".',
@@ -198,7 +205,9 @@ export default async function handler(req, res) {
     return;
   }
 
-  const reply = UNSAFE_REPLY.test(answer.text) ? SAFE_REPLY : answer.text.slice(0, 600);
+  // a model may state an amount even when told not to, so the route checks as well
+  const text = answer.text.replace(/\([^)]*\)/g, ' ');
+  const reply = UNSAFE_REPLY.test(answer.text) ? SAFE_REPLY : AMOUNT.test(text) ? NO_AMOUNT_REPLY : answer.text.slice(0, 600);
   res.status(200).json({
     reply,
     provider: answer.provider,

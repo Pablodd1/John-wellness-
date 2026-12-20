@@ -140,7 +140,7 @@ test('api/keel-demo — the model sees only the allowlisted fictional facts', as
     // a general wellness question gets a general answer; facts about the character stay bound to DATA
     assert.ok(system.includes('General wellness'), 'the prompt allows a general answer');
     assert.ok(system.includes('use only DATA'), 'character facts stay bound to DATA');
-    assert.ok(system.includes('Never name a dose'), 'no doses');
+    assert.ok(system.includes('Never state an amount'), 'no amounts');
     assert.ok(system.includes('never as "you should"'), 'cautions are worded impersonally');
     const roles = (captured[0] as { messages: { role: string }[] }).messages.map((m) => m.role);
     assert.deepEqual(roles, ['system', 'user', 'user'], 'only user/assistant history is forwarded, after the system prompt');
@@ -218,4 +218,25 @@ test('api/keel-demo — every field the demo sends about a character reaches the
     }
   }
   assert.deepEqual(dropped, []);
+});
+
+test('api/keel-demo — a reply that states an amount is replaced; product names and lab units are not amounts', async () => {
+  const cases: [string, boolean][] = [
+    ['Typical study doses range from 200-400 mg elemental magnesium.', true],
+    ['Try 5000 IU each morning.', true],
+    ['Take 3 g before training.', true],
+    ['Your PM pack lists Magnesium Glycinate (Elemental 400mg).', false],
+    ['Your sample ApoB is 65 mg/dL and your sample vitamin D is 75 ng/mL.', false],
+    ['Your sample sleep was 6.2 hours and readiness was 72.', false],
+  ];
+  for (const [reply, replaced] of cases) {
+    const restore = stubModel(reply);
+    try {
+      const out = await call(demo as never, json({ persona: 'u1', message: 'How much magnesium should I take?', snapshot }));
+      assert.equal(out.code, 200);
+      const got = (out.body as { reply: string }).reply;
+      if (replaced) assert.match(got, /can.t suggest an amount/, reply);
+      else assert.equal(got, reply, 'a lab value or a product name must not be mistaken for a dose');
+    } finally { restore(); }
+  }
 });
