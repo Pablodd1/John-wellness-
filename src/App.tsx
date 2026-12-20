@@ -22,26 +22,32 @@ import { motion, AnimatePresence } from 'motion/react';
 import { SYNTHETIC_USERS, MOCK_PRODUCTS, BIOHACKING_PROTOCOLS } from './data';
 import { UserProfile, Product, TelemedicineMode } from './types';
 import { calculateOrganSystems, generateExecutiveReport } from './utils/organModeling';
-import { Marketplace } from './components/Marketplace';
-import { SupplementManager } from './components/SupplementManager';
-import { BiomarkerTrends } from './components/BiomarkerTrends';
+// Sections load their own bundle when first opened (charts, store, practice tools stay off the first screen).
+const Marketplace = React.lazy(() => import('./components/Marketplace').then((m) => ({ default: m.Marketplace })));
+const SupplementManager = React.lazy(() => import('./components/SupplementManager').then((m) => ({ default: m.SupplementManager })));
+const BiomarkerTrends = React.lazy(() => import('./components/BiomarkerTrends').then((m) => ({ default: m.BiomarkerTrends })));
+const CommunityConnect = React.lazy(() => import('./components/CommunityConnect').then((m) => ({ default: m.CommunityConnect })));
+const AdminPatientMonitor = React.lazy(() => import('./components/AdminPatientMonitor').then((m) => ({ default: m.AdminPatientMonitor })));
+const InsightsDashboard = React.lazy(() => import('./components/InsightsDashboard').then((m) => ({ default: m.InsightsDashboard })));
+const CartPage = React.lazy(() => import('./components/CartPage').then((m) => ({ default: m.CartPage })));
+const ConsentCenter = React.lazy(() => import('./components/ConsentCenter').then((m) => ({ default: m.ConsentCenter })));
+const TelemedicineVisit = React.lazy(() => import('./components/TelemedicineVisit').then((m) => ({ default: m.TelemedicineVisit })));
+const PerformanceResearch = React.lazy(() => import('./components/PerformanceResearch').then((m) => ({ default: m.PerformanceResearch })));
+
+/** Shown while a section's bundle arrives. */
+function SectionLoading() {
+  return <p className="p-6 text-xs text-stone-500" role="status" aria-live="polite">Loading…</p>;
+}
 import { UserProfileTab } from './components/UserProfileTab';
-import { CommunityConnect } from './components/CommunityConnect';
-import { AdminPatientMonitor } from './components/AdminPatientMonitor';
-import { InsightsDashboard } from './components/InsightsDashboard';
 import { FeedbackButton } from './components/FeedbackButton';
 import { IntentBanner } from './components/IntentBanner';
 import { CartDrawer, CartItem } from './components/CartDrawer';
-import { CartPage } from './components/CartPage';
 import { KeelPacks } from './components/KeelPacks';
 import { SubscriptionsPanel } from './components/SubscriptionsPanel';
 import { CuasarLogo } from './components/CuasarLogo';
 import { GlassNav, GlassNavItem } from './components/GlassNav';
-import { ConsentCenter } from './components/ConsentCenter';
-import { TelemedicineVisit } from './components/TelemedicineVisit';
 import { FirstRunConsent } from './components/FirstRunConsent';
 import { FirstVisitOnboarding } from './components/FirstVisitOnboarding';
-import { PerformanceResearch } from './components/PerformanceResearch';
 import { AuthGate } from './components/AuthGate';
 import { AuthProvider, useAuth } from './lib/auth';
 import { ConsentProvider, useConsent } from './lib/consent';
@@ -1160,6 +1166,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
       {/* 4. MAIN CONTENT CONTAINER                                */}
       {/* ======================================================== */}
       <main className="flex-1 max-w-[1540px] w-full mx-auto p-3 sm:p-5 md:p-8">
+      <React.Suspense fallback={<SectionLoading />}>
         {activeTab === 'marketplace' && (
           <Marketplace 
             user={activeUser} 
@@ -1250,6 +1257,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
           />
         )}
         {activeTab === 'operator' && <InsightsDashboard />}
+      </React.Suspense>
       </main>
       </div>
 
@@ -1394,11 +1402,13 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
       {/* 10. TELEMEDICINE VIDEO VISIT OVERLAY                      */}
       {/* ======================================================== */}
       {videoVisit && (
-        <TelemedicineVisit
-          mode={videoVisit.mode}
-          patient={videoVisit.patient}
-          onClose={() => setVideoVisit(null)}
-        />
+        <React.Suspense fallback={null}>
+          <TelemedicineVisit
+            mode={videoVisit.mode}
+            patient={videoVisit.patient}
+            onClose={() => setVideoVisit(null)}
+          />
+        </React.Suspense>
       )}
 
       {/* ======================================================== */}
