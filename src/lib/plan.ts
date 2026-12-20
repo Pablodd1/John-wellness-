@@ -84,7 +84,7 @@ export function planFor(user: UserProfile) {
   const labs = user.baselineDiagnostics?.bloodwork;
   const history = user.baselineDiagnostics?.medicalHistory;
   const device = user.demo && user.device && user.device !== 'Off' ? user.device : null;
-  const readings = device ? device + ' sample · ' + user.metrics.sleep.current + ' h sleep · HRV ' + user.metrics.hrv.current + ' ms · resting HR ' + user.metrics.rhr.current + ' bpm' : '';
+  const readings = device ? device + (user.demo ? ' sample · ' : ' readings · ') + user.metrics.sleep.current + ' h sleep · HRV ' + user.metrics.hrv.current + ' ms · resting HR ' + user.metrics.rhr.current + ' bpm' : '';
   const question = !user.goals?.length ? 'Which goal would you like to focus on?'
     : !history?.medicationsPeptides?.some(x => x.trim()) ? 'Would you like to add any current medications before reviewing supplements?'
     : !history?.allergies?.some(x => x.trim()) ? 'Are there any allergies you want to flag?' : '';

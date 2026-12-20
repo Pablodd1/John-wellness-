@@ -192,7 +192,7 @@ export function UserProfileTab({ user, onChat, onRegimen, onUpdateUser, onAddToC
           )}
         >
           <Database className="w-3.5 h-3.5" />
-          <span>Integrations &amp; Wearables</span>
+          <span>Connections &amp; Wearables</span>
         </button>
 
         <button
@@ -263,9 +263,9 @@ export function UserProfileTab({ user, onChat, onRegimen, onUpdateUser, onAddToC
             <div className="bg-orange-300/10 border border-orange-500/30 p-4 rounded-2xl text-xs  flex items-start gap-3">
               <Database className="w-5 h-5 text-stone-400 flex-shrink-0 mt-0.5" />
               <div>
-                <span className="font-extrabold block text-[#0a0a0a]">Device preview &amp; reports</span>
+                <span className="font-extrabold block text-[#0a0a0a]">Connections</span>
                 <p className="text-stone-400 mt-0.5">
-                  No live device pairing or file analysis. Use sample information only.
+                  Calendar files and wearable exports are read on this device. Direct links to Google, Apple, Microsoft, WHOOP and Oura are not configured.
                 </p>
               </div>
             </div>
