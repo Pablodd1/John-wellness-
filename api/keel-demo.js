@@ -43,7 +43,8 @@ const SAMPLE_VALUES = new Set([
 const CLOCK = /^(?:1[0-2]|[1-9])(?::[0-5]\d)? (?:a\.m\.|p\.m\.)$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const KINDS = new Set(['meeting', 'training', 'appointment', 'personal']);
-const CATALOG_TEXT = /^[A-Za-z0-9 ,.()®+\-/—:;$]+$/;
+// Product names and the fixed separators the app builds its summaries with: "AM · Creatine", "2 × Whey", "(33%)".
+const CATALOG_TEXT = /^[A-Za-z0-9 ,.()®+\-/—:;%$·×]+$/;
 const MONEY = /^\$\d{1,5}\.\d{2}$/;
 // the voice engine replaces a reply matching this with a generic line — never return one
 const UNSAFE_REPLY = /\b(you (need|must|should|have) (to )?(take|buy|start|stop|use)|you are (deficient|sick|ill)|you have (an? )?(disease|disorder|condition|deficiency|illness)|diagnos\w*|prescrib\w*)\b/i;

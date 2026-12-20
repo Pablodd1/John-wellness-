@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import voice from '../api/voice.js';
 import demo from '../api/keel-demo.js';
+import { MOCK_PRODUCTS, SYNTHETIC_USERS } from '../src/data';
+import { demoSnapshot, type KeelState } from '../src/lib/keel';
+import { priceCart, type PriceLine } from '../src/lib/money';
 
 type Res = { code: number; headers: Record<string, string>; body: unknown };
 function mockRes(): { res: Record<string, unknown> & ((...a: unknown[]) => unknown); out: Res } {
@@ -186,4 +189,33 @@ test('api/keel-demo — a reply that claims medical authority is replaced, and S
   } finally {
     restore();
   }
+});
+
+test('api/keel-demo — every field the demo sends about a character reaches the model (nothing is silently dropped)', async () => {
+  const cart: PriceLine[] = MOCK_PRODUCTS.slice(0, 2).map((p, i) => ({ id: p.id, name: p.name, listCents: Math.round((p.price ?? 0) * 100), quantity: i + 1, subscription: false }));
+  const dropped: string[] = [];
+  for (const user of SYNTHETIC_USERS.filter((u) => ['u1', 'u2', 'u4'].includes(u.id))) {
+    // exactly what the browser sends: the app's own snapshot builder, with a filled cart
+    const snapshot = demoSnapshot({ user, catalog: MOCK_PRODUCTS, cart, price: priceCart(cart), subscriptions: [], history: [], pending: null, now: new Date(), source: 'text' } as KeelState);
+    const captured: Record<string, unknown>[] = [];
+    const restore = stubModel('Fine.', captured);
+    let data: Record<string, unknown>;
+    try {
+      const out = await call(demo as never, json({ persona: user.id, message: 'What is in my midday pack?', snapshot }));
+      assert.equal(out.code, 200, user.name);
+      const system = String((captured[0] as { messages: { content: string }[] }).messages[0].content);
+      data = JSON.parse(system.slice(system.indexOf('\n\nDATA:\n') + 8)) as Record<string, unknown>;
+    } finally { restore(); }
+    const sent = snapshot as unknown as Record<string, unknown>;
+    // the server labels the reading's source itself, so a device name is never read as a live connection
+    const readings = data.readings && typeof data.readings === 'object'
+      ? { ...(data.readings as object), source: (sent.readings as { source?: string } | null)?.source }
+      : data.readings;
+    for (const [field, got] of Object.entries({ ...data, readings })) {
+      if (!(field in sent)) continue;
+      const noneList = sent[field] === null && Array.isArray(got) && got.length === 0;   // "nothing listed" either way
+      if (!noneList && JSON.stringify(got) !== JSON.stringify(sent[field])) dropped.push(`${user.name}.${field}: sent ${JSON.stringify(sent[field])} · model saw ${JSON.stringify(got)}`);
+    }
+  }
+  assert.deepEqual(dropped, []);
 });
