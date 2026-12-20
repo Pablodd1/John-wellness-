@@ -1,12 +1,21 @@
 import { format, addDays } from 'date-fns';
 import { supabase } from './lib/supabase';
-import { canPurchase, coachContext, demoProfile, memberProfile, today, scheduled, localAnswer } from './lib/plan';
+import { canPurchase, coachContext, demoProfile, memberProfile, today, scheduled, packsFor } from './lib/plan';
+import { KeelChat } from './components/KeelChat';
+import { loadMemberOrders, useKeelBrain } from './lib/useKeelBrain';
+import { toPriceLines } from './lib/cartPricing';
+import { useCoachMemory } from './lib/coachMemory';
+import { fetchSubscriptions, updateSubscription, type SubscriptionRow } from './lib/dataService';
+import { useVoiceState, voice } from './lib/voiceBridge';
+import { savePreference } from './lib/preferences';
+import type { CalendarEvent, DemoOrder } from './types';
+import type { KeelAction } from './lib/keel';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { fmt } from './lib/money';
 import { packMetaFor, priceCartItems } from './lib/cartPricing';
 import { motion, AnimatePresence } from 'motion/react';
@@ -22,7 +31,6 @@ import { AdminPatientMonitor } from './components/AdminPatientMonitor';
 import { InsightsDashboard } from './components/InsightsDashboard';
 import { FeedbackButton } from './components/FeedbackButton';
 import { IntentBanner } from './components/IntentBanner';
-import { PhiChat } from './components/PhiChat';
 import { CartDrawer, CartItem } from './components/CartDrawer';
 import { CartPage } from './components/CartPage';
 import { KeelPacks } from './components/KeelPacks';
@@ -195,6 +203,135 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
   const packs = useMemo(() => packMetaFor(activeUser), [activeUser]);
   const cartPrice = useMemo(() => priceCartItems(cartItems, packs), [cartItems, packs]);
 
+  // ---- Keel: one brain for typed chat, Quick Assist and the voice widget ----------------------
+  const { enabled: memoryOn } = useCoachMemory();
+  const voiceState = useVoiceState();
+  const [memberOrders, setMemberOrders] = useState<DemoOrder[] | undefined>(undefined);
+  const [memberSubs, setMemberSubs] = useState<SubscriptionRow[]>([]);
+  const loadMemberCommerce = useCallback(() => {
+    if (!authUser) return;
+    const id = authUser.id;
+    void Promise.all([loadMemberOrders(id), fetchSubscriptions(id)])
+      .then(([orders, subs]) => { setMemberOrders(orders); setMemberSubs(subs); })
+      .catch(() => { /* order and auto-delivery answers then say the data is not on file */ });
+  }, [authUser?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (authUser) loadMemberCommerce();
+    else { setMemberOrders(undefined); setMemberSubs([]); }
+  }, [authUser?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const prevTabRef = useRef<typeof activeTab | null>(null);
+  const lastTabRef = useRef(activeTab);
+  useEffect(() => {
+    if (lastTabRef.current !== activeTab) { prevTabRef.current = lastTabRef.current; lastTabRef.current = activeTab; }
+  }, [activeTab]);
+  // A deep link (#admin, #operator) never opens a practice tool inside the visitor demo.
+  useEffect(() => {
+    if (activeUser.demo && (activeTab === 'admin' || activeTab === 'operator')) setActiveTab('profile');
+  }, [activeUser.demo, activeTab]);
+
+  // Performs an action Keel confirmed with the visitor. Demo data stays in the component state; for a
+  // signed-in member the calendar and auto-delivery changes are saved to their own account (scoped by user id).
+  const brainNoteRef = useRef<(text: string) => void>(() => {});
+  const runKeelAction = (action: KeelAction) => {
+    const u = activeUser;
+    switch (action.type) {
+      case 'navigate':
+        setActiveTab(action.tab);
+        if (action.anchor) window.setTimeout(() => document.getElementById('keel-' + action.anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+        return;
+      case 'go-back':
+        if (prevTabRef.current) setActiveTab(prevTabRef.current);
+        return;
+      case 'add-to-cart': {
+        const known = [...MOCK_PRODUCTS, ...packsFor(u).map((p) => p.product)];
+        action.items.forEach((item) => {
+          const product = known.find((p) => p.id === item.productId);
+          if (!product || !canPurchase(product)) return;      // unknown or restricted items never enter the cart
+          handleAddProductsToCart(Array.from({ length: item.quantity }, () => product), { isSubscription: item.subscription });
+          if (item.subscription) handleToggleCartSubscription(product.id, true);   // an existing line keeps its old delivery setting otherwise
+        });
+        return;
+      }
+      case 'remove-from-cart':
+        handleRemoveCartItem(action.productId);
+        return;
+      case 'clear-cart':
+        handleClearCart();
+        return;
+      case 'log': {
+        const done = new Set(u.completed ?? []);
+        action.productIds.forEach((id) => { if (action.done) done.add(id); else done.delete(id); });
+        handleUpdateUserData({ completed: [...done] });
+        return;
+      }
+      case 'add-event': {
+        const event = action.event;
+        const show = (id: string) => handleUpdateUserData({ calendar: [...(activeUser.calendar ?? []), { ...event, id }] });
+        if (!authUser || !supabase) { show(event.id); return; }
+        void supabase.from('calendar_events')
+          .insert({ user_id: authUser.id, title: event.title, starts_at: event.starts_at, location: event.location, kind: event.kind })
+          .select('id').single()
+          .then(({ data, error }) => { if (error || !data) brainNoteRef.current('The event could not be saved to your account. Please try again.'); else show(String(data.id)); });
+        return;
+      }
+      case 'remove-event': {
+        const drop = () => handleUpdateUserData({ calendar: (activeUser.calendar ?? []).filter((e) => e.id !== action.eventId) });
+        if (!authUser || !supabase) { drop(); return; }
+        void supabase.from('calendar_events').delete().eq('id', action.eventId).eq('user_id', authUser.id)
+          .then(({ error }) => { if (error) brainNoteRef.current('The event could not be removed from your account. Please try again.'); else drop(); });
+        return;
+      }
+      case 'set-goal':
+        handleUpdateUserData({ goals: [action.goal] });
+        return;
+      case 'set-device':
+        handleUpdateUserData({ device: action.device });
+        return;
+      case 'set-subscription': {
+        if (!authUser) {
+          handleUpdateUserData({ subscriptions: (u.subscriptions ?? []).map((row) => (row.id === action.subscriptionId ? { ...row, ...action.patch } : row)) });
+          return;
+        }
+        void updateSubscription(authUser.id, action.subscriptionId, action.patch as Parameters<typeof updateSubscription>[2])
+          .then((ok) => { if (!ok) brainNoteRef.current('The auto-delivery could not be updated. Please try again.'); else loadMemberCommerce(); });
+        return;
+      }
+      case 'set-preference':
+        if (!savePreference(u, action.value)) brainNoteRef.current('The preference could not be saved on this device.');
+        return;
+    }
+  };
+  const keelActionRef = useRef(runKeelAction);
+  keelActionRef.current = runKeelAction;
+  const brain = useKeelBrain({
+    user: activeUser,
+    cart: toPriceLines(cartItems, packs),
+    orders: activeUser.demo ? activeUser.orders : memberOrders,
+    subscriptions: activeUser.demo ? activeUser.subscriptions ?? [] : memberSubs,
+    aiConsented: consentAI,
+    memoryOn,
+    deviceAverages: sync ? realMetrics : null,
+    onAction: (action) => keelActionRef.current(action),
+  });
+  brainNoteRef.current = brain.note;
+
+  // A peer's insight from the group chat is weighed by the live coach, once per insight (not by the local rules).
+  const evaluatedInsight = useRef<string | null>(null);
+  useEffect(() => {
+    if (!consentAI || !incomingEvaluation?.text) return;
+    const key = incomingEvaluation.senderName + '|' + incomingEvaluation.text;
+    if (evaluatedInsight.current === key) return;
+    evaluatedInsight.current = key;
+    setChatOpen(true);
+    void brain.ask(
+      'A member of my group, ' + incomingEvaluation.senderName + ', shared this insight: "' + incomingEvaluation.text + '". How well is it supported by human evidence, and does it fit my profile and current regimen?',
+      'quick-assist',
+      { forceModel: true },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomingEvaluation]);
+
   // URL Hash Deep-linking
   useEffect(() => {
     const handleHash = () => {
@@ -301,21 +438,9 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
   // Share the same bounded context with voice, quick assist and chat.
   useEffect(() => {
     const w = window as any;
-    if (!consentAI) {
-      w.VoiceLayer?.hide?.();
-      return;
-    }
+    // Whether the voice widget exists at all follows AI-processing consent (lib/voiceBridge); this only feeds it context.
+    if (!consentAI) return;
     const profileDetails = coachContext(activeUser).profileDetails;
-    const ctx = { ...coachContext(activeUser), deviceAverages: sync ? realMetrics : null };
-    w.__CUASARX_COACH_CTX = ctx;
-    w.__KEEL_ANSWER = async (question: string) => {
-      if (activeUser.demo) return localAnswer(activeUser, question);
-      const result = await authFetch('/api/coach', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: question, context: ctx, source: 'voice', memory: true }),
-      });
-      return result.ok ? (await result.json()).reply : null;
-    };
     const applyToVoiceLayer = () => {
       try {
         const events = today(activeUser).map(e => ({
@@ -399,11 +524,11 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
           {
             id: 'open_ai_coach',
             name: 'open_ai_coach',
-            label: 'Open CuasarX AI Longevity Coach Drawer',
-            phrases: ['open coach drawer', 'open clinical coach', 'open chat panel'],
+            label: 'Open the Keel chat',
+            phrases: ['open chat panel', 'open keel chat', 'chat with keel'],
             handler: () => {
               setChatOpen(true);
-              return 'Opened the CuasarX Clinical AI Coach panel.';
+              return 'Opened the Keel chat.';
             },
           },
           {
@@ -457,8 +582,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
     const t = window.setTimeout(applyToVoiceLayer, 1500);
     return () => {
       window.clearTimeout(t);
-      delete w.__KEEL_ANSWER;
-      delete w.__CUASARX_COACH_CTX;
+
       delete w.__VOICELAYER_SYMBIOSIS__;
       w.VoiceLayer?.setSignals?.({});
       w.VoiceLayer?.setCart?.({ items: [], count: 0, total: 0 });
@@ -467,7 +591,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
 
   useEffect(() => () => {
     const vl = (window as any).VoiceLayer;
-    vl?.hide?.();
+    vl?.stop?.();          // consent changed or page left: stop speaking and release the microphone
     vl?.setProfile?.({});
     vl?.setCalendar?.([]);
     vl?.setWorkCalendar?.([]);
@@ -641,6 +765,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
 
   const handleClearCart = () => {
     setCartItems([]);
+    if (authUser) loadMemberCommerce();      // the cart empties after a saved order
   };
 
   const totalCartCount = cartPrice.itemsCount;
@@ -655,8 +780,11 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
     { key: 'command', label: 'Quick Assist', active: activeTab === 'command', go: () => setActiveTab('command') },
     { key: 'community', label: 'Peer Network', active: activeTab === 'community', go: () => setActiveTab('community') },
     { key: 'consent', label: 'Privacy & Consent', active: activeTab === 'consent', go: () => setActiveTab('consent') },
-    { key: 'admin', label: 'Physician Portal', active: activeTab === 'admin', go: () => setActiveTab('admin') },
-    { key: 'operator', label: 'Insights', active: activeTab === 'operator', go: () => setActiveTab('operator') },
+    // Practice tools belong to signed-in staff accounts — they are never part of the visitor demo.
+    ...(!activeUser.demo ? [
+      { key: 'admin', label: 'Practice Portal', active: activeTab === 'admin', go: () => setActiveTab('admin') },
+      { key: 'operator', label: 'Insights', active: activeTab === 'operator', go: () => setActiveTab('operator') },
+    ] : []),
     { key: 'marketplace', label: 'Marketplace', active: activeTab === 'marketplace' && marketplaceDepartment === 'all', go: () => { setActiveTab('marketplace'); setMarketplaceDepartment('all'); } },
     { key: 'vitamins', label: 'Micronutrients', active: activeTab === 'marketplace' && marketplaceDepartment === 'vitamins', go: navigateToVitamins },
   ];
@@ -690,8 +818,8 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
 
   const quickActions: { label: string; icon: React.ElementType; run: () => void }[] = [
     { label: 'Video Visit', icon: Video, run: () => openVideoVisit('patient', activeUser) },
-    { label: 'Voice Assistant', icon: Mic, run: () => (window as unknown as { VoiceLayer?: { show?: () => void } }).VoiceLayer?.show?.() },
-    { label: 'Wellness Assistant', icon: MessageSquare, run: () => setChatOpen(true) },
+    { label: 'Talk to Keel', icon: Mic, run: () => { if (consentAI) voice.talk(); else setChatOpen(true); } },
+    { label: 'Ask Keel', icon: MessageSquare, run: () => setChatOpen(true) },
     { label: 'Safety Guide', icon: AlertTriangle, run: () => setEmergencyModalOpen(true) },
   ];
 
@@ -924,10 +1052,22 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
 
             <button
               onClick={() => setChatOpen(!chatOpen)}
-              className="h-8 px-2.5 border border-[#0a0a0a] text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white text-[11px] font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5"
+              aria-label="Chat with Keel by typing"
+              title="Chat with Keel by typing"
+              className="relative h-8 px-2.5 border border-[#0a0a0a] text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white text-[11px] font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5 before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-['']"
             >
               <MessageSquare className="w-3 h-3" aria-hidden="true" />
-              <span>CuasarX AI</span>
+              <span className="hidden lg:inline">Ask Keel</span>
+            </button>
+            <button
+              onClick={() => { if (consentAI) voice.talk(); else setChatOpen(true); }}
+              data-testid="header-talk"
+              aria-label={consentAI ? 'Talk to Keel by voice' : 'Voice needs AI analysis — open the chat to allow it'}
+              title={consentAI ? 'Talk to Keel by voice' : 'Allow AI analysis in the chat first'}
+              className="relative h-8 px-2.5 bg-[#0a0a0a] text-white hover:bg-[#e2452a] text-[11px] font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5 before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-['']"
+            >
+              <Mic className="w-3 h-3" aria-hidden="true" />
+              <span className="hidden lg:inline">{voiceState.phase === 'listening' ? 'Listening…' : voiceState.phase === 'speaking' ? 'Speaking' : 'Talk to Keel'}</span>
             </button>
           </div>
         </div>
@@ -1055,9 +1195,10 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
         {activeTab === 'research' && <PerformanceResearch />}
         {activeTab === 'command' && (
           <CommandCenter
-            userName={activeUser.name}
-            onNavigate={(t) => setActiveTab(t)}
-            onAddToCart={handleAddProductsToCart}
+            brain={brain}
+            aiConsented={consentAI}
+            onOpenConsent={() => setActiveTab('consent')}
+            onOpenChat={() => setChatOpen(true)}
           />
         )}
         {activeTab === 'profile' && (
@@ -1154,14 +1295,14 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
                 : 'bg-[#0a0a0a] hover:bg-[#e2452a]'
             )}
           >
-            <Mic className={cn('w-3.5 h-3.5', coachNudge ? 'text-white' : 'text-white/70')} aria-hidden="true" />
-            <span>{coachNudge ? 'Quasar Keel has a suggestion — chat now' : 'CuasarX AI'}</span>
+            <MessageSquare className={cn('w-3.5 h-3.5', coachNudge ? 'text-white' : 'text-white/70')} aria-hidden="true" />
+            <span>{coachNudge ? 'Quasar Keel has a suggestion — chat now' : 'Ask Keel'}</span>
           </motion.button>
         )}
       </AnimatePresence>
 
       {/* ======================================================== */}
-      {/* 7. PHI CHAT ASSISTANT SIDEBAR                           */}
+      {/* 7. KEEL CHAT — typed and voice share one conversation          */}
       {/* ======================================================== */}
       <AnimatePresence>
         {chatOpen && (
@@ -1172,14 +1313,14 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
             transition={{ type: 'spring', damping: 25, stiffness: 220 }}
             role="dialog"
             aria-modal="true"
-            aria-label="CuasarX AI assistant"
+            aria-label="Keel assistant"
             className="fixed right-0 top-0 bottom-0 w-full sm:w-96 md:w-[420px] bg-white z-50 border-l border-[#0a0a0a] overflow-hidden"
           >
-            <PhiChat 
-              deviceAverages={sync ? realMetrics : null}
-              user={activeUser} 
-              incomingEvaluation={incomingEvaluation}
-              onClose={() => setChatOpen(false)} 
+            <KeelChat
+              brain={brain}
+              user={activeUser}
+              onClose={() => setChatOpen(false)}
+              onOpenConsent={() => { setChatOpen(false); setActiveTab('consent'); }}
             />
           </motion.aside>
         )}
@@ -1297,11 +1438,11 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
               {i === 2 && (
                 <button
                   onClick={() => setChatOpen(true)}
-                  className="flex flex-col items-center justify-center -mt-4 w-10 h-10 bg-[#0a0a0a] text-white active:scale-95 transition-transform cursor-pointer flex-shrink-0"
-                  title="Wellness Assistant"
-                  aria-label="Wellness Assistant"
+                  className="relative flex flex-col items-center justify-center -mt-4 w-10 h-10 bg-[#0a0a0a] text-white active:scale-95 transition-transform cursor-pointer flex-shrink-0 before:absolute before:-inset-1 before:content-['']"
+                  title="Chat with Keel — choose Talk to Keel inside for voice"
+                  aria-label="Chat with Keel"
                 >
-                  <Mic className="w-4 h-4" aria-hidden="true" />
+                  <MessageSquare className="w-4 h-4" aria-hidden="true" />
                 </button>
               )}
               <button

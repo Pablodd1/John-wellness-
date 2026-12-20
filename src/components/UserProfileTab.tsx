@@ -126,7 +126,7 @@ export function UserProfileTab({ user, onChat, onRegimen, onUpdateUser, onAddToC
             </div>
           ))}
         </div>}
-        <section className="rounded-xl bg-[#122f29] text-white p-5 space-y-3" aria-label="Daily plan">
+        <section id="keel-daily-plan" className="scroll-mt-24 rounded-xl bg-[#122f29] text-white p-5 space-y-3" aria-label="Daily plan">
           <p className="text-xs tracking-widest uppercase text-emerald-200">Today · {user.demo ? 'Sample plan' : 'Your calendar'}</p>
           <h3 className="text-xl font-semibold">{plan.focus}</h3>
           <p className="text-sm">{plan.advice}</p>
@@ -148,6 +148,7 @@ export function UserProfileTab({ user, onChat, onRegimen, onUpdateUser, onAddToC
       <OrdersAndGoals user={user} onUpdateUser={onUpdateUser} onAddToCart={onAddToCart ?? (() => {})} />
 
       {/* Visual calendar — dynamic dates, add tasks, synced to briefing & voice */}
+      <div id="keel-calendar" className="scroll-mt-24" />
       <CalendarPanel events={user.calendar ?? []} onChange={calendar => onUpdateUser({ calendar })} />
 
       {/* Retention commerce: manage auto-deliveries */}

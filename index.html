@@ -4,8 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
-    <title>CuasarX Longevity By Keel — Precision Bio-Intelligence &amp; Regimens</title>
-    <meta name="description" content="CuasarX Longevity By Keel: Clinical longevity marketplace, daily supplement management, organ system biological age modeling, and bio-intelligence optimization." />
+    <!-- Private demonstration: keep out of search indexes until the owner decides otherwise (see robots.txt). -->
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="description" content="CuasarX Longevity By Keel — a demonstration of daily supplement plans, AM / Midday / PM packs, lab and wearable context, and a voice assistant. Demo profiles are fictional; orders are simulated; nothing here is medical advice." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>CuasarX Longevity By Keel — daily plans, packs and a voice assistant</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -15,22 +18,27 @@
     <script type="module" src="/src/main.tsx"></script>
 
     <!--
-      Quasar Keel — voice receptionist (VoiceLayer, generic drop-in; site data is
-      fed by the app via VoiceLayer.setSignals, advice via the aiAnswer hook
-      which is gated by the user's AI-processing consent).
+      Quasar Keel — voice assistant (VoiceLayer, a generic drop-in engine). Every utterance is
+      answered by the app's own dispatcher (src/lib/keel.ts) through the hostCommand hook that
+      src/lib/voiceBridge.ts installs; the engine's own answerers only run if that hook returns
+      nothing, and aiAnswer below makes sure they never reach a model or a network on their own.
+      The widget exists only while the visitor has allowed AI processing (Privacy & Consent).
     Hide: minimize to the edge tab, "Turn off voice help", or ?voicelayer=off.
-    Voice interactions are logged as intent events only when Product
-    Analytics consent is on (see Privacy & Consent).
     The widget loads voicelayer.css inside its own shadow root — do not link it here
     (its page-wide element rules would outrank the app's utilities; see src/index.css).
-  -->
+    -->
     <script>
       window.VoiceLayerConfig = {
-        apiBase: (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:8790/api/voice' : (window.__VOICELAYER_API_BASE || '/api/voice'),
+        apiBase: window.__VOICELAYER_API_BASE || '/api/voice',
         mode: 'glass',
         offsetY: 84,
         language: 'en',
         bubble: false,
+        jevClassify: false,       // every command is decided by the app's dispatcher; no external classifier is called
+        demandBeacon: false,      // no voice demand events leave the browser
+        thinkingMs: 120,          // local answers are immediate; do not pad the "thinking" state
+        speechRate: 1.2,          // default speaking pace; the chat offers 1.0× and 1.2×
+        emit: { intents: true, transcripts: false, lines: true },
         knowledge: { autoNav: false, minScore: 0.45 },
         glass: { autoOpen: false, dock: 'top', height: 0.11, blur: 4, tint: 0.15, hue: 215, lite: 'auto' },
         orbPosition: { corner: 'bottom-right', offsetX: 12, offsetY: 82, size: 44 },
@@ -42,15 +50,18 @@
           signals: null,            // set live by the app: window.VoiceLayer.setSignals(...)
           catalog: window.__CUASARX_CATALOG || []
         },
-        aiAnswer: async function (question) {
-          if (!window.__KEEL_ANSWER) return { text: 'Turn on AI analysis in Privacy & Consent to ask Keel.', action: null };
-          try {
-            const text = await window.__KEEL_ANSWER(question);
-            if (text) return { text, action: null };
-          } catch { /* Leave the request closed on failure. */ }
-          return { text: 'The coach is unavailable right now.', action: null };
+        // Last resort only (the dispatcher answered nothing, e.g. the turn was superseded):
+        // a fixed help line — never a model, never a network call.
+        aiAnswer: async function () {
+          return { text: 'I can walk through today’s plan, your AM / Midday / PM packs, your calendar, labs, orders and the store. Try “open my regimen”, “add the midday pack” or “how much is my cart”.', action: null };
         }
       };
+    </script>
+    <script>
+      // The voice widget follows AI-processing consent, which only the app can read. Until it has
+      // (src/lib/voiceBridge.ts decides and then records "keel_voice" = "on"), the engine boots
+      // switched off: no widget, no page scanner, no microphone.
+      try { if (localStorage.getItem('keel_voice') !== 'on') localStorage.setItem('voicelayer.off', '1'); } catch (e) {}
     </script>
     <script src="/voicelayer/voicelayer.js" defer></script>
 

@@ -100,7 +100,7 @@ export function OrdersAndGoals({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       {/* Orders & reorder */}
-      <section aria-labelledby="orders-heading" className="bg-white p-5 rounded-2xl border border-[#e3e3e3] shadow-sm space-y-3">
+      <section id="keel-orders" aria-labelledby="orders-heading" className="scroll-mt-24 bg-white p-5 rounded-2xl border border-[#e3e3e3] shadow-sm space-y-3">
         <h2 id="orders-heading" className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
           <ShoppingBag className="w-4 h-4 text-stone-400" aria-hidden="true" /> Order History
         </h2>

@@ -96,6 +96,12 @@ export default async function handler(req, res) {
     return;
   }
 
+  if ((route === 'speak' || route === 'ask') && req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
+    return;
+  }
+
   if (route === 'weather') {
     const lat = parseFloat(String(req.query?.lat || '25.7617')) || 25.7617;
     const lon = parseFloat(String(req.query?.lon || '-80.1918')) || -80.1918;

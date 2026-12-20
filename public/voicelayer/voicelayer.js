@@ -6786,11 +6786,13 @@
     minimize: function () { VL.minimize(); },
     turnOff: function () { VL.turnOff(); },
     show: function () { VL.restore(true); },
+    /** bring the assistant back (from minimized or off) without opening its panel — nothing starts until a tap */
+    reveal: function () { VL.restore(false); },
     /** glass mode: wake (speak first, then listen) / pause. Wake only works from inside a user gesture (browser rule). */
     wake: function () { return VL.wake(); },
     pause: function () { VL.goToSleep(); },
     /** speak one line without adding a caption (chat read-aloud, "Test voice"). Resolves true when playback finished. */
-    speak: function (t) { return Voice.speak(String(t || '')); },
+    speak: function (t) { Voice.unlock(); return Voice.speak(String(t || '')); },
     /** which engine produced the last utterance: 'cloud' | 'browser' | null */
     get lastSpeakPath() { return Voice.lastPath || null; },
     /** 0.7 – 1.5; applies to the cloud voice and the browser voice alike */
