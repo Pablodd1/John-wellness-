@@ -46,6 +46,22 @@ test('the site stays out of search indexes: meta tag, robots.txt, response heade
   assert.ok(index.indexOf('rel="icon"') > -1, 'the page declares a favicon instead of 404ing on /favicon.ico');
 });
 
+test('the app, the privacy policy and the services page load their fonts from this site — never from Google', () => {
+  for (const page of ['index.html', 'public/privacy-policy.html', 'public/owner-brief.html']) {
+    const html = read(page);
+    assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/, `${page} must not send a visitor to Google`);
+    assert.match(html, /href="\/fonts\/fonts\.css"/, `${page} links the site's own font sheet`);
+  }
+  const files = [...read('public/fonts/fonts.css').matchAll(/url\(([^)]+)\)/g)].map((m) => m[1]);
+  assert.equal(files.length, 4, 'Inter and JetBrains Mono, one variable file per script range');
+  for (const file of files) {
+    assert.ok(file.startsWith('/fonts/'), 'only files on this site');
+    assert.equal(readFileSync(new URL('public' + file, root)).subarray(0, 4).toString('latin1'), 'wOF2', `${file} is a WOFF2 font`);
+  }
+  const vercel = JSON.parse(read('vercel.json')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
+  assert.ok(vercel.headers.find((h) => h.source === '/fonts/(.*)')?.headers.some((h) => h.key === 'Cache-Control' && h.value.includes('immutable')), 'versioned font files are cached for a year');
+});
+
 test('the AI-consent disclosure covers the live model, the browser speech service and the voice provider', () => {
   const ai = CONSENT_PURPOSES.find((p) => p.id === 'ai_processing');
   assert.ok(ai);
