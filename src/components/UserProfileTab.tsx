@@ -74,7 +74,7 @@ export function UserProfileTab({ user, onChat, onRegimen, onUpdateUser, onAddToC
                   {user.demo ? 'Fictional demo' : 'Member'}
                 </span>
                 <span className="badge-neutral">
-                  {user.demo ? user.lifestylePersona : 'Test account'}
+                  {user.demo ? user.lifestylePersona : user.baselineDiagnostics?.sportsProfile?.primaryDiscipline || 'Member profile'}
                 </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-bold text-[#0a0a0a] flex items-center gap-2 font-serif-title">
