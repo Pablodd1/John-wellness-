@@ -108,6 +108,31 @@ test('coach — a typed question goes to the fast model with the member’s fact
   } finally { w.restore(); }
 });
 
+test('coach — the model is told to answer the question first, use readings as evidence and never repeat the app\'s intake question', async () => {
+  // measured live: asked a sprint question with readings on file, ten of ten answers opened by reciting the numbers, four never addressed sprinting
+  const w = stubWorld({ reply: 'Recovery first: keep the week light and the track work short, because your readiness is 44 %.' });
+  try {
+    const out = await ask({
+      message: 'What should my training focus be this month as a 400 m sprinter?', memory: false, source: 'chat',
+      context: {
+        goals: ['Sleep Optimization'],
+        readings: { source: 'WHOOP', at: '2026-12-21T12:00:00.000Z', sleep_hours: 7.6, hrv_ms: 32, resting_hr: 64, readiness: 44 },
+        profileDetails: { sport: '400 m sprint — targeting the world record (43.03)', biomarkers: '', missing: 'Would you like to add any current medications before reviewing supplements?' },
+      },
+    });
+    assert.equal(out.code, 200);
+    const system = systemOf(w.modelCalls[0]);
+    assert.match(system, /Answer the member's actual question first and directly/);
+    assert.match(system, /Readings and lab values are evidence, not the opening line/);
+    assert.match(system, /never quote a number as a summary of the profile/);
+    assert.match(system, /never repeat the app's own intake question/);
+    assert.match(system, /readiness in percent\) — evidence for a question about sleep, recovery, readiness or response to training, not a summary to open with/);
+    assert.match(system, /Intake question the app asks the member itself[\s\S]*never repeat it/);
+    assert.ok(system.includes('"sport":"400 m sprint — targeting the world record (43.03)"'), 'the rest of the profile details still reach the model');
+    assert.doesNotMatch(system, /"missing":/, 'the intake question is not handed over as an ordinary profile field');
+  } finally { w.restore(); }
+});
+
 test('coach — a spoken question gets the short spoken-style answer', async () => {
   const w = stubWorld({ reply: 'Keep the week steady: sleep first, then your track sessions.' });
   try {
