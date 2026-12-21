@@ -9,12 +9,13 @@
  * needs an app registration with each provider, and none is configured in this project — so the
  * panel says "not configured" instead of offering a button that cannot work.
  */
-import { useRef, useState } from 'react';
-import { Activity, CalendarDays, Download, Mail, Upload } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Activity, CalendarDays, Download, Mail, RefreshCw, Upload } from 'lucide-react';
 import type { CalendarEvent, UserProfile } from '../types';
 import { planFor } from '../lib/plan';
 import { useConsent } from '../lib/consent';
 import { useAuth } from '../lib/auth';
+import { authFetch } from '../lib/dataService';
 import { supabase } from '../lib/supabase';
 import { buildIcs, parseIcs, parseWearableCsv } from '../lib/connectors';
 import { cn } from '../lib/utils';
@@ -139,7 +140,73 @@ export function IntegrationCenter({ user, onChange }: { user: UserProfile; onCha
     } finally { setBusy(false); if (wearableInput.current) wearableInput.current.value = ''; }
   };
 
-  const badge = <span className="rounded-lg border border-[#e3e3e3] bg-[#f4f4f4] px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-500">Direct link: not configured</span>;
+  const badge = <span className="rounded-lg border border-[#e3e3e3] bg-[#f4f4f4] px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-500">File import</span>;
+
+  // ---- automatic links (WHOOP, Google Calendar): real OAuth, inert until the owner adds the provider settings ----
+  const isMember = Boolean(authUser && !user.demo);
+  const [link, setLink] = useState<Record<'whoop' | 'google_calendar', { configured: boolean; connected: boolean } | null>>({ whoop: null, google_calendar: null });
+  const [linkNote, setLinkNote] = useState<Note>(null);
+  const [linkBusy, setLinkBusy] = useState(false);
+
+  useEffect(() => {
+    if (!isMember) return;
+    let alive = true;
+    for (const provider of ['whoop', 'google_calendar'] as const) {
+      authFetch(`/api/connect?provider=${provider}&action=status`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((b) => { if (alive && b) setLink((prev) => ({ ...prev, [provider]: { configured: Boolean(b.configured), connected: Boolean(b.connected) } })); })
+        .catch(() => { /* the panel keeps saying "not configured" when the route cannot answer */ });
+    }
+    return () => { alive = false; };
+  }, [isMember]);
+
+  const startLink = async (provider: 'whoop' | 'google_calendar') => {
+    setLinkBusy(true);
+    setLinkNote(null);
+    try {
+      const redirectUri = `${location.origin}/connections/callback.html`;
+      const res = await authFetch(`/api/connect?provider=${provider}&action=connect&redirectUri=${encodeURIComponent(redirectUri)}`);
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) { setLinkNote({ tone: 'info', text: String(body.message || 'Automatic sync is not available yet. The file import below works today.') }); return; }
+      sessionStorage.setItem('cx_connect_provider', provider);
+      sessionStorage.setItem('cx_connect_state', crypto.randomUUID());
+      location.assign(`${body.authorizeUrl}&state=${sessionStorage.getItem('cx_connect_state')}`);
+    } catch {
+      setLinkNote({ tone: 'error', text: 'The connection could not be started. Please retry.' });
+    } finally { setLinkBusy(false); }
+  };
+
+  const syncLink = async (provider: 'whoop' | 'google_calendar') => {
+    setLinkBusy(true);
+    setLinkNote(null);
+    try {
+      const res = await authFetch(`/api/connect?provider=${provider}&action=sync`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const body = await res.json().catch(() => ({}));
+      setLinkNote({ tone: res.ok ? 'ok' : 'error', text: String(body.message || body.readings?.join(', ') || (res.ok ? 'Synced.' : 'The sync did not complete. Please retry.')) });
+    } catch {
+      setLinkNote({ tone: 'error', text: 'The sync did not complete. Please retry.' });
+    } finally { setLinkBusy(false); }
+  };
+
+  const linkRow = (provider: 'whoop' | 'google_calendar') => {
+    if (!isMember) return badge;
+    const state = link[provider];
+    if (state?.connected) {
+      return (
+        <span className="flex items-center gap-2">
+          <span className="rounded-lg border border-[#cfe3da] bg-[#eef6f2] px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#1d5b45]">Linked — automatic</span>
+          <button type="button" className={cn(BUTTON, 'hover:bg-[#f4f4f4]')} disabled={linkBusy} onClick={() => void syncLink(provider)}>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />Sync
+          </button>
+        </span>
+      );
+    }
+    return (
+      <button type="button" className={cn(BUTTON, 'bg-[#0a0a0a] text-white hover:bg-[#e2452a]')} disabled={linkBusy} onClick={() => void startLink(provider)}>
+        Connect{state && !state.configured ? ' (needs setup)' : ''}
+      </button>
+    );
+  };
 
   return (
     <section aria-label="Connections" className="space-y-4 text-sm">
@@ -147,7 +214,9 @@ export function IntegrationCenter({ user, onChange }: { user: UserProfile; onCha
         <div className={CARD}>
           <h3 className="flex items-center gap-2 font-bold"><CalendarDays className="h-4 w-4" aria-hidden="true" />Calendars</h3>
           <ul>
-            <Row name="Google Calendar" detail="One-way file transfer today; automatic sync needs a Google app registration.">{badge}</Row>
+            <Row name="Google Calendar" detail="Automatic sync of the next 7 days (read-only), or bring a file below.">
+              {linkRow('google_calendar')}
+            </Row>
             <Row name="Apple Calendar" detail="One-way file transfer today; automatic sync needs a server part.">{badge}</Row>
             <Row name="Outlook" detail="One-way file transfer today; automatic sync needs a Microsoft app registration.">{badge}</Row>
           </ul>
@@ -160,6 +229,7 @@ export function IntegrationCenter({ user, onChange }: { user: UserProfile; onCha
               <Download className="h-4 w-4" aria-hidden="true" />Export my plan (.ics)
             </button>
           </div>
+          <Status note={linkNote} />
           <Status note={calendarNote} />
           <p className="text-xs text-stone-500">The file is read in this browser only; it is not uploaded anywhere.</p>
         </div>
@@ -167,7 +237,9 @@ export function IntegrationCenter({ user, onChange }: { user: UserProfile; onCha
         <div className={CARD}>
           <h3 className="flex items-center gap-2 font-bold"><Activity className="h-4 w-4" aria-hidden="true" />Wearables</h3>
           <ul>
-            <Row name="WHOOP" detail="Import a CSV export of your cycles; automatic sync needs a WHOOP developer app.">{badge}</Row>
+            <Row name="WHOOP" detail="Automatic sync of your latest recovery, sleep, HRV and resting heart rate — or a file below.">
+              {linkRow('whoop')}
+            </Row>
             <Row name="Oura Ring" detail="Import a CSV export of your daily data; automatic sync needs an Oura developer app.">{badge}</Row>
             <Row name="Garmin, Apple Health, Fitbit, others" detail="Any CSV export with sleep duration, HRV or resting heart rate columns.">{badge}</Row>
           </ul>
@@ -211,7 +283,7 @@ export function IntegrationCenter({ user, onChange }: { user: UserProfile; onCha
           <p className="text-xs text-stone-500">Review genetic findings with a qualified professional before changing a regimen.</p>
         </div>
       </div>
-      <p className="text-xs text-stone-500">No provider app is registered for this project. To switch a “direct link” on, the owner registers an app with that provider and adds its settings to the server. Until then, file import and export are the working connection.</p>
+      <p className="text-xs text-stone-500">“Connect” links are real OAuth connections to your own account, read-only. A provider stays inert until its app registration settings are added by the owner; until then the button says what is missing and file import and export are the working connection.</p>
     </section>
   );
 }

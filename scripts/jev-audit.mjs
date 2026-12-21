@@ -30,6 +30,7 @@ const ROUTES = [
   { name: 'keel-demo-endpoint', path: '/api/keel-demo', method: 'GET', expect: [405] },
   { name: 'research-endpoint', path: '/api/research', method: 'GET', expect: [405] },
   { name: 'briefing-endpoint', path: '/api/briefing', method: 'GET', expect: [405] },
+  { name: 'connect-endpoint', path: '/api/connect', method: 'GET', expect: [401] }, // 401 = alive and auth-gated
   { name: 'voice-health', path: '/api/voice/health', expect: [200] },
   { name: 'voice-speak-guard', path: '/api/voice/speak', method: 'GET', expect: [405] },
   { name: 'supliful-endpoint', path: '/api/supliful', method: 'GET', expect: [400] },
