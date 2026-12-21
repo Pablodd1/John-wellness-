@@ -416,3 +416,15 @@ test('goals — a question about focus is answered, not turned into a goal chang
   const command = chat(persona('u1'), 'Focus on joint recovery');
   assert.match(command.text, /Set your goal to|already your goal/, command.text);
 });
+
+test('goals — a mid-sentence guidance question goes to the coach, not a goal change', () => {
+  const s = persona('u1');
+  s.user.goals = ['Muscle Growth & Strength'];
+  const reply = chat(s, 'I am a 400 m sprinter chasing the world record. Based on my profile, what should I focus on this month?');
+  assert.doesNotMatch(reply.text, /Set your goal to/, reply.text);
+  assert.equal(reply.handled, false, 'the open question reaches the member coach');
+  const recall = chat(s, 'What is my goal?');
+  assert.match(recall.text, /Your goal is/, recall.text);
+  const command = chat(s, 'Focus on joint recovery');
+  assert.match(command.text, /Set your goal to|already your goal/, command.text);
+});

@@ -519,8 +519,9 @@ export function respond(text: string, state: KeelState): KeelReply {
   // 10. Goals — including a goal given in answer to Keel's own question.
   const goal = goalFrom(t);
   // a question ("what should I focus on?") asks for guidance; only an imperative (or an answer to our
-  // own question) may save anything. norm() pads with spaces and strips '?', so allow a leading space.
-  const isQuestion = /^ ?(what|how|which|should|why|who|is|are|do|does|can|could|would)\b/.test(t);
+  // own question) may save anything. norm() lowercases and pads, so no anchor: a question anywhere in
+  // the sentence means guidance, never a goal change.
+  const isQuestion = /\b(what|how|which|should|why)\b/.test(t);
   const goalIntent = (!isQuestion && /\b(goal|goals|focus|priority|priorities|want to|i'?d like to|aim|work toward|work on|improve)\b/.test(t))
     || (!!goal && last?.asked) || (!!goal && last?.topic === 'goal' && t.split(' ').length <= 5);
   if (goal && goalIntent) {
@@ -543,6 +544,10 @@ export function respond(text: string, state: KeelState): KeelReply {
         topic: 'goal',
       });
     }
+    // a direct recall ("what is my goal?") is answered here; a guidance question ("what should I
+    // focus on this month?") is open-ended — the member's coach answers it with the full profile
+    const direct = /\bwhat (is|are) (my|the) goals?\b|\bmy goals?\b/.test(t);
+    if (!direct) return { text: '', handled: false, topic: 'goal' };
     return say(`Your goal${goals.length > 1 ? 's are' : ' is'} ${listOf(goals.map((g) => g.toLowerCase()))}. Tell me a new goal any time to change ${goals.length > 1 ? 'them' : 'it'}.`, { topic: 'goal' });
   }
 
