@@ -187,6 +187,7 @@ export function ConsentCenter({
               <p className="text-xs text-stone-400 mt-1 max-w-2xl leading-relaxed">
                 You decide what happens with your health information. Every purpose below is off until you turn it on,
                 you can withdraw any consent at any time, and every change is written to your audit log.
+                The full policy is at <a href="/privacy-policy.html" target="_blank" rel="noreferrer" className="underline">privacy-policy.html</a>.
               </p>
             </div>
           </div>

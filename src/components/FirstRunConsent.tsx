@@ -126,7 +126,7 @@ export function FirstRunConsent() {
           <div className="space-y-2">
             <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[#e3e3e3] cursor-pointer hover:bg-[#f4f4f4]">
               <input type="checkbox" checked={privacyAck} onChange={(e) => setPrivacyAck(e.target.checked)} className="accent-orange-500 w-4 h-4 mt-0.5" />
-              <span className="text-xs text-[#0a0a0a]">I have read and understand the <strong>Privacy Notice</strong>, including what data the app collects and my rights to access, export, correct, and delete it.</span>
+              <span className="text-xs text-[#0a0a0a]">I have read and understand the <strong>Privacy Notice</strong> (<a href="/privacy-policy.html" target="_blank" rel="noreferrer" className="underline">read the full policy</a>), including what data the app collects and my rights to access, export, correct, and delete it.</span>
             </label>
             <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[#e3e3e3] cursor-pointer hover:bg-[#f4f4f4]">
               <input type="checkbox" checked={termsAck} onChange={(e) => setTermsAck(e.target.checked)} className="accent-orange-500 w-4 h-4 mt-0.5" />
