@@ -27,6 +27,7 @@ import {
   Repeat
 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { SamplePacks } from './SamplePacks';
 
 interface SupplementManagerProps {
   user: UserProfile;
@@ -125,7 +126,10 @@ export function SupplementManager({
 
   return (
     <div className="space-y-6 pb-12">
-      
+
+      {/* Packs drafted from the profile (sample ingredients, OK-Capsule style) */}
+      <SamplePacks user={user} onAddToCart={onAddToCart} />
+
       {/* Top Header */}
       <div className="bg-white p-5 md:p-6 rounded-2xl border border-[#e3e3e3] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>

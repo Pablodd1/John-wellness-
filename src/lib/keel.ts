@@ -17,6 +17,7 @@ import type { PackSlot, PriceBreakdown, PriceLine } from './money';
 import { fmt, isPackId, packSlotOf, priceCart, subUnitCents, toCents } from './money';
 import { GOAL_OPTIONS } from './matchScore';
 import { packsFor, planFor, scheduled } from './plan';
+import { buildProfilePlan } from './packGen';
 import type { SubscriptionRow } from './dataService';
 import { clockWords } from './speech';
 
@@ -39,7 +40,8 @@ export type KeelAction =
   | { type: 'set-device'; device: NonNullable<UserProfile['device']> }
   | { type: 'set-subscription'; subscriptionId: string; patch: Partial<SubscriptionRow> }
   | { type: 'set-preference'; key: 'reminder_time'; value: 'morning' | 'midday' | 'evening' }
-  | { type: 'set-profile'; name?: string; age?: number; sport?: string; weeklyHours?: number };
+  | { type: 'set-profile'; name?: string; age?: number; sport?: string; weeklyHours?: number }
+  | { type: 'add-products'; products: Product[] };
 
 export type KeelTurn = {
   role: 'user' | 'assistant';
@@ -402,6 +404,23 @@ export function respond(text: string, state: KeelState): KeelReply {
   const asking = QWORD.test(t);
   const go = /\b(open|go to|take me to|navigate to|bring up|show me|show|view)\b/.test(t) && !asking;
 
+  // 10c. "Build my packs" — the questionnaire → packs engine, drafted from this profile.
+  const wantsPacks = /\b(?:build|generate|create|draft|make)(?: my| the| some)?(?: sample)?(?: supplement|ingredient)?\s*packs?\b/.test(t)
+    || /packs? from my (?:profile|answers|intake)/.test(t);
+  if (wantsPacks) {
+    if (user.inventory.some(p => p.id.startsWith('sample-'))) {
+      return say('Your sample packs are already on your regimen — they were built from your profile. They show as a 30-day supply, and I will flag a refill when they run low.', { topic: 'packs' });
+    }
+    const plan = buildProfilePlan(user);
+    const summary = plan.packs.map(p => `${p.slot}: ${p.ingredients.slice(0, 3).map(i => i.name.split(' (')[0]).join(', ')}…`).join(' · ');
+    return say(`Drafted from your profile — ${summary} Training: ${plan.training} Beyond the packs: ${plan.beyond.map(b => b.product.name).join(', ')}. These are SAMPLES (five ingredients each, no doses) until we connect the formulary. Add the packs and picks to your cart?`, {
+      pending: confirm({ type: 'add-products', products: [...plan.packs.map(p => p.product), ...plan.beyond.map(b => b.product)] },
+        'your sample packs and store picks',
+        'Added — three sample packs and your picks are in the cart. Checkout is simulated: nothing ships, and the packs go to your regimen with reminders and a 30-day refill countdown.'),
+      topic: 'packs',
+    });
+  }
+
   // 6. Navigation — read-only, executed immediately, with the real state read back.
   if (/\b(go back|back to|previous (page|tab|screen))\b/.test(t)) {
     const tab: KeelTab | null = /\bprofile\b/.test(t) ? 'profile' : /\bregimen|supplements\b/.test(t) ? 'supplements' : null;
@@ -591,8 +610,9 @@ export function respond(text: string, state: KeelState): KeelReply {
         f.weeklyHours !== undefined ? `${f.weeklyHours} training hours a week` : null,
       ].filter(Boolean).join(' and ');
       if (!changed) return say(`That is already on your profile — ${pretty({ age: savedAge, sport: savedSport }).replace('null', 'unknown')}.`, { topic: 'profile' });
-      return say(`Save ${pretty(facts)} on your profile?`, {
-        pending: confirm({ type: 'set-profile', ...facts }, pretty(facts), `Saved — ${pretty(facts)}. Your plan and the store ranking use this.`),
+      const nudge = user.inventory.some(p => p.id.startsWith('sample-')) ? '' : ' Say “build my packs” and I’ll draft AM / Midday / PM from it.';
+      return say(`Got it — ${pretty(facts)}. Save that to your profile?`, {
+        pending: confirm({ type: 'set-profile', ...facts }, pretty(facts), `Saved. Your profile now carries ${pretty(facts)} — your plan and the store ranking follow.${nudge}`),
         topic: 'profile',
       });
     }

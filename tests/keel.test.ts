@@ -432,7 +432,7 @@ test('goals — a mid-sentence guidance question goes to the coach, not a goal c
 test('profile intake — age and sport given in one sentence are confirmed, then saved', () => {
   const s = persona('u1');
   const ask = chat(s, 'My age is 19 and my sport is 400 meter sprint');
-  assert.match(ask.text, /Save age 19 and sport “400 meter sprint” on your profile\?/, ask.text);
+  assert.match(ask.text, /Got it — age 19 and sport “400 meter sprint”\. Save that to your profile\?/, ask.text);
   assert.equal(ask.pending?.kind, 'confirm');
   const yes = chat(s, 'Yes');
   assert.equal(yes.action?.type, 'set-profile');
@@ -440,15 +440,15 @@ test('profile intake — age and sport given in one sentence are confirmed, then
     assert.equal(yes.action.age, 19);
     assert.equal(yes.action.sport, '400 meter sprint');
   }
-  assert.match(yes.text, /Saved — age 19 and sport/);
+  assert.match(yes.text, /Saved. Your profile now carries age 19 and sport/);
 });
 
 test('profile intake — a chatty sentence, a name, recall, and safety', () => {
   const s = persona('u1');
   const chat2 = chat(s, 'I am a 400 meter sprinter chasing the world record');
-  assert.match(chat2.text, /Save sport “400 meter sprinter” on your profile\?/, chat2.text);
+  assert.match(chat2.text, /Got it — sport “400 meter sprinter”\. Save that to your profile\?/, chat2.text);
   const name = chat(persona('u1'), 'My name is john carter');
-  assert.match(name.text, /Save name John Carter on your profile\?/, name.text);
+  assert.match(name.text, /Got it — name John Carter\. Save that to your profile\?/, name.text);
   const recall = chat(s, 'What is my sport?');
   assert.match(recall.text, /Your sport on file is|not on your profile yet/, recall.text);
   assert.equal(recall.pending, undefined, 'a recall never queues a confirmation');
@@ -458,4 +458,21 @@ test('profile intake — a chatty sentence, a name, recall, and safety', () => {
   assert.match(bad.text, /did not catch that/i, bad.text);
   const nav = chat(persona('u1'), 'How much is my cart?');
   assert.doesNotMatch(nav.text, /Save |did not catch/i, 'the intake rule must not swallow other questions');
+});
+
+test('packs — "build my packs" drafts three sample packs and adds them on confirmation', () => {
+  const s = persona('u1');
+  const ask = chat(s, 'Build my packs');
+  assert.match(ask.text, /Drafted from your profile/, ask.text);
+  assert.match(ask.text, /SAMPLES/, 'the sample label is stated');
+  assert.match(ask.text, /Training:/, 'training guidance rides along');
+  const yes = chat(s, 'Yes');
+  assert.equal(yes.action?.type, 'add-products');
+  if (yes.action?.type === 'add-products') {
+    assert.equal(yes.action.products.length, 5, 'three packs + two store picks');
+    assert.ok(yes.action.products.filter((p) => p.id.startsWith('sample-')).length === 3);
+    assert.ok(yes.action.products.every((p) => p.category !== 'Peptide'));
+  }
+  const again = chat(persona('u1'), 'What is my regimen?');
+  assert.doesNotMatch(again.text, /Drafted/, 'navigation is untouched');
 });

@@ -427,6 +427,12 @@ export default async function handler(req, res) {
     );
   }
 
+  if (source === 'voice') {
+    // this reply is spoken aloud: a knowledgeable, friendly coach who is quick —
+    // two or three short sentences, spoken style, nothing to read on a screen
+    systemParts.push('Speak like a knowledgeable, friendly coach who is confident and quick: warm and plain, never robotic. This reply will be read aloud — keep it to two or three short sentences (about 40 words), spoken style, no lists, no markdown, no stage directions.');
+  }
+
   const systemPrompt = systemParts.join('\n');
   const usedMemory = history.length > 0 || notes.length > 0;
 

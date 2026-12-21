@@ -151,16 +151,21 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
     void Promise.all([
       supabase.from('calendar_events').select('id,title,starts_at,location,kind')
         .eq('user_id', authUser.id).order('starts_at'),
-      supabase.from('user_regimens').select('product_id,dosage,timing').eq('user_id', authUser.id),
+      supabase.from('user_regimens').select('id,product_id,custom_name,custom_price,dosage,timing').eq('user_id', authUser.id),
     ]).then(([calendar, regimen]) => {
       if (stale) return;
       if (calendar.error || regimen.error) setSaveError('Some account data could not be loaded.');
       const inventory: Product[] = [];
       for (const row of regimen.data ?? []) {
-        const product = MOCK_PRODUCTS.find(p => p.id === row.product_id);
+        // custom rows carry a pack built by Keel (sample packs); catalog rows map to the store product
+        const product = row.product_id
+          ? MOCK_PRODUCTS.find(p => p.id === row.product_id)
+          : row.custom_name
+            ? { id: `custom-${row.id ?? 'pack'}`, name: row.custom_name, description: 'Pack built from your profile', category: 'Nutrition' as const, status: 'owned' as const, riskLevel: 'low' as const, price: Number(row.custom_price ?? 0) }
+            : null;
         if (!product || !canPurchase(product) || inventory.some(p => p.id === product.id)) continue;
-        inventory.push({ ...product, status: 'owned', daysRemaining: undefined, unitsInStock: undefined,
-          dailyDosage: row.dosage, timing: row.timing });
+        inventory.push({ ...product, status: 'owned', daysRemaining: 30, unitsInStock: 30,
+          dailyDosage: row.dosage || undefined, timing: row.timing || undefined });
       }
       setActiveUser(prev => ({
         ...prev, calendar: calendar.data ?? [],
@@ -306,9 +311,12 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
       case 'set-preference':
         if (!savePreference(u, action.value)) brainNoteRef.current('The preference could not be saved on this device.');
         return;
+      case 'add-products':
+        handleAddProductsToCart(action.products);
+        setActiveTab('cart');
+        return;
       case 'set-profile': {
-        // Profile facts given by voice or text: age goes to demographics, sport and training
-        // hours to the sports profile. Members persist through saveProfile (baseline_diagnostics).
+        // Profile facts by voice or text: age → demographics; sport and weekly hours → sports profile.
         const bd = JSON.parse(JSON.stringify(u.baselineDiagnostics ?? {})) as NonNullable<UserProfile['baselineDiagnostics']>;
         if (action.sport !== undefined || action.weeklyHours !== undefined) {
           bd.sportsProfile = { primaryDiscipline: '', weeklyHours: 0, zone2WeeklyHours: 0, activeInjuries: [], ...bd.sportsProfile };
@@ -788,6 +796,32 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
   const handleClearCart = () => {
     setCartItems([]);
     if (authUser) loadMemberCommerce();      // the cart empties after a saved order
+  };
+
+  // A (simulated) purchase feeds the taking workflow: what was bought becomes the regimen —
+  // packs with a timing enter the AM / Midday / PM grouping, with a 30-day countdown that the
+  // reorder logic already watches. Members also get a user_regimens row so it survives reloads.
+  // On the demo profiles only the profile-built packs flow (the seeded catalog regimen is the
+  // fixture the rest of the demo reads); for members every purchased item joins the regimen.
+  const handlePurchased = (items: { product: Product; quantity: number }[]) => {
+    const gained = items
+      .filter(({ product }) => !activeUser.demo || product.id.startsWith('sample-'))
+      .map(({ product, quantity }) => ({
+        ...product, status: 'owned' as const,
+        timing: product.timing ?? 'AM',
+        unitsInStock: 30 * quantity, daysRemaining: 30, dailyUsageRate: 1,
+      }));
+    if (!gained.length) return;
+    setActiveUser(prev => ({ ...prev, inventory: [...prev.inventory.filter(p => !gained.some(g => g.id === p.id)), ...gained] }));
+    if (authUser && supabase) {
+      void supabase.from('user_regimens').insert(gained.map(g => ({
+        user_id: authUser.id,
+        product_id: MOCK_PRODUCTS.some(p => p.id === g.id) ? g.id : null,
+        custom_name: g.name, custom_price: g.price,
+        dosage: g.dailyDosage ?? '1 serving daily', timing: g.timing,
+        frequency_days: 30, is_subscription: false,
+      }))).then(({ error }) => { if (error) setSaveError('The purchase could not be saved to your regimen. Please retry.'); });
+    }
   };
 
   const totalCartCount = cartPrice.itemsCount;
@@ -1294,6 +1328,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
         onUpdateQuantity={handleUpdateCartQuantity}
         onToggleSubscription={handleToggleCartSubscription}
         onRemoveItem={handleRemoveCartItem}
+        onPurchased={handlePurchased}
         onDemoOrder={order => handleUpdateUserData({
           orders: [order, ...(activeUser.orders ?? [])],
           subscriptions: [

@@ -39,6 +39,8 @@ interface CartDrawerProps {
   onRemoveItem: (productId: string) => void;
   onClearCart: () => void;
   onDemoOrder: (order: import('../types').DemoOrder) => void;
+  /** the fictitious purchase feeds the taking workflow: what was bought becomes the regimen */
+  onPurchased?: (items: { product: import('../types').Product; quantity: number }[]) => void;
   user: UserProfile;
   /** pack id → slot + contents, so a pack line can be described and cross-checked against refills */
   packs?: PackMeta;
@@ -67,6 +69,7 @@ export function CartDrawer({
   onRemoveItem,
   onClearCart,
   onDemoOrder,
+  onPurchased,
   user,
   packs = {},
 }: CartDrawerProps) {
@@ -182,6 +185,7 @@ export function CartDrawer({
       shipping_address: null, items: cartItems.map(i => ({ product_id: i.product.id, name: i.product.name, quantity: i.quantity })),
     });
     tracker.current.track('order_placed', { total: grandTotal, persisted: result.persisted, items: cartItems.length, productIds: cartItems.map((p) => p.product.id), loyaltyRedeemed: loyaltyDiscount > 0 }, 'checkout');
+    onPurchased?.(cartItems.map((i) => ({ product: i.product, quantity: i.quantity })));
     void refreshProfile();
     setOrderConfirmed({
       orderNumber: result.orderNumber,
