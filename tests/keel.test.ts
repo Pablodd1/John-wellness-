@@ -412,7 +412,7 @@ test('goals — a question about focus is answered, not turned into a goal chang
   s.user.goals = ['Muscle Growth & Strength'];
   const reply = chat(s, 'What should I focus on this month?');
   assert.doesNotMatch(reply.text, /Set your goal to/, reply.text);
-  assert.equal(reply.pending, null, 'nothing is queued for confirmation');
+  assert.equal(reply.pending ?? null, null, 'nothing is queued for confirmation');
   const command = chat(persona('u1'), 'Focus on joint recovery');
   assert.match(command.text, /Set your goal to|already your goal/, command.text);
 });
