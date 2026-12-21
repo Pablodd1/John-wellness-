@@ -57,14 +57,19 @@ export function demoProfile(seed: UserProfile): UserProfile {
   return base;
 }
 
+const MEMBER_PERSONAS = ['High-Stress Executive / Zero-Time', 'Peak Endurance Athlete', 'Biohacking Enthusiast', 'Recreational Maintenance'] as const;
+
+/** The saved lifestyle persona, or the neutral default when nothing (valid) is stored. */
+export function memberPersona(profile: AppProfile | null): UserProfile['lifestylePersona'] {
+  return MEMBER_PERSONAS.find((p) => p === profile?.lifestyle_persona) ?? 'Recreational Maintenance';
+}
+
 export function memberProfile(id: string, profile: AppProfile | null): UserProfile {
   const zero = { current: 0, trend: [] };
   const target = { current: 0, target: 0 };
-  const PERSONAS = ['High-Stress Executive / Zero-Time', 'Peak Endurance Athlete', 'Biohacking Enthusiast', 'Recreational Maintenance'] as const;
-  const persona = PERSONAS.find((p) => p === profile?.lifestyle_persona) ?? 'Recreational Maintenance';
   return {
     id, name: profile?.name || 'Member', role: 'Member', age: 0, gender: '', avatar: '',
-    lifestylePersona: persona, goals: profile?.goals ?? [],
+    lifestylePersona: memberPersona(profile), goals: profile?.goals ?? [],
     baselineDiagnostics: profile?.baseline_diagnostics ?? undefined,
     inventory: [], flags: [], dataCompleteness: 0,
     readiness: { score: 0, status: 'low', message: 'No readiness assessment' },

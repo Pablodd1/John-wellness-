@@ -1,6 +1,6 @@
 import { format, addDays } from 'date-fns';
 import { supabase } from './lib/supabase';
-import { canPurchase, coachContext, demoProfile, memberProfile, today, scheduled, packsFor } from './lib/plan';
+import { canPurchase, coachContext, demoProfile, memberPersona, memberProfile, today, scheduled, packsFor } from './lib/plan';
 import { KeelChat } from './components/KeelChat';
 import { loadMemberOrders, useKeelBrain } from './lib/useKeelBrain';
 import { toPriceLines } from './lib/cartPricing';
@@ -132,7 +132,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
   const sync = isGranted('wearable_sync');
   useEffect(() => {
     if (!authUser || authProfile?.user_id !== authUser.id) return;
-    setActiveUser(prev => ({ ...prev, name: authProfile.name, goals: authProfile.goals ?? [],
+    setActiveUser(prev => ({ ...prev, name: authProfile.name, lifestylePersona: memberPersona(authProfile), goals: authProfile.goals ?? [],
       baselineDiagnostics: authProfile.baseline_diagnostics ?? undefined }));
   }, [authProfile, authUser?.id]);
 
