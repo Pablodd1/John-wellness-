@@ -5,7 +5,7 @@ import { cn } from '../lib/utils';
 import type { UserProfile } from '../types';
 import { useConsent } from '../lib/consent';
 import { fetchMemoryCount, useCoachMemory } from '../lib/coachMemory';
-import { VOICE_RATES, useVoiceState, voice, type VoicePhase } from '../lib/voiceBridge';
+import { VOICE_RATES, useVoiceState, voice, voiceStatusText } from '../lib/voiceBridge';
 import type { KeelBrain } from '../lib/useKeelBrain';
 
 type Props = {
@@ -13,16 +13,6 @@ type Props = {
   user: UserProfile;
   onClose: () => void;
   onOpenConsent: () => void;
-};
-
-const PHASE_TEXT: Record<VoicePhase, string> = {
-  unavailable: 'Voice is not available in this browser — you can still type.',
-  off: 'Voice is off while AI analysis is off.',
-  idle: 'Tap the circle or “Talk to Keel” and speak.',
-  requesting: 'Waiting for microphone permission…',
-  listening: 'Listening — speak now.',
-  thinking: 'Thinking…',
-  speaking: 'Speaking — tap Stop to interrupt.',
 };
 
 const SUGGESTIONS = ['What does my day look like?', 'What is in my midday pack?', 'How much is my cart?'];
@@ -97,7 +87,7 @@ export function KeelChat({ brain, user, onClose, onOpenConsent }: Props) {
 
   const talk = () => {
     if (!aiConsented) { note('Allow AI analysis first — the voice assistant needs it. Nothing has been sent.'); return; }
-    if (!voice.available()) { note(PHASE_TEXT.unavailable); return; }
+    if (!voice.available()) { note('Voice is not available in this browser — you can still type.'); return; }
     if (!voice.talk()) note('The voice assistant is still loading — try again in a moment.');
   };
 
@@ -155,7 +145,7 @@ export function KeelChat({ brain, user, onClose, onOpenConsent }: Props) {
       <div className="flex items-center justify-between gap-2 border-b border-[#e3e3e3] bg-[#f4f4f4] px-4 py-2 text-xs" data-testid="voice-phase" data-phase={voiceState.phase}>
         <span className="inline-flex items-center gap-2 text-stone-700">
           <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', busy ? 'bg-emerald-600 animate-pulse' : voiceState.error ? 'bg-red-600' : 'bg-stone-400')} />
-          {voiceState.error === 'denied' ? 'Microphone access was denied. Allow it from the address bar, or keep typing.' : PHASE_TEXT[voiceState.phase]}
+          {voiceStatusText(voiceState)}
         </span>
         {busy && (
           <button type="button" className={cn(BUTTON, 'border border-[#0a0a0a] bg-white text-[#0a0a0a]')} onClick={() => voice.stop()} data-testid="voice-stop">

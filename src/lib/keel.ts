@@ -38,7 +38,8 @@ export type KeelAction =
   | { type: 'set-goal'; goal: string }
   | { type: 'set-device'; device: NonNullable<UserProfile['device']> }
   | { type: 'set-subscription'; subscriptionId: string; patch: Partial<SubscriptionRow> }
-  | { type: 'set-preference'; key: 'reminder_time'; value: 'morning' | 'midday' | 'evening' };
+  | { type: 'set-preference'; key: 'reminder_time'; value: 'morning' | 'midday' | 'evening' }
+  | { type: 'set-profile'; name?: string; age?: number; sport?: string; weeklyHours?: number };
 
 export type KeelTurn = {
   role: 'user' | 'assistant';
@@ -549,6 +550,59 @@ export function respond(text: string, state: KeelState): KeelReply {
     const direct = /\bwhat (is|are) (my|the) goals?\b|\bmy goals?\b/.test(t);
     if (!direct) return { text: '', handled: false, topic: 'goal' };
     return say(`Your goal${goals.length > 1 ? 's are' : ' is'} ${listOf(goals.map((g) => g.toLowerCase()))}. Tell me a new goal any time to change ${goals.length > 1 ? 'them' : 'it'}.`, { topic: 'goal' });
+  }
+
+  // 10b. Profile facts the visitor gives about themselves — by voice or typed, same path.
+  // "My age is 19 and my sport is 400 meter sprint", "set my sport to …", "my name is …",
+  // "I am a 400 meter sprinter". A fact that cannot be parsed still gets an invite with examples.
+  const profileCue = /\b(my name is|call me|set my name to|my age|set my age to|my sport|set my sport to|my discipline is|i (?:play|run|do|compete in|train for)|i train|my training|work ?out)\b/.test(t)
+    || /\bi ?(?:am|'m) (?:\d{1,3}(?: years(?: old)?)?|an? (?:[a-z]+|\d+))\b/.test(t);
+  const recallProfile = /\bwhat (?:is|are) my (?:name|age|sport|discipline)|my (?:name|age|sport|discipline)\b(?![^.]{0,20}\b(?:is|:)\s*\S)/.test(t);
+  if (profileCue && !/^\s*(what|which|how|why)\b/.test(t)) {
+    const facts: { name?: string; age?: number; sport?: string; weeklyHours?: number } = {};
+    const nameM = /\b(?:my name is|call me|set my name to)\s+([a-z][a-z' -]{1,38})(?=\s*(?:,|;| and | and\b|\.|$))/.exec(t);
+    if (nameM) facts.name = nameM[1].trim().replace(/\s+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    const ageM = /\b(?:my age is|set my age to|i (?:am|i'm))\s*(\d{1,3})(?:\s+(?:years?|yrs?)(?:\s*old)?)?(?=\s*(?:,|;| and | and\b|\.|$)|$)/.exec(t);
+    if (ageM) { const age = Number(ageM[1]); if (age >= 5 && age <= 100) facts.age = age; }
+    const sportM = /\b(?:my sport is|set my sport to|my discipline is|i (?:play|run|do|compete in|train for)|i (?:am|i'm) an?)\s+([a-z0-9][a-z0-9 ,.()\/&-]{1,58}?)(?=\s*(?:,|;| and | and\b|\.|$)|$)/.exec(t);
+    if (sportM) {
+      const sport = sportM[1].trim().replace(/\s+/g, ' ')
+        .replace(/\s*\b(?:chasing|aiming|trying|hoping|looking|hoping to|and i)\b.*$/, '')
+        .replace(/\s+\bon (?:weekends?|weekdays?|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?)$/i, '')
+        .replace(/\b(a|an|the) /i, '').replace(/[.,]$/, '').trim();
+      if (sport.length >= 2 && !/^\d+$/.test(sport)) facts.sport = sport;
+    }
+    const hoursM = /\b(?:i train|training|work ?out(?:ing)?|i exercise)\b[^.]{0,30}?(\d{1,2})\s*(?:hours|hrs|h)\b/.exec(t);
+    if (hoursM) { const h = Number(hoursM[1]); if (h >= 1 && h <= 40) facts.weeklyHours = h; }
+    if (!Object.keys(facts).length) {
+      return say('I did not catch that. Try “my age is 19”, “my sport is 400 meter sprint”, “I train 12 hours a week”, or “my name is John”.', { topic: 'profile' });
+    }
+    if (Object.keys(facts).length) {
+      const savedSport = user.baselineDiagnostics?.sportsProfile?.primaryDiscipline;
+      const savedAge = user.baselineDiagnostics?.demographics?.age ?? (user.demo ? user.age : undefined);
+      const changed = (facts.name !== undefined && facts.name.toLowerCase() !== user.name.toLowerCase())
+        || (facts.age !== undefined && facts.age !== savedAge)
+        || (facts.sport !== undefined && facts.sport.toLowerCase() !== (savedSport ?? '').toLowerCase())
+        || (facts.weeklyHours !== undefined && facts.weeklyHours !== user.baselineDiagnostics?.sportsProfile?.weeklyHours);
+      const pretty = (f: typeof facts) => [
+        f.name !== undefined ? `name ${f.name}` : null,
+        f.age !== undefined ? `age ${f.age}` : null,
+        f.sport !== undefined ? `sport “${f.sport}”` : null,
+        f.weeklyHours !== undefined ? `${f.weeklyHours} training hours a week` : null,
+      ].filter(Boolean).join(' and ');
+      if (!changed) return say(`That is already on your profile — ${pretty({ age: savedAge, sport: savedSport }).replace('null', 'unknown')}.`, { topic: 'profile' });
+      return say(`Save ${pretty(facts)} on your profile?`, {
+        pending: confirm({ type: 'set-profile', ...facts }, pretty(facts), `Saved — ${pretty(facts)}. Your plan and the store ranking use this.`),
+        topic: 'profile',
+      });
+    }
+  }
+  if (recallProfile) {
+    const sport = user.baselineDiagnostics?.sportsProfile?.primaryDiscipline;
+    const age = user.baselineDiagnostics?.demographics?.age ?? (user.demo ? user.age : undefined);
+    if (/\bname\b/.test(t)) return say(`You told me to call you ${user.name}.`, { topic: 'profile' });
+    if (/\bage\b/.test(t)) return say(age ? `Your profile says age ${age}.` : 'Your age is not on your profile yet — tell me, for example “my age is 19”.', { topic: 'profile' });
+    return say(sport ? `Your sport on file is ${sport}.` : 'Your sport is not on your profile yet — tell me, for example “my sport is 400 meter sprint”.', { topic: 'profile' });
   }
 
   // 11. The regimen: what is scheduled, what was logged, logging by voice.

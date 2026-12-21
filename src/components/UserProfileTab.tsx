@@ -81,7 +81,9 @@ export function UserProfileTab({ user, onChat, onRegimen, onUpdateUser, onAddToC
                 {user.name}
               </h2>
               <p className="text-xs text-stone-400 mt-0.5">
-                {user.demo ? [user.role, user.age + ' yrs', user.gender].join(' • ') : 'Use test data only'}
+                {user.demo
+                  ? [user.role, user.age + ' yrs', user.gender].join(' • ')
+                  : [user.baselineDiagnostics?.demographics?.age ? `${user.baselineDiagnostics.demographics.age} yrs` : null, user.baselineDiagnostics?.sportsProfile?.weeklyHours ? `${user.baselineDiagnostics.sportsProfile.weeklyHours} h training / week` : null].filter(Boolean).join(' • ') || 'Add your details by chat or in Intake'}
               </p>
             </div>
           </div>

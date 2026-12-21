@@ -74,6 +74,10 @@ export type PeerMatch = {
 };
 
 export type BaselineDiagnostics = {
+  demographics?: {
+    age?: number;
+    gender?: string;
+  };
   dexa?: {
     bodyFatPercent: number;
     leanMassKg: number;

@@ -60,6 +60,27 @@ const CONFIRMED_KEY = 'keel_voice';
 export const VOICE_RATES: { value: VoiceRate; label: string }[] = [{ value: 1, label: 'Normal 1.0×' }, { value: 1.2, label: 'Fast 1.2×' }];
 export const TEST_LINE = 'Hi, I’m Keel. This is how I sound at the pace you choose.';
 
+const PHASE_TEXT: Record<VoicePhase, string> = {
+  unavailable: 'Voice is not available in this browser — you can still type.',
+  off: 'Voice is off while AI analysis is off.',
+  idle: 'Tap the circle or “Talk to Keel” and speak.',
+  requesting: 'Waiting for microphone permission…',
+  listening: 'Listening — speak now.',
+  thinking: 'Thinking…',
+  speaking: 'Speaking — tap Stop to interrupt.',
+};
+
+/** One honest line about the voice state, for the chat panel and Quick Assist. */
+export function voiceStatusText(state: VoiceState): string {
+  if (state.error === 'denied') return 'Microphone access was denied. Allow it from the address bar, then tap “Talk to Keel” again — or keep typing.';
+  if (state.error === 'no-mic') return 'No microphone was found on this device. Plug one in, or keep typing.';
+  if (state.error === 'network') return 'Speech recognition could not reach its service (network). Check the connection and try again — or keep typing.';
+  if (state.phase !== 'off' && state.phase !== 'unavailable' && !state.recognition) {
+    return 'This browser cannot listen (no speech recognition). Voice works in Chrome or Edge — typing works here.';
+  }
+  return PHASE_TEXT[state.phase];
+}
+
 const readRate = (): VoiceRate => {
   try {
     return Number(localStorage.getItem(RATE_KEY)) === 1 ? 1 : 1.2;

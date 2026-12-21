@@ -68,7 +68,7 @@ export function memberProfile(id: string, profile: AppProfile | null): UserProfi
   const zero = { current: 0, trend: [] };
   const target = { current: 0, target: 0 };
   return {
-    id, name: profile?.name || 'Member', role: 'Member', age: 0, gender: '', avatar: '',
+    id, name: profile?.name || 'Member', role: 'Member', age: (profile?.baseline_diagnostics as { demographics?: { age?: number } } | null | undefined)?.demographics?.age ?? 0, gender: '', avatar: '',
     lifestylePersona: memberPersona(profile), goals: profile?.goals ?? [],
     baselineDiagnostics: profile?.baseline_diagnostics ?? undefined,
     inventory: [], flags: [], dataCompleteness: 0,

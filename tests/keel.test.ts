@@ -428,3 +428,34 @@ test('goals — a mid-sentence guidance question goes to the coach, not a goal c
   const command = chat(s, 'Focus on joint recovery');
   assert.match(command.text, /Set your goal to|already your goal/, command.text);
 });
+
+test('profile intake — age and sport given in one sentence are confirmed, then saved', () => {
+  const s = persona('u1');
+  const ask = chat(s, 'My age is 19 and my sport is 400 meter sprint');
+  assert.match(ask.text, /Save age 19 and sport “400 meter sprint” on your profile\?/, ask.text);
+  assert.equal(ask.pending?.kind, 'confirm');
+  const yes = chat(s, 'Yes');
+  assert.equal(yes.action?.type, 'set-profile');
+  if (yes.action?.type === 'set-profile') {
+    assert.equal(yes.action.age, 19);
+    assert.equal(yes.action.sport, '400 meter sprint');
+  }
+  assert.match(yes.text, /Saved — age 19 and sport/);
+});
+
+test('profile intake — a chatty sentence, a name, recall, and safety', () => {
+  const s = persona('u1');
+  const chat2 = chat(s, 'I am a 400 meter sprinter chasing the world record');
+  assert.match(chat2.text, /Save sport “400 meter sprinter” on your profile\?/, chat2.text);
+  const name = chat(persona('u1'), 'My name is john carter');
+  assert.match(name.text, /Save name John Carter on your profile\?/, name.text);
+  const recall = chat(s, 'What is my sport?');
+  assert.match(recall.text, /Your sport on file is|not on your profile yet/, recall.text);
+  assert.equal(recall.pending, undefined, 'a recall never queues a confirmation');
+  const tired = chat(s, 'I am tired');
+  assert.doesNotMatch(tired.text, /Save (age|sport|name)/, 'a feeling is not a profile fact');
+  const bad = chat(s, 'My age is 400');
+  assert.match(bad.text, /did not catch that/i, bad.text);
+  const nav = chat(persona('u1'), 'How much is my cart?');
+  assert.doesNotMatch(nav.text, /Save |did not catch/i, 'the intake rule must not swallow other questions');
+});

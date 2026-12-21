@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, Mic, PanelRightOpen, Send, Volume2, Zap } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useConsent } from '../lib/consent';
-import { useVoiceState, voice, type VoicePhase } from '../lib/voiceBridge';
+import { useVoiceState, voice, voiceStatusText } from '../lib/voiceBridge';
 import type { KeelBrain, KeelMessage } from '../lib/useKeelBrain';
 
 type Props = {
@@ -10,16 +10,6 @@ type Props = {
   aiConsented: boolean;
   onOpenConsent: () => void;
   onOpenChat: () => void;
-};
-
-const PHASE_TEXT: Record<VoicePhase, string> = {
-  unavailable: 'Voice is not available in this browser — you can still type.',
-  off: 'Voice is off while AI analysis is off.',
-  idle: 'Choose “Talk to Keel” and speak, or type below.',
-  requesting: 'Waiting for microphone permission…',
-  listening: 'Listening — speak now.',
-  thinking: 'Thinking…',
-  speaking: 'Speaking — choose Stop to interrupt.',
 };
 
 const CHIPS = ['What is on today?', 'What is in my midday pack?', 'How much is my cart?', 'What should I reorder?'];
@@ -54,7 +44,7 @@ export function CommandCenter({ brain, aiConsented, onOpenConsent, onOpenChat }:
   };
 
   const talk = () => {
-    if (!voice.available()) { note(PHASE_TEXT.unavailable); return; }
+    if (!voice.available()) { note('Voice is not available in this browser — you can still type.'); return; }
     if (!voice.talk()) note('The voice assistant is still loading — try again in a moment.');
   };
 
@@ -87,7 +77,7 @@ export function CommandCenter({ brain, aiConsented, onOpenConsent, onOpenChat }:
       <div className="flex items-center justify-between gap-2 border-b border-[#e3e3e3] bg-[#f4f4f4] px-3 py-1.5 text-xs" data-testid="quick-assist-voice-phase" data-phase={voiceState.phase}>
         <span className="inline-flex items-center gap-2 text-stone-700">
           <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', busy ? 'bg-emerald-600 animate-pulse' : voiceState.error ? 'bg-red-600' : 'bg-stone-400')} />
-          {voiceState.error === 'denied' ? 'Microphone access was denied. Allow it from the address bar, or keep typing.' : PHASE_TEXT[voiceState.phase]}
+          {voiceStatusText(voiceState)}
         </span>
         {busy && (
           <button type="button" className={cn(BUTTON, 'border border-[#0a0a0a] bg-white text-[#0a0a0a]')} onClick={() => voice.stop()} data-testid="quick-assist-stop">Stop</button>

@@ -306,6 +306,22 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
       case 'set-preference':
         if (!savePreference(u, action.value)) brainNoteRef.current('The preference could not be saved on this device.');
         return;
+      case 'set-profile': {
+        // Profile facts given by voice or text: age goes to demographics, sport and training
+        // hours to the sports profile. Members persist through saveProfile (baseline_diagnostics).
+        const bd = JSON.parse(JSON.stringify(u.baselineDiagnostics ?? {})) as NonNullable<UserProfile['baselineDiagnostics']>;
+        if (action.sport !== undefined || action.weeklyHours !== undefined) {
+          bd.sportsProfile = { primaryDiscipline: '', weeklyHours: 0, zone2WeeklyHours: 0, activeInjuries: [], ...bd.sportsProfile };
+          if (action.sport !== undefined) bd.sportsProfile.primaryDiscipline = action.sport;
+          if (action.weeklyHours !== undefined) bd.sportsProfile.weeklyHours = action.weeklyHours;
+        }
+        if (action.age !== undefined) bd.demographics = { ...bd.demographics, age: action.age };
+        handleUpdateUserData({
+          ...(action.age !== undefined ? { age: action.age } : {}),
+          ...(Object.keys(bd).length ? { baselineDiagnostics: bd } : {}),
+        });
+        return;
+      }
     }
   };
   const keelActionRef = useRef(runKeelAction);
