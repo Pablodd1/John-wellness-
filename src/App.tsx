@@ -814,13 +814,17 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
     if (!gained.length) return;
     setActiveUser(prev => ({ ...prev, inventory: [...prev.inventory.filter(p => !gained.some(g => g.id === p.id)), ...gained] }));
     if (authUser && supabase) {
-      void supabase.from('user_regimens').insert(gained.map(g => ({
-        user_id: authUser.id,
-        product_id: MOCK_PRODUCTS.some(p => p.id === g.id) ? g.id : null,
-        custom_name: g.name, custom_price: g.price,
-        dosage: g.dailyDosage ?? '1 serving daily', timing: g.timing,
-        frequency_days: 30, is_subscription: false,
-      }))).then(({ error }) => { if (error) setSaveError('The purchase could not be saved to your regimen. Please retry.'); });
+      const names = gained.map(g => g.name);
+      // a new purchase replaces the same pack on the regimen instead of stacking duplicates
+      void supabase.from('user_regimens').delete().in('custom_name', names).eq('user_id', authUser.id)
+        .then(() => supabase.from('user_regimens').insert(gained.map(g => ({
+          user_id: authUser.id,
+          product_id: MOCK_PRODUCTS.some(p => p.id === g.id) ? g.id : null,
+          custom_name: g.name, custom_price: g.price,
+          dosage: g.dailyDosage ?? '1 serving daily', timing: g.timing,
+          frequency_days: 30, is_subscription: false,
+        }))))
+        .then(({ error }) => { if (error) setSaveError('The purchase could not be saved to your regimen. Please retry.'); });
     }
   };
 
