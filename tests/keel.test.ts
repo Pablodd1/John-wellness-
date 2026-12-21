@@ -406,3 +406,13 @@ test('calendar — an event for tomorrow can still be removed by name late in th
     assert.equal(chat(s, 'Yes').action?.type, 'remove-event');
   }
 });
+
+test('goals — a question about focus is answered, not turned into a goal change', () => {
+  const s = persona('u1');
+  s.user.goals = ['Muscle Growth & Strength'];
+  const reply = chat(s, 'What should I focus on this month?');
+  assert.doesNotMatch(reply.text, /Set your goal to/, reply.text);
+  assert.equal(reply.pending, null, 'nothing is queued for confirmation');
+  const command = chat(persona('u1'), 'Focus on joint recovery');
+  assert.match(command.text, /Set your goal to|already your goal/, command.text);
+});

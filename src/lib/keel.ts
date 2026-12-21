@@ -518,7 +518,10 @@ export function respond(text: string, state: KeelState): KeelReply {
 
   // 10. Goals — including a goal given in answer to Keel's own question.
   const goal = goalFrom(t);
-  const goalIntent = /\b(goal|goals|focus|priority|priorities|want to|i'?d like to|aim|work toward|work on|improve)\b/.test(t)
+  // a question ("what should I focus on?") asks for guidance; only an imperative (or an answer to our
+  // own question) may save anything. norm() pads with spaces and strips '?', so allow a leading space.
+  const isQuestion = /^ ?(what|how|which|should|why|who|is|are|do|does|can|could|would)\b/.test(t);
+  const goalIntent = (!isQuestion && /\b(goal|goals|focus|priority|priorities|want to|i'?d like to|aim|work toward|work on|improve)\b/.test(t))
     || (!!goal && last?.asked) || (!!goal && last?.topic === 'goal' && t.split(' ').length <= 5);
   if (goal && goalIntent) {
     const advice = planFor({ ...user, goals: [goal] }).advice;
