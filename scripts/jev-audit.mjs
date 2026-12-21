@@ -2,12 +2,12 @@
  * Jev Error Audit — scripts/jev-audit.mjs
  *
  * Audits key platform routes and classifies each response with Jev
- * (TypeSafe AI's System-One model, 'jev-1'): fast typed decisions
+ * (TypeSafe AI's System-One model): fast typed decisions
  * (is_operational, severity, should_alert) instead of generated text.
  *
  * Modes:
  *  - JEV:     TYPESAFE_API_KEY set → every finding is classified by the
- *             jev-1 model with calibrated confidence (~70-500ms per call).
+ *             configured provider model.
  *  - HEURISTIC: no key → deterministic HTTP status/body rules. Same output
  *             shape, so CI behaves identically in both modes.
  *
@@ -20,7 +20,7 @@
  * Usage: BASE_URL=https://john-wellness.vercel.app node scripts/jev-audit.mjs
  */
 
-const MODEL = 'jev-1';
+const MODEL = process.env.TYPESAFE_MODEL;
 
 const ROUTES = [
   { name: 'homepage', path: '/', expect: [200] },
@@ -53,7 +53,7 @@ function heuristicClassify(route, result) {
 
 async function jevClassify(route, result, client, sdk) {
   const verdict = await client.systemOne({
-    model: MODEL,
+    ...(MODEL ? { model: MODEL } : {}),
     state: { route: route.name, status: result.status, latencyMs: result.latencyMs },
     questions: {
       health: sdk.choice(
@@ -84,7 +84,7 @@ async function jevClassify(route, result, client, sdk) {
     is_operational: isOperational,
     severity,
     should_alert: !isOperational || urgency >= 0.7,
-    reason: `jev-1: ${label}, urgency ${urgency.toFixed(2)}`,
+    reason: `TypeSafe: ${label}, urgency ${urgency.toFixed(2)}`,
   };
 }
 
@@ -133,7 +133,7 @@ async function notify(findings) {
 async function main() {
   const baseUrl = (process.env.BASE_URL ?? 'https://john-wellness.vercel.app').replace(/\/$/, '');
   const apiKey = process.env.TYPESAFE_API_KEY;
-  const mode = apiKey ? 'JEV (jev-1)' : 'HEURISTIC (no TYPESAFE_API_KEY)';
+  const mode = apiKey ? 'TypeSafe System One' : 'HEURISTIC (no TYPESAFE_API_KEY)';
 
   console.log(`🔍 Jev Error Audit — ${new Date().toISOString()}`);
   console.log(`   Base URL: ${baseUrl}`);
