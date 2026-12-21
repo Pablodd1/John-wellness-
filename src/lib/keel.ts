@@ -70,6 +70,29 @@ export type KeelState = {
   source: 'voice' | 'text' | 'quick-assist';
   /** the visitor declined the optional intake question — it is never asked again this session */
   declined?: boolean;
+  /** a signed-in member's newest device readings; absent when none are on file (demo characters keep theirs in user.metrics) */
+  readings?: MemberReadings;
+};
+
+/** A member's own readings, from a linked device or an imported file. A field is absent when it is not on file. */
+export type MemberReadings = {
+  source: string;
+  /** when the newest of these readings was recorded (ISO) */
+  at: string;
+  sleep_hours?: number;
+  hrv_ms?: number;
+  resting_hr?: number;
+  readiness?: number;
+};
+
+const readingsLine = (r: MemberReadings) => {
+  const parts = [
+    r.sleep_hours !== undefined && `sleep ${r.sleep_hours} h`,
+    r.hrv_ms !== undefined && `HRV ${r.hrv_ms} ms`,
+    r.resting_hr !== undefined && `resting heart rate ${r.resting_hr} bpm`,
+    r.readiness !== undefined && `readiness ${r.readiness}%`,
+  ].filter(Boolean) as string[];
+  return `Your latest from ${r.source} (${format(new Date(r.at), 'MMM d')}): ${listOf(parts)}.`;
 };
 
 export type KeelReply = {
@@ -222,7 +245,7 @@ function goalFrom(t: string): string | null {
   const table: [RegExp, string][] = [
     [/\b(sleep|rest|wind-down)\b/, 'Sleep Optimization'],
     [/\b(longevity|biomarker|live longer|health ?span)\b/, 'Longevity & Biomarker Optimization'],
-    [/\b(cognitive|focus|brain|memory|mental|concentration)\b/, 'Cognitive Enhancement'],
+    [/\b(cognitive|brain|memory|mental|concentration)\b/, 'Cognitive Enhancement'],   // not "focus": "what should I focus on" names no goal
     [/\b(fat loss|weight|body composition|lean)\b/, 'Fat Loss & Body Composition'],
     [/\b(strength|muscle|hypertrophy|power|mass)\b/, 'Muscle Growth & Strength'],
     [/\b(joint|tendon|injury)\b/, 'Joint & Tendon Recovery'],
@@ -529,8 +552,9 @@ export function respond(text: string, state: KeelState): KeelReply {
     return say(`For ${name} you can pause, resume, skip the next delivery, change the cadence to 30, 45, 60 or 90 days, or cancel.`);
   }
 
-  // 9. Device source (WHOOP / Oura sample preview) — a view setting, applied at once and read back.
-  const device = deviceFrom(t);
+  // 9. Device source (WHOOP / Oura sample preview) — a view setting of the fictional demo, applied at
+  // once and read back. A member has no sample to preview: their readings come from a real link.
+  const device = user.demo ? deviceFrom(t) : null;
   if (device) {
     return say(device === 'Off' ? 'Wearable preview is off. I won’t use device readings until you select a source.'
       : `Using the ${device} sample from now on. ${planFor({ ...user, device }).readings}.`, { action: { type: 'set-device', device }, topic: 'readings' });
@@ -540,10 +564,13 @@ export function respond(text: string, state: KeelState): KeelReply {
   const goal = goalFrom(t);
   // a question ("what should I focus on?") asks for guidance; only an imperative (or an answer to our
   // own question) may save anything. norm() lowercases and pads, so no anchor: a question anywhere in
-  // the sentence means guidance, never a goal change.
+  // the sentence means guidance, never a goal change — even right after Keel asked something, because
+  // a question is not an answer to it.
   const isQuestion = /\b(what|how|which|should|why)\b/.test(t);
+  // only Keel's goal question may be answered with a goal; a reply after "any allergies?" is not one
+  const askedGoal = last?.asked === 'Which goal would you like to focus on?';
   const goalIntent = (!isQuestion && /\b(goal|goals|focus|priority|priorities|want to|i'?d like to|aim|work toward|work on|improve)\b/.test(t))
-    || (!!goal && last?.asked) || (!!goal && last?.topic === 'goal' && t.split(' ').length <= 5);
+    || (!!goal && !isQuestion && askedGoal) || (!!goal && !isQuestion && last?.topic === 'goal' && t.split(' ').length <= 5);
   if (goal && goalIntent) {
     const advice = planFor({ ...user, goals: [goal] }).advice;
     if (user.goals?.includes(goal)) return say(`${goal} is already your goal. ${advice}`, { topic: 'goal' });
@@ -703,7 +730,8 @@ export function respond(text: string, state: KeelState): KeelReply {
   }
 
   // 13. Questions about the day, the plan and the data on file.
-  if (/\bwhy\b/.test(t) && /(ride|session|workout|train)/.test(t) && /(easy|light|recovery|slow|low)/.test(t)) {
+  // The sample-trend explanation is a demo-character answer; a member's question about a session stays open for the coach.
+  if (user.demo && /\bwhy\b/.test(t) && /(ride|session|workout|train)/.test(t) && /(easy|light|recovery|slow|low)/.test(t)) {
     const u = user;
     const from = u.metrics.hrv.trend[0];
     const training = eventsOn(u, now).find((e) => e.kind === 'training');
@@ -731,7 +759,9 @@ export function respond(text: string, state: KeelState): KeelReply {
   }
   if (/\b(blood|labs?|panel|apob|hba1c|glucose|vitamin d|biomarkers?|results|bloodwork)\b/.test(t)) {
     const labs = planFor(user).labSummary;
-    return withQuestion(state, say(labs ? `${labs}. Source: the sample panel entered in Intake. Ask your clinician how these compare with the lab’s reference ranges.`
+    return withQuestion(state, say(labs ? `${labs}. Source: ${user.demo
+      ? 'the sample panel entered in Intake. Ask your clinician how these compare'
+      : 'the values entered in Intake. Ask a licensed clinician or pharmacist how these compare'} with the lab’s reference ranges.`
       : 'No blood panel is on file. You can add values in Intake if you want to review them.', { topic: 'labs' }));
   }
   if (/\b(what does|how does) my day look like\b|\btoday'?s plan\b|\bwhat('?s| is) (on|planned for) (today|my (calendar|agenda|schedule))\b|\bwhat'?s (next|up|on later)\b|\bdaily (plan|briefing)\b|\bbriefing\b|\bmy day\b|\b(regimen|routine|what do i take|what should i take|supplements? (do|should) i take|my supplements|what am i taking|my plan)\b/.test(t)) {
@@ -740,6 +770,16 @@ export function respond(text: string, state: KeelState): KeelReply {
   }
   if (/\b(sleep|slept|hrv|heart rate|resting|readiness|recovery score|whoop|oura|wearable|ring|band|biometrics?|readings|device)\b/.test(t)) {
     const plan = planFor(user);
+    if (!user.demo) {
+      // A member's readings are their own, from a linked device or an import — never a sample to preview.
+      const aboutOwn = /\b(my|last night|last week|today|this week|current|latest|score|average|did i|was i|am i|do i|have i)\b/.test(t)
+        || /\b(hrv|readiness|whoop|oura|wearable|ring|band|biometrics?|readings|device)\b/.test(t);
+      // a general question ("how can I sleep better?") is left open for the coach
+      if (!aboutOwn) return { text: HELP_LINE, handled: false, topic: 'sleep' };
+      return withQuestion(state, say(state.readings
+        ? readingsLine(state.readings)
+        : 'No device readings are on file yet. Connect WHOOP, or import a wearable export, in Profile → Connections & Wearables.', { topic: 'readings' }));
+    }
     return withQuestion(state, say(plan.readings
       ? `${plan.readings}. Readiness ${user.readiness.score} out of 100 (${user.readiness.status}). Source: the ${user.device} sample — not a live connection.`
       : 'No wearable sample is selected. Choose WHOOP or Oura Ring in Devices & reports to preview sample readings.', { topic: 'readings' }));

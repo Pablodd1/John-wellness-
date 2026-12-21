@@ -14,7 +14,7 @@ import type { DemoOrder, UserProfile } from '../types';
 import type { PriceLine } from './money';
 import { priceCart } from './money';
 import { authFetch, fetchMyOrders, type SubscriptionRow } from './dataService';
-import { demoSnapshot, respond, type KeelAction, type KeelPending, type KeelState, type KeelTurn } from './keel';
+import { demoSnapshot, respond, type KeelAction, type KeelPending, type KeelState, type KeelTurn, type MemberReadings } from './keel';
 import { registerAsk } from './keelBus';
 import { coachContext } from './plan';
 import { speechText } from './speech';
@@ -55,6 +55,8 @@ type Options = {
   aiConsented: boolean;
   memoryOn: boolean;
   deviceAverages?: unknown;
+  /** a member's newest device readings (only while wearable sync is allowed) */
+  readings?: MemberReadings | null;
   onAction: (action: KeelAction) => void;
 };
 
@@ -105,9 +107,12 @@ async function askModel(text: string, state: KeelState, session: { token: string
     body: JSON.stringify({
       message: text,
       memory: memoryOn,
-      source: 'chat',
+      // the route writes a spoken answer only for a question that arrived by microphone
+      source: state.source === 'voice' ? 'voice' : 'chat',
       context: {
         ...coachContext(state.user),
+        // the member's own newest readings, so the answer can speak to last night
+        readings: state.readings ?? null,
         deviceAverages,
         topProducts: MOCK_PRODUCTS.filter((p) => p.riskLevel === 'low' && !['clinical_review', 'not_recommended'].includes(p.status))
           .slice(0, 12).map(({ name, category, price }) => ({ name, category, price })),
@@ -168,6 +173,7 @@ export function useKeelBrain(options: Options): KeelBrain {
       now: new Date(),
       source,
       declined: declined.current,
+      readings: o.readings ?? undefined,
     };
   };
 
