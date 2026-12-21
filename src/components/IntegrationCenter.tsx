@@ -1,15 +1,19 @@
 /**
  * Connections on the profile: calendars, email and wearables.
  *
- * What is real here: importing a calendar export (.ics) into the calendar, exporting the plan as an
+ * What is real here for everyone: importing a calendar export (.ics), exporting the plan as an
  * .ics file, and reading sleep / HRV / resting heart rate from a wearable export (CSV). All of it
  * happens in this browser — nothing is uploaded anywhere.
  *
- * What is not: a direct link to Google, Apple, Microsoft, WHOOP, Oura or any other service. That
- * needs an app registration with each provider, and none is configured in this project — so the
- * panel says "not configured" instead of offering a button that cannot work.
+ * What is real for a signed-in member: an OAuth link to their own WHOOP or Google Calendar
+ * account (read-only), once the owner has registered the app with that provider. The link starts
+ * here and is finished here too: the provider sends the member back to the site's origin with
+ * ?code=&state=, and this panel exchanges the code inside the signed-in session, pulls the first
+ * readings, and then offers Sync and Disconnect. Without the provider settings the button says so
+ * instead of failing later.
  */
 import { useEffect, useRef, useState } from 'react';
+import { format } from 'date-fns';
 import { Activity, CalendarDays, Download, Mail, RefreshCw, Upload } from 'lucide-react';
 import type { CalendarEvent, UserProfile } from '../types';
 import { planFor } from '../lib/plan';
@@ -21,6 +25,15 @@ import { buildIcs, parseIcs, parseWearableCsv } from '../lib/connectors';
 import { cn } from '../lib/utils';
 
 type Note = { tone: 'ok' | 'info' | 'error'; text: string } | null;
+type LinkProvider = 'whoop' | 'google_calendar';
+type LinkState = { configured: boolean; connected: boolean; renewing: boolean };
+type LinkNote = { tone: 'ok' | 'info' | 'error'; text: string; for: LinkProvider; needsConsent?: boolean } | null;
+
+const PROVIDERS: LinkProvider[] = ['whoop', 'google_calendar'];
+const NAME: Record<LinkProvider, string> = { whoop: 'WHOOP', google_calendar: 'Google Calendar' };
+const JSON_POST = { method: 'POST', headers: { 'Content-Type': 'application/json' } };
+const connectCall = (provider: LinkProvider, action: 'status' | 'connect' | 'exchange' | 'sync' | 'disconnect', init?: RequestInit) =>
+  authFetch(`/api/connect?provider=${provider}&action=${action}`, init);
 
 const CARD = 'rounded-xl border border-stone-200 p-5 space-y-3';
 const BUTTON = 'relative min-h-11 inline-flex items-center gap-2 rounded-lg border border-[#0a0a0a] px-3.5 text-xs font-semibold transition-colors disabled:opacity-50';
@@ -62,7 +75,7 @@ const readText = (file: File) => new Promise<string>((resolve, reject) => {
 });
 
 export function IntegrationCenter({ user, onChange }: { user: UserProfile; onChange: (fields: Partial<UserProfile>) => void }) {
-  const { isGranted } = useConsent();
+  const { isGranted, grant } = useConsent();
   const { user: authUser } = useAuth();
   const plan = planFor(user);
   const calendarInput = useRef<HTMLInputElement>(null);
@@ -142,62 +155,166 @@ export function IntegrationCenter({ user, onChange }: { user: UserProfile; onCha
 
   const badge = <span className="rounded-lg border border-[#e3e3e3] bg-[#f4f4f4] px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-500">File import</span>;
 
-  // ---- automatic links (WHOOP, Google Calendar): real OAuth, inert until the owner adds the provider settings ----
+  // ---- automatic links (WHOOP, Google Calendar): real OAuth to the member's own account ----
   const isMember = Boolean(authUser && !user.demo);
-  const [link, setLink] = useState<Record<'whoop' | 'google_calendar', { configured: boolean; connected: boolean } | null>>({ whoop: null, google_calendar: null });
-  const [linkNote, setLinkNote] = useState<Note>(null);
+  const [link, setLink] = useState<Record<LinkProvider, LinkState | null>>({ whoop: null, google_calendar: null });
+  const [linkNote, setLinkNote] = useState<LinkNote>(null);
   const [linkBusy, setLinkBusy] = useState(false);
+  /** the link whose Disconnect was pressed and is waiting for a confirmation */
+  const [confirming, setConfirming] = useState<LinkProvider | null>(null);
+  const [latest, setLatest] = useState<string | null>(null);
+  const returned = useRef(false);
+  /** links this page has already established by an action; a slow status answer must not undo them */
+  const settled = useRef<Partial<Record<LinkProvider, boolean>>>({});
+
+  /** The newest WHOOP readings on the account, so the member can see the link working between syncs. */
+  const loadLatest = async () => {
+    if (!authUser || !supabase) return;
+    const { data } = await supabase.from('health_readings')
+      .select('metric, value, recorded_at')
+      .eq('source', 'WHOOP')
+      .order('recorded_at', { ascending: false })
+      .limit(8);
+    if (!data?.length) { setLatest(null); return; }
+    const words: Record<string, (v: number) => string> = {
+      sleep_hours: (v) => `sleep ${v} h`, hrv_ms: (v) => `HRV ${v} ms`, resting_hr: (v) => `resting heart rate ${v} bpm`, readiness: (v) => `readiness ${v}%`,
+    };
+    // always in the same order, whatever order the rows came back in
+    const newestOf = (metric: string) => data.find((r) => r.metric === metric);
+    const parts = Object.entries(words).map(([metric, label]) => { const r = newestOf(metric); return r ? label(Number(r.value)) : null; }).filter((p): p is string => p !== null);
+    setLatest(parts.length ? `Latest from WHOOP — ${parts.join(' · ')} (${format(new Date(data[0].recorded_at), 'MMM d')})` : null);
+  };
 
   useEffect(() => {
     if (!isMember) return;
     let alive = true;
-    for (const provider of ['whoop', 'google_calendar'] as const) {
-      authFetch(`/api/connect?provider=${provider}&action=status`)
+    for (const provider of PROVIDERS) {
+      connectCall(provider, 'status')
         .then((r) => (r.ok ? r.json() : null))
-        .then((b) => { if (alive && b) setLink((prev) => ({ ...prev, [provider]: { configured: Boolean(b.configured), connected: Boolean(b.connected) } })); })
+        .then((b) => { if (alive && b && settled.current[provider] === undefined) setLink((prev) => ({ ...prev, [provider]: { configured: Boolean(b.configured), connected: Boolean(b.connected), renewing: Boolean(b.renewing) } })); })
         .catch(() => { /* the panel keeps saying "not configured" when the route cannot answer */ });
     }
+    void loadLatest();
     return () => { alive = false; };
   }, [isMember]);
 
-  const startLink = async (provider: 'whoop' | 'google_calendar') => {
+  const syncLink = async (provider: LinkProvider, justLinked = false) => {
     setLinkBusy(true);
-    setLinkNote(null);
     try {
-      const redirectUri = `${location.origin}/connections/callback.html`;
-      const res = await authFetch(`/api/connect?provider=${provider}&action=connect&redirectUri=${encodeURIComponent(redirectUri)}`);
+      const res = await connectCall(provider, 'sync', { ...JSON_POST, body: '{}' });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) { setLinkNote({ tone: 'info', text: String(body.message || 'Automatic sync is not available yet. The file import below works today.') }); return; }
+      if (!res.ok) { setLinkNote({ tone: 'error', for: provider, text: body.message || 'The sync did not complete. Please retry.' }); return; }
+      const pulled = Array.isArray(body.readings) && body.readings.length ? `${body.readings.join(' · ')} — ` : '';
+      setLinkNote({ tone: 'ok', for: provider, text: `${justLinked ? `${NAME[provider]} is linked. ` : ''}${pulled}${body.message || 'Synced.'}` });
+      await loadLatest();
+    } catch {
+      setLinkNote({ tone: 'error', for: provider, text: 'The sync did not complete. Please retry.' });
+    } finally { setLinkBusy(false); }
+  };
+
+  /** Second half of the link: trade the approval code for the connection, then pull the first readings. */
+  const finishLink = async (provider: LinkProvider, code: string) => {
+    setLinkBusy(true);
+    try {
+      const res = await connectCall(provider, 'exchange', { ...JSON_POST, body: JSON.stringify({ code }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) { setLinkNote({ tone: 'error', for: provider, text: body.message || `${NAME[provider]} refused the connection. Nothing was linked.` }); return; }
+      settled.current[provider] = true;
+      setLink((prev) => ({ ...prev, [provider]: { configured: true, connected: true, renewing: body.renewing !== false } }));
+      await syncLink(provider, true);
+    } catch {
+      setLinkNote({ tone: 'error', for: provider, text: 'The network call failed. Nothing was linked — please try again.' });
+    } finally { setLinkBusy(false); }
+  };
+
+  // The provider sends the member back to this site's origin with ?code=&state= (the address registered
+  // with it). The approval is finished here, inside the signed-in session, once per page load.
+  useEffect(() => {
+    if (!isMember || returned.current) return;
+    const params = new URLSearchParams(location.search);
+    const code = params.get('code');
+    const state = params.get('state');
+    const failure = params.get('error');
+    if (!state && !code) return;
+    returned.current = true;
+    const provider = sessionStorage.getItem('cx_connect_provider') as LinkProvider | null;
+    const expected = sessionStorage.getItem('cx_connect_state');
+    sessionStorage.removeItem('cx_connect_state');
+    sessionStorage.removeItem('cx_connect_provider');
+    // the approval code must not linger in the address bar, the history or a shared link
+    for (const key of ['code', 'state', 'error', 'error_description', 'iss', 'scope']) params.delete(key);
+    history.replaceState(history.state, '', location.pathname + (params.toString() ? `?${params}` : '') + location.hash);
+    const known = provider === 'whoop' || provider === 'google_calendar' ? provider : null;
+    if (!known || !expected || !state || state !== expected) {
+      setLinkNote({ tone: 'error', for: 'whoop', text: 'The security check for this connection did not pass, so nothing was changed. Start again from here.' });
+      return;
+    }
+    if (failure || !code) {
+      setLinkNote({ tone: 'error', for: known, text: `${NAME[known]} did not approve the connection${failure ? ` (${failure})` : ''}. Nothing was linked.` });
+      return;
+    }
+    void finishLink(known, code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMember]);
+
+  /** First half of the link: fetch the provider's approval page and send the member to it. */
+  const startLink = async (provider: LinkProvider) => {
+    setLinkNote(null);
+    // WHOOP reads health data: it waits for the wearable-sync switch, like the file import does
+    if (provider === 'whoop' && !isGranted('wearable_sync')) {
+      setLinkNote({ tone: 'info', for: provider, text: 'Allow wearable sync first — nothing is read without it.', needsConsent: true });
+      return;
+    }
+    setLinkBusy(true);
+    try {
+      const res = await connectCall(provider, 'connect');
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) { setLinkNote({ tone: 'info', for: provider, text: body.message || 'Automatic sync is not available yet. The file import below works today.' }); return; }
+      const state = crypto.randomUUID();
       sessionStorage.setItem('cx_connect_provider', provider);
-      sessionStorage.setItem('cx_connect_state', crypto.randomUUID());
-      location.assign(`${body.authorizeUrl}&state=${sessionStorage.getItem('cx_connect_state')}`);
+      sessionStorage.setItem('cx_connect_state', state);
+      location.assign(`${body.authorizeUrl}&state=${state}`);
     } catch {
-      setLinkNote({ tone: 'error', text: 'The connection could not be started. Please retry.' });
+      setLinkNote({ tone: 'error', for: provider, text: 'The connection could not be started. Please retry.' });
     } finally { setLinkBusy(false); }
   };
 
-  const syncLink = async (provider: 'whoop' | 'google_calendar') => {
+  const disconnectLink = async (provider: LinkProvider) => {
+    setConfirming(null);
     setLinkBusy(true);
     setLinkNote(null);
     try {
-      const res = await authFetch(`/api/connect?provider=${provider}&action=sync`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const res = await connectCall(provider, 'disconnect', { ...JSON_POST, body: '{}' });
       const body = await res.json().catch(() => ({}));
-      setLinkNote({ tone: res.ok ? 'ok' : 'error', text: String(body.message || body.readings?.join(', ') || (res.ok ? 'Synced.' : 'The sync did not complete. Please retry.')) });
+      if (!res.ok) { setLinkNote({ tone: 'error', for: provider, text: body.message || 'The connection could not be removed. Please retry.' }); return; }
+      settled.current[provider] = false;
+      setLink((prev) => ({ ...prev, [provider]: { configured: true, connected: false, renewing: false } }));
+      setLinkNote({ tone: 'ok', for: provider, text: `${NAME[provider]} is disconnected: the link is removed and ${NAME[provider]} was asked to revoke it. Readings already imported stay on your plan.` });
     } catch {
-      setLinkNote({ tone: 'error', text: 'The sync did not complete. Please retry.' });
+      setLinkNote({ tone: 'error', for: provider, text: 'The connection could not be removed. Please retry.' });
     } finally { setLinkBusy(false); }
   };
 
-  const linkRow = (provider: 'whoop' | 'google_calendar') => {
+  const linkRow = (provider: LinkProvider) => {
     if (!isMember) return badge;
     const state = link[provider];
     if (state?.connected) {
       return (
-        <span className="flex items-center gap-2">
+        <span className="flex flex-wrap items-center gap-2">
           <span className="rounded-lg border border-[#cfe3da] bg-[#eef6f2] px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#1d5b45]">Linked — automatic</span>
           <button type="button" className={cn(BUTTON, 'hover:bg-[#f4f4f4]')} disabled={linkBusy} onClick={() => void syncLink(provider)}>
             <RefreshCw className="h-4 w-4" aria-hidden="true" />Sync
           </button>
+          {confirming === provider ? (
+            <>
+              <button type="button" className={cn(BUTTON, 'border-[#c9371d] text-[#c9371d] hover:bg-[#c9371d]/10')} disabled={linkBusy} onClick={() => void disconnectLink(provider)}>
+                Disconnect now
+              </button>
+              <button type="button" className={cn(BUTTON, 'border-transparent hover:bg-[#f4f4f4]')} onClick={() => setConfirming(null)}>Keep</button>
+            </>
+          ) : (
+            <button type="button" className={cn(BUTTON, 'border-transparent hover:bg-[#f4f4f4]')} disabled={linkBusy} onClick={() => setConfirming(provider)}>Disconnect</button>
+          )}
         </span>
       );
     }
@@ -207,6 +324,26 @@ export function IntegrationCenter({ user, onChange }: { user: UserProfile; onCha
       </button>
     );
   };
+
+  const linkStatus = (provider: LinkProvider) => (
+    <>
+      <Status note={linkNote?.for === provider ? linkNote : null} />
+      {linkNote?.for === provider && linkNote.needsConsent && (
+        <button
+          type="button"
+          className={cn(BUTTON, 'bg-[#0a0a0a] text-white hover:bg-[#e2452a]')}
+          onClick={() => { grant('wearable_sync'); setLinkNote({ tone: 'ok', for: provider, text: 'Wearable sync is on. Press Connect to continue.' }); }}
+        >
+          Allow wearable sync
+        </button>
+      )}
+      {confirming === provider && (
+        <p className="text-xs text-stone-600">
+          Disconnect {NAME[provider]}? No new readings will be read. Readings already imported stay on your plan.
+        </p>
+      )}
+    </>
+  );
 
   return (
     <section aria-label="Connections" className="space-y-4 text-sm">
@@ -229,7 +366,7 @@ export function IntegrationCenter({ user, onChange }: { user: UserProfile; onCha
               <Download className="h-4 w-4" aria-hidden="true" />Export my plan (.ics)
             </button>
           </div>
-          <Status note={linkNote} />
+          {linkStatus('google_calendar')}
           <Status note={calendarNote} />
           <p className="text-xs text-stone-500">The file is read in this browser only; it is not uploaded anywhere.</p>
         </div>
@@ -249,7 +386,9 @@ export function IntegrationCenter({ user, onChange }: { user: UserProfile; onCha
               <input ref={wearableInput} type="file" accept=".csv,text/csv" className="sr-only" disabled={busy} onChange={(e) => void importWearable(e.target.files?.[0])} />
             </label>
           </div>
+          {linkStatus('whoop')}
           <Status note={wearableNote} />
+          {latest && !user.demo && <p className="text-xs text-[#0a0a0a]">{latest}</p>}
           {!user.demo && <p className="text-xs text-stone-500">Wearable sync consent is {isGranted('wearable_sync') ? 'on' : 'off'} in Privacy &amp; Consent.</p>}
           {user.demo && (
             <>
@@ -283,7 +422,7 @@ export function IntegrationCenter({ user, onChange }: { user: UserProfile; onCha
           <p className="text-xs text-stone-500">Review genetic findings with a qualified professional before changing a regimen.</p>
         </div>
       </div>
-      <p className="text-xs text-stone-500">“Connect” links are real OAuth connections to your own account, read-only. A provider stays inert until its app registration settings are added by the owner; until then the button says what is missing and file import and export are the working connection.</p>
+      <p className="text-xs text-stone-500">“Connect” links are real, read-only connections to your own account. A provider stays unavailable until its app registration is added by the owner; until then the button says what is missing, and file import and export are the working connection. You can disconnect at any time.</p>
     </section>
   );
 }
