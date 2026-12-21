@@ -18,14 +18,22 @@ export function scheduled(p: Product) {
     && ['Nutrition', 'Recovery', 'Hydration', 'Nootropic'].includes(p.category);
 }
 
+/** A sample pouch built from the profile: in the session it was bought (id `sample-<slot>`), and after a
+ *  reload, when it comes back from the member's saved regimen under its name. */
+export function isSamplePouch(p: Product) {
+  return /^sample-(am|midday|pm)$/.test(p.id) || /^KEEL SAMPLE (AM|MIDDAY|PM) · /.test(p.name);
+}
+
 // A pack is one priced demo SKU, with its own contents and time window.
 // No custom items, unverified products or clinician-only products enter checkout.
+// On the demo profiles a purchased pouch is the whole pack for its time of day (it replaced the
+// fictional starter). A member's pack keeps everything they bought for that time of day.
 export function packsFor(user: UserProfile) {
   return slots.map(slot => {
-    const pouch = user.inventory.find(p => scheduled(p) && p.id === 'sample-' + slot.toLowerCase() && canPurchase(p, user));
+    const pouch = user.demo && user.inventory.find(p => scheduled(p) && p.id === 'sample-' + slot.toLowerCase() && canPurchase(p, user));
     if (pouch) return { slot, items: [pouch], product: pouch };
     const items = user.inventory.filter(p => scheduled(p) && slotFor(p) === slot
-      && !p.id.startsWith('sample-') && canPurchase(p, user));
+      && !(user.demo && p.id.startsWith('sample-')) && canPurchase(p, user));
     const product: Product = {
       id: 'keel-' + slot.toLowerCase() + '-' + items.map(p => p.id).sort().join('-'),
       name: 'KEEL ' + slot + ' · ' + items.map(p => p.name.split(' (')[0]).join(' + '),

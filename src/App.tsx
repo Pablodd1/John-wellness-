@@ -1,7 +1,7 @@
 import { orderCatalog } from './lib/packGen';
 import { format, addDays } from 'date-fns';
 import { supabase } from './lib/supabase';
-import { canPurchase, excludedProduct, coachContext, demoProfile, memberPersona, memberProfile, today, scheduled, slotFor } from './lib/plan';
+import { canPurchase, excludedProduct, isSamplePouch, coachContext, demoProfile, memberPersona, memberProfile, slotFor, today, scheduled } from './lib/plan';
 import { KeelChat } from './components/KeelChat';
 import { loadMemberOrders, useKeelBrain } from './lib/useKeelBrain';
 import { toPriceLines } from './lib/cartPricing';
@@ -847,8 +847,13 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
       return { ...prev, inventory: [...retained, ...gained] };
     });
     if (authUser && supabase) {
-      const names = gained.map(g => g.name);
-      // a new purchase replaces the same pack on the regimen instead of stacking duplicates
+      // a new purchase replaces the same pack on the regimen instead of stacking duplicates — a sample
+      // pouch by its time of day, whatever ingredients the earlier pouch was built from
+      const names = [...new Set([
+        ...gained.map(g => g.name),
+        ...gained.filter(g => g.id.startsWith('sample-'))
+          .flatMap(g => activeUser.inventory.filter(p => isSamplePouch(p) && slotFor(p) === g.timing).map(p => p.name)),
+      ])];
       void supabase.from('user_regimens').delete().in('custom_name', names).eq('user_id', authUser.id)
         .then(() => supabase.from('user_regimens').insert(gained.map(g => ({
           user_id: authUser.id,

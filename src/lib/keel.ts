@@ -16,7 +16,7 @@ import type { CalendarEvent, DemoOrder, Product, UserProfile } from '../types';
 import type { PackSlot, PriceBreakdown, PriceLine } from './money';
 import { fmt, isPackId, packSlotOf, priceCart, subUnitCents, toCents } from './money';
 import { GOAL_OPTIONS } from './matchScore';
-import { canPurchase, excludedProduct, packsFor, planFor, scheduled } from './plan';
+import { canPurchase, excludedProduct, isSamplePouch, packsFor, planFor, scheduled } from './plan';
 import { buildProfilePlan, orderCatalog } from './packGen';
 import type { SubscriptionRow } from './dataService';
 import { clockWords } from './speech';
@@ -431,13 +431,13 @@ export function respond(text: string, state: KeelState): KeelReply {
   const wantsPacks = /\b(?:build|generate|create|draft|make)(?: my| the| some)?(?: sample)?(?: supplement|ingredient)?\s*packs?\b/.test(t)
     || /packs? from my (?:profile|answers|intake)/.test(t);
   if (wantsPacks) {
-    if (user.inventory.some(p => p.id.startsWith('sample-'))) {
+    if (user.inventory.some(isSamplePouch)) {
       return say('Your sample packs are already on your regimen — they were built from your profile. They show as a 30-day supply, and I will flag a refill when they run low.', { topic: 'packs' });
     }
     const plan = buildProfilePlan(user);
     const eligible = plan.packs.filter(p => p.ingredients.length);
     const summary = eligible.map(p => `${p.slot}: ${p.ingredients.slice(0, 3).map(i => i.name.split(' (')[0]).join(', ')}…`).join(' · ');
-    return say(`Drafted from your profile — ${summary} Training: ${plan.training} Beyond the packs: ${plan.beyond.map(b => b.product.name).join(', ') || 'none'}. These are SAMPLES (up to five ingredients each, no doses) until we connect the formulary. Add the packs and picks to your cart?`, {
+    return say(`Drafted from your profile — ${summary} Training: ${plan.training} Beyond the packs: ${plan.beyond.map(b => b.product.name).join(', ') || 'none'}. These are SAMPLES (five ingredients each, no doses) until we connect the formulary. Add the packs and picks to your cart?`, {
       pending: confirm({ type: 'add-products', products: [...eligible.map(p => p.product), ...plan.beyond.map(b => b.product)] },
         'your sample packs and store picks',
         'Added — your sample packs and eligible picks are in the cart. Checkout is simulated: nothing ships, and the packs go to your regimen with reminders and a 30-day refill countdown.'),
@@ -638,7 +638,7 @@ export function respond(text: string, state: KeelState): KeelReply {
         f.weeklyHours !== undefined ? `${f.weeklyHours} training hours a week` : null,
       ].filter(Boolean).join(' and ');
       if (!changed) return say(`That is already on your profile — ${pretty({ age: savedAge, sport: savedSport }).replace('null', 'unknown')}.`, { topic: 'profile' });
-      const nudge = user.inventory.some(p => p.id.startsWith('sample-')) ? '' : ' Say “build my packs” and I’ll draft AM / Midday / PM from it.';
+      const nudge = user.inventory.some(isSamplePouch) ? '' : ' Say “build my packs” and I’ll draft AM / Midday / PM from it.';
       return say(`Got it — ${pretty(facts)}. Save that to your profile?`, {
         pending: confirm({ type: 'set-profile', ...facts }, pretty(facts), `Saved. Your profile now carries ${pretty(facts)} — your plan and the store ranking follow.${nudge}`),
         topic: 'profile',

@@ -11,7 +11,7 @@ Base revision 6db1646. Deployments follow pushes to main. Use the public /?demo=
 
 ## Engineering changes
 
-- src/lib/packGen.ts no longer fills missing slots from another time. Fewer than five ingredients is valid. The original sprint fixture now yields 4/4/5. No automatic omega-3 or CoQ10 extra when that ingredient is already included.
+- src/lib/packGen.ts keeps every pack at five ingredients, as the owner set it: the picks the profile earned come first, then general picks for the same time of day, each labelled "a general pick". Nothing is borrowed from another time, and an allergy removes its ingredient while a same-time general pick takes its place (the sprint fixture yields 5/5/5, also with fish, caffeine and milk sensitivities on file). No automatic omega-3 or CoQ10 extra when that ingredient is already included.
 - src/lib/plan.ts applies text-based fish/seafood, stimulant/caffeine and milk/whey exclusions across the draft and shopping paths. These limited rules cannot certify a formulation. Catalog ingredient metadata, cross-contact checks, clinician review and server-side validation remain necessary before real sales.
 - src/lib/keel.ts, cart and order history check current availability on reorders. Demo purchases replace the corresponding fictional starter. Member inventory is preserved. Two existing test expectations changed for slot counts and extra products.
 - FirstRunConsent shows a session welcome only for explicit unsigned fictional demo entry. No signature or consent is generated. Optional data use stays under Privacy & Consent.

@@ -1,5 +1,5 @@
 /**
- * The sample packs, drafted from the profile: three packs × up to five ingredients with the
+ * The sample packs, drafted from the profile: three packs × five ingredients (the picks the profile
  * reason each ingredient is there, plus training guidance, store picks beyond the
  * packs, and the gated-peptide note. SAMPLES until the OK Capsule formulary is
  * connected — the badge says so, and no doses appear anywhere.
@@ -29,7 +29,7 @@ export function SamplePacks({ user, onAddToCart }: {
         <h2 className="text-sm font-bold text-[#0a0a0a] flex items-center gap-2">
           <FlaskConical className="w-4 h-4" aria-hidden="true" />
           Sample packs, drafted from your profile
-          <span className="badge-neutral text-[10px] uppercase">Sample · up to 5 ingredients per pack · no doses</span>
+          <span className="badge-neutral text-[10px] uppercase">Sample · 5 ingredients per pack · no doses</span>
         </h2>
         <button type="button" className={cn(BUTTON, 'bg-[#0a0a0a] text-white hover:bg-[#e2452a]')} onClick={add}>
           <ShoppingBag className="w-4 h-4" aria-hidden="true" />
