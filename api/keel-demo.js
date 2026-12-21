@@ -18,6 +18,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { allow, clientKey, forbid, isSameOrigin } from '../lib/api-guards.mjs';
 import { chatCompletion, configuredProviders } from '../lib/model-call.mjs';
+import { guardReply } from '../lib/reply-guards.mjs';
 
 const SESSION_TTL_MS = 30 * 60 * 1000;
 const MAX_TURNS = 40;
@@ -46,13 +47,6 @@ const KINDS = new Set(['meeting', 'training', 'appointment', 'personal']);
 // Product names and the fixed separators the app builds its summaries with: "AM · Creatine", "2 × Whey", "(33%)".
 const CATALOG_TEXT = /^[A-Za-z0-9 ,.()®+\-/—:;%$·×]+$/;
 const MONEY = /^\$\d{1,5}\.\d{2}$/;
-// the voice engine replaces a reply matching this with a generic line — never return one
-const UNSAFE_REPLY = /\b(you (need|must|should|have) (to )?(take|buy|start|stop|use)|you are (deficient|sick|ill)|you have (an? )?(disease|disorder|condition|deficiency|illness)|diagnos\w*|prescrib\w*)\b/i;
-const SAFE_REPLY = 'That is a decision for a licensed clinician or pharmacist. I can only share general wellness information.';
-// a number with an amount unit is the shape of a dose. Not inside brackets, where product names carry
-// their amounts ("Magnesium Glycinate (Elemental 400mg)"), and not a lab unit (65 mg/dL).
-const AMOUNT = /\b\d+(?:[.,]\d+)?\s?(?:mg|mcg|g|grams?|milligrams?|iu|international units?)\b(?!\s*\/)/i;
-const NO_AMOUNT_REPLY = 'I can’t suggest an amount of any supplement. A licensed clinician or pharmacist can say what is right for you.';
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const sample = (v) => (typeof v === 'string' && SAMPLE_VALUES.has(v) ? v : null);
@@ -206,8 +200,7 @@ export default async function handler(req, res) {
   }
 
   // a model may state an amount even when told not to, so the route checks as well
-  const text = answer.text.replace(/\([^)]*\)/g, ' ');
-  const reply = UNSAFE_REPLY.test(answer.text) ? SAFE_REPLY : AMOUNT.test(text) ? NO_AMOUNT_REPLY : answer.text.slice(0, 600);
+  const reply = guardReply(answer.text);
   res.status(200).json({
     reply,
     provider: answer.provider,
