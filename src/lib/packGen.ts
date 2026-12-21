@@ -167,6 +167,6 @@ export function buildProfilePlan(user: UserProfile): ProfilePlan {
 
 /** Rebuild the buyable list from the current profile before reordering. */
 export function orderCatalog(user: UserProfile, catalog: Product[] = MOCK_PRODUCTS) {
-  return [...catalog, ...packsFor(user).map(p => p.product), ...buildProfilePlan(user).packs.map(p => p.product)]
+  return [...catalog, ...packsFor(user).map(p => p.product).filter(p => !p.id.startsWith('sample-')), ...buildProfilePlan(user).packs.map(p => p.product)]
     .filter(product => canPurchase(product, user));
 }

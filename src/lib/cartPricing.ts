@@ -15,7 +15,7 @@ export type PackMeta = Record<string, { slot: PackSlot; contents: string[] }>;
 export function packMetaFor(user: UserProfile): PackMeta {
   const out: PackMeta = {};
   for (const { slot, items, product } of packsFor(user)) {
-    if (items.length) out[product.id] = { slot, contents: items.map((p) => p.id) };
+    if (items.length && !product.id.startsWith('sample-')) out[product.id] = { slot, contents: items.map((p) => p.id) };
   }
   return out;
 }

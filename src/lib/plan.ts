@@ -22,6 +22,8 @@ export function scheduled(p: Product) {
 // No custom items, unverified products or clinician-only products enter checkout.
 export function packsFor(user: UserProfile) {
   return slots.map(slot => {
+    const pouch = user.inventory.find(p => scheduled(p) && p.id === 'sample-' + slot.toLowerCase() && canPurchase(p, user));
+    if (pouch) return { slot, items: [pouch], product: pouch };
     const items = user.inventory.filter(p => scheduled(p) && slotFor(p) === slot
       && !p.id.startsWith('sample-') && canPurchase(p, user));
     const product: Product = {

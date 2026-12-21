@@ -715,7 +715,7 @@ export function respond(text: string, state: KeelState): KeelReply {
   if (wantsAdd) {
     if (!item) return say(/\bpack\b/.test(t) ? 'Which pack — AM, Midday or PM?' : 'I couldn’t match that to a product. Name a pack (AM, Midday, PM) or a product from the store.');
     const product = item.product;
-    if (!canPurchase(product, user) || (!state.catalog.some((p) => p.id === product.id) && !isPackId(product.id))) return say('That item isn’t available to buy here.');
+    if (!canPurchase(product, user) || (!state.catalog.some((p) => p.id === product.id) && !isPackId(product.id) && !orderCatalog(user, state.catalog).some(p => p.id === product.id && p.name === product.name))) return say('That item isn’t available to buy here.');
     const subscription = /\b(subscri|auto-?delivery|recurring|every \d+ days|monthly)\b/.test(t);
     const quantity = quantityOf(t);
     const already = state.cart.find((l) => l.id === product.id);
@@ -753,6 +753,11 @@ export function respond(text: string, state: KeelState): KeelReply {
   }
   if (/\bpack\b/.test(t) || (slotOf(t) && /(take|have|scheduled|in my)/.test(t))) {
     if (!item?.pack) return withQuestion(state, say(`Here is your routine. ${planFor(user).slotSummary.join('. ')}.`, { topic: 'packs' }));
+    if (item.product.id.startsWith('sample-')) {
+      const contents = item.product.description?.replace(/^Sample pack built from your profile: /, '') || item.product.name;
+      return say('Your ' + item.pack.slot + ' sample pack contains ' + contents + '. ' +
+        (user.completed?.includes(item.product.id) ? 'Logged today.' : 'Not logged yet.'), { topic: 'packs', productId: item.product.id });
+    }
     const logged = item.pack.items.every((p) => user.completed?.includes(p.id));
     return withQuestion(state, say(`The ${item.pack.slot} pack contains ${listOf(item.pack.items.map(shortName))}. Sample price ${fmt(toCents(item.product.price ?? 0))} for one unit of each. ${logged ? 'It’s logged for today.' : 'Not logged yet.'}`,
       { topic: 'packs', productId: item.product.id }));

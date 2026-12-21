@@ -6,7 +6,7 @@
  * (is_operational, severity, should_alert) instead of generated text.
  *
  * Modes:
- *  - JEV:     TYPESAFE_API_KEY set → every finding is classified by the
+ *  - JEV:     TYPESAFE_API_KEY set → unexpected results get triage from the
  *             configured provider model.
  *  - HEURISTIC: no key → deterministic HTTP status/body rules. Same output
  *             shape, so CI behaves identically in both modes.
@@ -64,28 +64,13 @@ async function jevClassify(route, result, client, sdk) {
           broken: 'Route is unreachable, erroring, or returning 5xx; alert immediately.',
         }
       ),
-      urgency: sdk.score(
-        'Rate how urgently a human must be notified about this route check right now.',
-        [
-          'No urgency — route is operating normally, no action needed.',
-          'Investigate soon — degraded but not user-facing.',
-          'Alert now — users are affected or the route is broken.',
-        ]
-      ),
+
     },
   });
 
   const label = verdict?.answers?.health?.choice;
-  const urgency = Number(verdict?.answers?.urgency?.score);
-  if (!['operational', 'broken', 'degraded'].includes(label) || !Number.isFinite(urgency)) throw new Error('Unexpected classifier response');
-  const isOperational = label === 'operational';
-  const severity = label === 'broken' ? 'critical' : label === 'degraded' ? 'medium' : 'low';
-  return {
-    is_operational: isOperational,
-    severity,
-    should_alert: !isOperational || urgency >= 0.7,
-    reason: `TypeSafe: ${label}, urgency ${urgency.toFixed(2)}`,
-  };
+  if (!['operational', 'broken', 'degraded'].includes(label)) throw new Error('Unexpected classifier response');
+  return label;
 }
 
 async function notify(findings) {
@@ -169,13 +154,17 @@ async function main() {
     }
 
     const rule = heuristicClassify(route, result);
-    // A classifier may escalate a finding, never hide an HTTP failure.
-    const classification = client && !rule.should_alert
-      ? await jevClassify(route, result, client, sdk).catch((e) => {
-          console.warn(`⚠ Jev classify failed for ${route.name} (${e.message}) — heuristic used`);
-          return heuristicClassify(route, result);
-        })
-      : rule;
+    // Expected auth and method guards are healthy. AI triages failures only.
+    const classification = rule;
+    if (client && rule.should_alert) {
+      try {
+        const label = await jevClassify(route, result, client, sdk);
+        classification.reason += ' · TypeSafe assessment: ' + label;
+        if (label === 'broken') classification.severity = 'critical';
+      } catch (e) {
+        console.warn('TypeSafe triage failed for ' + route.name + ': ' + e.message);
+      }
+    }
 
     findings.push({ route, result, classification });
 

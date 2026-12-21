@@ -1,7 +1,7 @@
 import { orderCatalog } from './lib/packGen';
 import { format, addDays } from 'date-fns';
 import { supabase } from './lib/supabase';
-import { canPurchase, excludedProduct, coachContext, demoProfile, memberPersona, memberProfile, today, scheduled } from './lib/plan';
+import { canPurchase, excludedProduct, coachContext, demoProfile, memberPersona, memberProfile, today, scheduled, slotFor } from './lib/plan';
 import { KeelChat } from './components/KeelChat';
 import { loadMemberOrders, useKeelBrain } from './lib/useKeelBrain';
 import { toPriceLines } from './lib/cartPricing';
@@ -839,7 +839,13 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
         unitsInStock: 30 * quantity, daysRemaining: 30 * quantity, dailyUsageRate: 1,
       }));
     if (!gained.length) return;
-    setActiveUser(prev => ({ ...prev, inventory: [...prev.inventory.filter(p => !gained.some(g => g.id === p.id)), ...gained] }));
+    setActiveUser(prev => {
+      // A purchased pouch replaces the fictional starter for that slot only.
+      // Keep all member records and manually added items.
+      const retained = prev.inventory.filter(p => !gained.some(g => g.id === p.id ||
+        (prev.demo && seed.inventory.some(i => i.id === p.id) && g.id === 'sample-' + slotFor(p).toLowerCase())));
+      return { ...prev, inventory: [...retained, ...gained] };
+    });
     if (authUser && supabase) {
       const names = gained.map(g => g.name);
       // a new purchase replaces the same pack on the regimen instead of stacking duplicates

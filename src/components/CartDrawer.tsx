@@ -379,7 +379,7 @@ export function CartDrawer({
                         <span className="text-[11px] font-bold text-emerald-700">−${maxLoyaltyDiscount.toFixed(2)}</span>
                       </label>
                     ) : (
-                      <p className="text-[10px] text-stone-400 mt-1">Earn 1 loyalty point per $1 — 100 pts = $5 off a future order.</p>
+                      <p className="text-[10px] text-stone-400 mt-1">{user.demo ? 'Demo orders do not earn loyalty points.' : 'Earn 1 loyalty point per $1 — 100 pts = $5 off a future order.'}</p>
                     )}
 
                     <div className="flex justify-between text-sm font-bold text-[#0a0a0a] pt-2 border-t border-[#e3e3e3]">
@@ -412,7 +412,7 @@ export function CartDrawer({
               {/* ---- CART STEP ---- */}
               {step === 'cart' && (
                 <>
-                  {/* Free Shipping Line */}
+                  {itemsCount > 0 && (
                   <div className="bg-white border-b border-[#e3e3e3] px-4 py-2.5 flex-shrink-0">
                     <div className="flex items-center justify-between text-xs mb-1">
                       <span className="text-stone-400 flex items-center gap-1.5">
@@ -435,6 +435,7 @@ export function CartDrawer({
                     </div>
                   </div>
 
+                  )}
                   {/* A pack already contains these items — the visitor decides whether to keep the separate unit */}
                   {conflicts.filter((c) => !dismissedConflicts.includes(c.refillId)).map((c) => (
                     <div key={c.refillId} role="status" className="bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
