@@ -1319,6 +1319,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
               onChat={() => setChatOpen(true)}
               onRegimen={() => setActiveTab("supplements")}
               user={activeUser}
+              readings={sync ? latestReadings : null}
               onUpdateUser={handleUpdateUserData}
               onAddToCart={handleAddProductsToCart}
               onNavigateToMarketplace={() => {

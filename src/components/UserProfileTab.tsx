@@ -8,6 +8,7 @@ import { HumanAvatar } from './HumanAvatar';
 import { OrdersAndGoals } from './OrdersAndGoals';
 import { SubscriptionsPanel } from './SubscriptionsPanel';
 import { planFor } from '../lib/plan';
+import { readingsLine, type MemberReadings } from '../lib/keel';
 import { CalendarPanel } from './CalendarPanel';
 import { 
   User, 
@@ -34,6 +35,8 @@ import { cn } from '../lib/utils';
 
 interface UserProfileTabProps {
   user: UserProfile;
+  /** a signed-in member's newest device readings; null when none are on file (absent in the fictional demo) */
+  readings?: MemberReadings | null;
   onChat: () => void;
   onRegimen: () => void;
   onUpdateUser: (updatedFields: Partial<UserProfile>) => void;
@@ -43,7 +46,7 @@ interface UserProfileTabProps {
 
 type ProfileSubTab = 'aosm' | 'intake' | 'integrations' | 'diagnostic_summary';
 
-export function UserProfileTab({ user, onChat, onRegimen, onUpdateUser, onAddToCart, onNavigateToMarketplace }: UserProfileTabProps) {
+export function UserProfileTab({ user, readings = null, onChat, onRegimen, onUpdateUser, onAddToCart, onNavigateToMarketplace }: UserProfileTabProps) {
   const [activeSubTab, setActiveSubTab] = useState<ProfileSubTab>('integrations');
 
   const plan = planFor(user);
@@ -132,7 +135,10 @@ export function UserProfileTab({ user, onChat, onRegimen, onUpdateUser, onAddToC
           <p className="text-xs tracking-widest uppercase text-emerald-200">Today · {user.demo ? 'Sample plan' : 'Your calendar'}</p>
           <h3 className="text-xl font-semibold">{plan.focus}</h3>
           <p className="text-sm">{plan.advice}</p>
-          <p className="text-xs text-emerald-100">{plan.readings || 'No wearable sample selected'}</p>
+          {/* A member is never offered a "sample" to preview: their readings are their own, or honestly absent. */}
+          <p className="text-xs text-emerald-100">{user.demo ? (plan.readings || 'No wearable sample selected')
+            : readings ? readingsLine(readings)
+            : 'No device readings on file yet. Connect WHOOP, or import a wearable file, under Devices & reports.'}</p>
           {plan.labSummary && <p className="text-xs">{plan.labSummary}</p>}
           {user.geneticsNote && <p className="text-xs">{user.geneticsNote}</p>}
           <div className="grid gap-2 sm:grid-cols-3">{plan.slotSummary.map(line =>

@@ -85,7 +85,8 @@ export type MemberReadings = {
   readiness?: number;
 };
 
-const readingsLine = (r: MemberReadings) => {
+/** A member's newest readings in one spoken line, shared with the profile's daily-plan panel. */
+export const readingsLine = (r: MemberReadings) => {
   const parts = [
     r.sleep_hours !== undefined && `sleep ${r.sleep_hours} h`,
     r.hrv_ms !== undefined && `HRV ${r.hrv_ms} ms`,
