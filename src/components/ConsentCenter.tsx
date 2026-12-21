@@ -3,7 +3,7 @@ import { UserProfile } from '../types';
 import { useAuth } from '../lib/auth';
 import { CONSENT_PURPOSES, PRIVACY_POLICY_VERSION, useConsent } from '../lib/consent';
 import { MEMORY_STATUS_TEXT, fetchMemoryCount, forgetConversations, useCoachMemory } from '../lib/coachMemory';
-import { fetchMyActivity, resetMyActivity } from '../lib/dataService';
+import { fetchMyActivity, resetMyActivity, submitDeletionRequest } from '../lib/dataService';
 import { useDialogBehavior } from '../lib/useDialog';
 import { format, formatDistanceToNowStrict } from 'date-fns';
 import {
@@ -80,11 +80,16 @@ function ConsentToggle({
 
 export function ConsentCenter({
   user,
+  staff = false,
   onStartVideoVisit,
 }: {
   user: UserProfile;
+  /** a staff account: the clinic surface (video-visit consent, disclosure authorization, video visit) is theirs alone */
+  staff?: boolean;
   onStartVideoVisit?: () => void;
 }) {
+  // A member's CuasarX is wellness support: the clinic purpose and forms are not shown to them.
+  const purposes = CONSENT_PURPOSES.filter((p) => staff || p.id !== 'telehealth');
   const {
     state,
     isGranted,
@@ -103,6 +108,8 @@ export function ConsentCenter({
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /** whether the deletion request reached the account (null until it was tried) */
+  const [deletionSent, setDeletionSent] = useState<boolean | null>(null);
 
   // The assistant's saved conversations: read once per account so the card can show the count
   const memory = useCoachMemory();
@@ -170,8 +177,18 @@ export function ConsentCenter({
 
   const activityLine = activityNotice ?? (activityCount === null ? 'Activity on file: not available right now.' : `Activity on file: ${activityCount} event${activityCount === 1 ? '' : 's'}.`);
 
-  const grantedCount = CONSENT_PURPOSES.filter(p => isGranted(p.id)).length;
-  const staleCount = CONSENT_PURPOSES.filter(p => isStale(p.id)).length;
+  const grantedCount = purposes.filter(p => isGranted(p.id)).length;
+  const staleCount = purposes.filter(p => isStale(p.id)).length;
+
+  /** The request has to reach the owner from any device: it is recorded on the account and raised as an alert. */
+  const sendDeletion = async () => {
+    const email = authUser?.email ?? null;
+    const [recorded] = await Promise.all([
+      submitDeletionRequest(email),
+      fetch('/api/alert', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Deletion request', message: `${email ?? 'A member'} asked for account and data deletion. Erase the account within 30 days.` }) }).then((r) => r.ok, () => false),
+    ]);
+    setDeletionSent(recorded);
+  };
 
   return (
     <div className="space-y-6 max-w-5xl">
@@ -217,13 +234,19 @@ export function ConsentCenter({
         <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
           <div className="p-3 bg-white rounded-xl border border-[#e3e3e3]">
             <span className="text-[10px] uppercase font-bold text-stone-400 block">Purposes enabled</span>
-            <span className="text-lg font-bold text-[#0a0a0a]">{grantedCount} / {CONSENT_PURPOSES.length}</span>
+            <span className="text-lg font-bold text-[#0a0a0a]">{grantedCount} / {purposes.length}</span>
           </div>
           <div className="p-3 bg-white rounded-xl border border-[#e3e3e3]">
-            <span className="text-[10px] uppercase font-bold text-stone-400 block">HIPAA authorization</span>
-            <span className={cn("text-sm font-bold", state.hipaaAuthorization ? "text-orange-400" : "text-amber-700")}>
-              {state.hipaaAuthorization ? 'On file' : 'None signed'}
-            </span>
+            <span className="text-[10px] uppercase font-bold text-stone-400 block">{staff ? 'HIPAA authorization' : 'Deletion request'}</span>
+            {staff ? (
+              <span className={cn("text-sm font-bold", state.hipaaAuthorization ? "text-orange-400" : "text-amber-700")}>
+                {state.hipaaAuthorization ? 'On file' : 'None signed'}
+              </span>
+            ) : (
+              <span className={cn("text-sm font-bold", state.deletionRequestedAt ? "text-amber-700" : "text-[#0a0a0a]")}>
+                {state.deletionRequestedAt ? 'On file' : 'None requested'}
+              </span>
+            )}
           </div>
           <div className="p-3 bg-white rounded-xl border border-[#e3e3e3]">
             <span className="text-[10px] uppercase font-bold text-stone-400 block">Audit events</span>
@@ -238,7 +261,7 @@ export function ConsentCenter({
           <Database className="w-4 h-4 text-stone-400" aria-hidden="true" /> Data-Use Purposes
         </h2>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          {CONSENT_PURPOSES.map(purpose => {
+          {purposes.map(purpose => {
             const granted = isGranted(purpose.id);
             const stale = isStale(purpose.id);
             return (
@@ -305,103 +328,107 @@ export function ConsentCenter({
         </div>
       </section>
 
-      {/* HIPAA Authorization */}
-      <section aria-labelledby="hipaa-heading" className="bg-white p-6 rounded-2xl border border-[#e3e3e3] shadow-sm space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="p-2 bg-amber-500/10 rounded-lg border border-amber-500/25">
-              <FileSignature className="w-5 h-5 text-amber-700" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 id="hipaa-heading" className="text-sm font-bold text-[#0a0a0a]">Authorization to Disclose Health Information (HIPAA)</h2>
-              <p className="text-xs text-stone-400 mt-1 max-w-2xl leading-relaxed">
-                Required before we share your protected health information with anyone outside your care team —
-                another clinic, your insurer, or a legal party. You specify who, what, why, and until when.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {state.hipaaAuthorization ? (
-          <div className="space-y-3">
-            <div className="p-4 bg-orange-500/10 border border-orange-500/25 rounded-xl space-y-2 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
-                <div><span className="font-bold text-[#0a0a0a] block text-[10px] uppercase">Disclose to</span><span className="text-[#3d3d3d]">{state.hipaaAuthorization.recipient}</span></div>
-                <div><span className="font-bold text-[#0a0a0a] block text-[10px] uppercase">Purpose</span><span className="text-[#3d3d3d]">{state.hipaaAuthorization.purpose}</span></div>
-                <div><span className="font-bold text-[#0a0a0a] block text-[10px] uppercase">Signed by</span><span className="text-[#3d3d3d]">{state.hipaaAuthorization.signedName} — {format(new Date(state.hipaaAuthorization.signedAt), 'MMM d, yyyy')}</span></div>
-                <div><span className="font-bold text-[#0a0a0a] block text-[10px] uppercase">Expires</span><span className="text-[#3d3d3d]">{format(new Date(state.hipaaAuthorization.expiresOn), 'MMM d, yyyy')}</span></div>
+      {/* HIPAA Authorization — staff accounts only */}
+      {staff && (
+        <>
+        <section aria-labelledby="hipaa-heading" className="bg-white p-6 rounded-2xl border border-[#e3e3e3] shadow-sm space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="p-2 bg-amber-500/10 rounded-lg border border-amber-500/25">
+                <FileSignature className="w-5 h-5 text-amber-700" aria-hidden="true" />
               </div>
               <div>
-                <span className="font-bold text-[#0a0a0a] block text-[10px] uppercase">Information covered</span>
-                <div className="flex flex-wrap gap-1.5 mt-1">
-                  {state.hipaaAuthorization.informationScope.map(item => (
-                    <span key={item} className="badge-clinical">{item}</span>
-                  ))}
-                </div>
+                <h2 id="hipaa-heading" className="text-sm font-bold text-[#0a0a0a]">Authorization to Disclose Health Information (HIPAA)</h2>
+                <p className="text-xs text-stone-400 mt-1 max-w-2xl leading-relaxed">
+                  Required before we share your protected health information with anyone outside your care team —
+                  another clinic, your insurer, or a legal party. You specify who, what, why, and until when.
+                </p>
               </div>
             </div>
-            {!confirmRevoke ? (
-              <button
-                onClick={() => setConfirmRevoke(true)}
-                className="text-xs font-bold text-red-600 hover:bg-red-500/10 px-3 py-1.5 rounded-lg border border-red-500/25 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
-              >
-                Revoke this authorization
-              </button>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-stone-400">Revocation stops disclosure going forward — it does not recall information already shared. Confirm?</span>
-                <button
-                  onClick={() => { revokeAuthorization(); setConfirmRevoke(false); }}
-                  className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
-                >
-                  Yes, revoke
-                </button>
-                <button
-                  onClick={() => setConfirmRevoke(false)}
-                  className="px-3 py-1.5 bg-white border border-[#e3e3e3] hover:bg-[#f4f4f4] font-bold rounded-lg text-[#0a0a0a] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 cursor-pointer"
-                >
-                  Cancel
-                </button>
+          </div>
+  
+          {state.hipaaAuthorization ? (
+            <div className="space-y-3">
+              <div className="p-4 bg-orange-500/10 border border-orange-500/25 rounded-xl space-y-2 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
+                  <div><span className="font-bold text-[#0a0a0a] block text-[10px] uppercase">Disclose to</span><span className="text-[#3d3d3d]">{state.hipaaAuthorization.recipient}</span></div>
+                  <div><span className="font-bold text-[#0a0a0a] block text-[10px] uppercase">Purpose</span><span className="text-[#3d3d3d]">{state.hipaaAuthorization.purpose}</span></div>
+                  <div><span className="font-bold text-[#0a0a0a] block text-[10px] uppercase">Signed by</span><span className="text-[#3d3d3d]">{state.hipaaAuthorization.signedName} — {format(new Date(state.hipaaAuthorization.signedAt), 'MMM d, yyyy')}</span></div>
+                  <div><span className="font-bold text-[#0a0a0a] block text-[10px] uppercase">Expires</span><span className="text-[#3d3d3d]">{format(new Date(state.hipaaAuthorization.expiresOn), 'MMM d, yyyy')}</span></div>
+                </div>
+                <div>
+                  <span className="font-bold text-[#0a0a0a] block text-[10px] uppercase">Information covered</span>
+                  <div className="flex flex-wrap gap-1.5 mt-1">
+                    {state.hipaaAuthorization.informationScope.map(item => (
+                      <span key={item} className="badge-clinical">{item}</span>
+                    ))}
+                  </div>
+                </div>
               </div>
-            )}
-          </div>
-        ) : (
-          <button
-            onClick={() => setAuthModalOpen(true)}
-            className="btn-ink px-4 py-2 text-xs inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 cursor-pointer"
-          >
-            <FileSignature className="w-3.5 h-3.5" aria-hidden="true" /> Authorize a disclosure
-          </button>
-        )}
-      </section>
-
-      {/* Telehealth status */}
-      <section aria-labelledby="telehealth-heading" className="bg-white p-6 rounded-2xl border border-[#e3e3e3] shadow-sm space-y-3">
-        <div className="flex items-start gap-3">
-          <div className="p-2 bg-orange-500/10 rounded-lg border border-orange-500/25">
-            <Video className="w-5 h-5 text-stone-400" aria-hidden="true" />
-          </div>
-          <div className="flex-1">
-            <h2 id="telehealth-heading" className="text-sm font-bold text-[#0a0a0a]">Telehealth Informed Consent</h2>
-            <p className="text-xs text-stone-400 mt-1 leading-relaxed max-w-2xl">
-              Many US states require informed consent before receiving care by telemedicine. Your status:{' '}
-              {isGranted('telehealth') ? (
-                <span className="font-bold text-orange-400">on file — video visits are enabled.</span>
+              {!confirmRevoke ? (
+                <button
+                  onClick={() => setConfirmRevoke(true)}
+                  className="text-xs font-bold text-red-600 hover:bg-red-500/10 px-3 py-1.5 rounded-lg border border-red-500/25 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
+                >
+                  Revoke this authorization
+                </button>
               ) : (
-                <span className="font-bold text-amber-700">not on file — you will be asked to review and sign before joining a visit.</span>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-stone-400">Revocation stops disclosure going forward — it does not recall information already shared. Confirm?</span>
+                  <button
+                    onClick={() => { revokeAuthorization(); setConfirmRevoke(false); }}
+                    className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
+                  >
+                    Yes, revoke
+                  </button>
+                  <button
+                    onClick={() => setConfirmRevoke(false)}
+                    className="px-3 py-1.5 bg-white border border-[#e3e3e3] hover:bg-[#f4f4f4] font-bold rounded-lg text-[#0a0a0a] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
               )}
-            </p>
-          </div>
-          {onStartVideoVisit && (
+            </div>
+          ) : (
             <button
-              onClick={onStartVideoVisit}
-              className="btn-ink px-3.5 py-2 text-xs inline-flex items-center gap-1.5 self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 cursor-pointer"
+              onClick={() => setAuthModalOpen(true)}
+              className="btn-ink px-4 py-2 text-xs inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 cursor-pointer"
             >
-              <Video className="w-3.5 h-3.5" aria-hidden="true" /> Start a video visit
+              <FileSignature className="w-3.5 h-3.5" aria-hidden="true" /> Authorize a disclosure
             </button>
           )}
-        </div>
-      </section>
+        </section>
+  
+        {/* Telehealth status */}
+        <section aria-labelledby="telehealth-heading" className="bg-white p-6 rounded-2xl border border-[#e3e3e3] shadow-sm space-y-3">
+          <div className="flex items-start gap-3">
+            <div className="p-2 bg-orange-500/10 rounded-lg border border-orange-500/25">
+              <Video className="w-5 h-5 text-stone-400" aria-hidden="true" />
+            </div>
+            <div className="flex-1">
+              <h2 id="telehealth-heading" className="text-sm font-bold text-[#0a0a0a]">Telehealth Informed Consent</h2>
+              <p className="text-xs text-stone-400 mt-1 leading-relaxed max-w-2xl">
+                Many US states require informed consent before receiving care by telemedicine. Your status:{' '}
+                {isGranted('telehealth') ? (
+                  <span className="font-bold text-orange-400">on file — video visits are enabled.</span>
+                ) : (
+                  <span className="font-bold text-amber-700">not on file — you will be asked to review and sign before joining a visit.</span>
+                )}
+              </p>
+            </div>
+            {onStartVideoVisit && (
+              <button
+                onClick={onStartVideoVisit}
+                className="btn-ink px-3.5 py-2 text-xs inline-flex items-center gap-1.5 self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 cursor-pointer"
+              >
+                <Video className="w-3.5 h-3.5" aria-hidden="true" /> Start a video visit
+              </button>
+            )}
+          </div>
+        </section>
+        </>
+      )}
 
       {/* Privacy Rights */}
       <section aria-labelledby="rights-heading" className="bg-white p-6 rounded-2xl border border-[#e3e3e3] shadow-sm space-y-4">
@@ -513,9 +540,11 @@ export function ConsentCenter({
             <span className="text-xs font-bold text-[#0a0a0a] flex items-center gap-1.5"><Trash2 className="w-3.5 h-3.5 text-red-600" aria-hidden="true" /> Delete my data</span>
             <p className="text-[11px] text-stone-400 leading-relaxed">
               {state.deletionRequestedAt ? (
-                <>Request recorded {format(new Date(state.deletionRequestedAt), 'MMM d, yyyy HH:mm')}. In production, erasure completes within 30 days except what we must retain by law. You can still withdraw specific purposes meanwhile.</>
+                user.demo
+                  ? 'Request recorded. The fictional demo keeps nothing on a server — closing this tab discards the profile.'
+                  : <>Request recorded {format(new Date(state.deletionRequestedAt), 'MMM d, yyyy HH:mm')}. {deletionSent === false ? 'It could not be sent from this device — please also write to jasmelacosta@gmail.com.' : 'It was sent to us.'} Your account and data are erased within 30 days, except what we must keep by law. You can still withdraw specific purposes meanwhile.</>
               ) : (
-                'Ask us to erase your account and health data, including every saved assistant conversation. We keep only what law requires (e.g. dispensing records) and tell you what.'
+                'Ask us to erase your account and health data, including every saved assistant conversation. We keep only what the law requires and tell you what that is.'
               )}
             </p>
             {state.deletionRequestedAt ? (
@@ -530,7 +559,7 @@ export function ConsentCenter({
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <button
-                  onClick={() => { requestDeletion(); setConfirmDelete(false); void eraseMemory(); }}
+                  onClick={() => { requestDeletion(); setConfirmDelete(false); void eraseMemory(); if (!user.demo) void sendDeletion(); }}
                   className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
                 >
                   Confirm deletion request

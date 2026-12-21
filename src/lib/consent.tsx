@@ -22,7 +22,7 @@ import {
  * shaped so that swap is a change of implementation, not of call sites.
  */
 
-export const PRIVACY_POLICY_VERSION = '2026-12.4';
+export const PRIVACY_POLICY_VERSION = '2026-12.5';
 
 /** True only when the member explicitly turned a purpose off — never having turned it on is not a withdrawal. */
 export function isWithdrawn(record: ConsentRecord | undefined): boolean {
@@ -51,15 +51,15 @@ export const CONSENT_PURPOSES: ConsentPurposeInfo[] = [
     id: 'ai_processing',
     title: 'AI Assistant & Voice',
     summary: 'Lets the assistant answer open questions with a live AI model and speak with a synthesised voice. In the fictional demo only the character’s sample facts and what you type or say are sent, under a short rate-limited session, and nothing is stored on a server. For members, the health information in your profile and anything you type or dictate are sent to generate insights, and your conversations are saved so the assistant remembers you next time. Spoken audio is transcribed by your browser’s speech service. Answers are educational — never a diagnosis, a prescription or a dose change.',
-    dataUsed: ['Profile metrics (sleep, HRV, RHR)', 'Symptoms & messages you type or dictate', 'Lab values, health history, goals, regimen and calendar times and types', 'Spoken audio, transcribed by your browser’s speech service', 'Reply text, sent to the voice provider to be spoken', "Your questions and the assistant's replies, kept as its memory"],
+    dataUsed: ['Profile metrics (sleep, HRV, RHR)', 'Symptoms & messages you type or dictate', 'Lab values, health history, goals, regimen and calendar times and types', 'Spoken audio, transcribed by your browser’s speech service', 'Reply text, read aloud by your browser’s speech service', "Your questions and the assistant's replies, kept as its memory"],
     offConsequence: 'The AI assistant and voice are paused at once: nothing more is sent, playback stops and the microphone is released. Conversations already saved stay stored until you press "Forget conversations" in Your Privacy Rights.',
     optional: true,
   },
   {
     id: 'wearable_sync',
     title: 'Wearable & Device Sync',
-    summary: 'Imports sleep, heart-rate variability, activity, and recovery data from connected devices (Oura, Whoop, Garmin) into your profile.',
-    dataUsed: ['Device identifiers', 'Sleep / HRV / activity readings'],
+    summary: 'Imports sleep, heart-rate variability, resting heart rate and recovery data from connected devices (WHOOP, Oura, Garmin) into your profile.',
+    dataUsed: ['A connection token for each linked service', 'Sleep / HRV / resting heart rate / readiness readings'],
     offConsequence: 'Existing synced data is kept; new readings are not imported and readiness scores go stale.',
     optional: true,
   },
@@ -90,9 +90,9 @@ export const CONSENT_PURPOSES: ConsentPurposeInfo[] = [
   {
     id: 'marketing',
     title: 'Product & Marketing Communications',
-    summary: 'Sends offers, newsletters, and product recommendations based on your profile. Service messages (order status, clinician notes) are always sent regardless.',
+    summary: 'Sends offers, newsletters, and product recommendations based on your profile. Service messages (order status) are always sent regardless.',
     dataUsed: ['Email address', 'Purchase & browsing history'],
-    offConsequence: 'You only receive transactional and clinical messages. No change to your care.',
+    offConsequence: 'You only receive service messages, such as order status. No feature changes.',
     optional: true,
   },
 ];
@@ -241,7 +241,7 @@ export function ConsentProvider({ children, scope }: { children: React.ReactNode
     const payload = {
       exportedAt: new Date().toISOString(),
       policyVersion: PRIVACY_POLICY_VERSION,
-      notice: 'Machine-readable export of the data this demo holds about you (GDPR Art. 20 / CPRA access).',
+      notice: 'Machine-readable export of the data this app holds about you (GDPR Art. 20 / CPRA access).',
       profile: user,
       consent: state,
     };
@@ -259,7 +259,7 @@ export function ConsentProvider({ children, scope }: { children: React.ReactNode
 
   const requestDeletion = useCallback(() => {
     setState(prev => ({ ...prev, deletionRequestedAt: new Date().toISOString() }));
-    recordAudit('deletion_requested', 'Deletion request recorded — in production this erases the account within 30 days, except data we must retain by law', 'data_rights');
+    recordAudit('deletion_requested', 'Deletion request recorded — the account and data are erased within 30 days, except data we must retain by law', 'data_rights');
   }, [recordAudit]);
 
   const isGranted = useCallback((purpose: ConsentPurposeId) => Boolean(state.records[purpose]?.granted && state.records[purpose]?.policyVersion === PRIVACY_POLICY_VERSION), [state.records]);

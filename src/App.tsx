@@ -9,7 +9,7 @@ import { fetchSubscriptions, updateSubscription, type SubscriptionRow } from './
 import { useVoiceState, voice } from './lib/voiceBridge';
 import { savePreference } from './lib/preferences';
 import type { CalendarEvent, DemoOrder } from './types';
-import type { KeelAction } from './lib/keel';
+import type { KeelAction, MemberReadings } from './lib/keel';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -119,6 +119,9 @@ function SessionView() {
 
 function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProfile) => void }) {
   const { user: authUser, profile: authProfile, signOut, saveProfile } = useAuth();
+  // Practice tools and video visits belong to staff accounts (app_metadata.supplier_admin). For a member,
+  // CuasarX is wellness support — no clinic surface is shown to them.
+  const isStaff = (authUser?.app_metadata as Record<string, unknown> | undefined)?.supplier_admin === true;
   const { isGranted } = useConsent();
   const tracker = useRef(createTracker());
   const [coachNudge, setCoachNudge] = useState(false);
@@ -207,6 +210,8 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
 
   // Real device readings (health_readings) — override demo metrics for AI layers
   const [realMetrics, setRealMetrics] = useState<Record<string, { value: number; unit: string; deltaPct: number }> | null>(null);
+  // The member's newest readings, so "how did I sleep last night?" is answered from their own device
+  const [latestReadings, setLatestReadings] = useState<MemberReadings | null>(null);
 
   // Cart
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -236,10 +241,10 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
   useEffect(() => {
     if (lastTabRef.current !== activeTab) { prevTabRef.current = lastTabRef.current; lastTabRef.current = activeTab; }
   }, [activeTab]);
-  // A deep link (#admin, #operator) never opens a practice tool inside the visitor demo.
+  // A deep link (#admin, #operator) never opens a practice tool for a visitor or a member.
   useEffect(() => {
-    if (activeUser.demo && (activeTab === 'admin' || activeTab === 'operator')) setActiveTab('profile');
-  }, [activeUser.demo, activeTab]);
+    if (!isStaff && (activeTab === 'admin' || activeTab === 'operator')) setActiveTab('profile');
+  }, [isStaff, activeTab]);
 
   // Performs an action Keel confirmed with the visitor. Demo data stays in the component state; for a
   // signed-in member the calendar and auto-delivery changes are saved to their own account (scoped by user id).
@@ -342,6 +347,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
     aiConsented: consentAI,
     memoryOn,
     deviceAverages: sync ? realMetrics : null,
+    readings: sync ? latestReadings : null,
     onAction: (action) => keelActionRef.current(action),
   });
   brainNoteRef.current = brain.note;
@@ -424,7 +430,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
 
   // Use only recent account readings when wearable sync is enabled.
   useEffect(() => {
-    if (!authUser || !sync) { setRealMetrics(null); return; }
+    if (!authUser || !sync) { setRealMetrics(null); setLatestReadings(null); return; }
     let cancelled = false;
     fetchMyReadings().then((rows) => {
         if (cancelled || !rows.length) return;
@@ -450,7 +456,23 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
           const deltaPct = prior.length && avg(prior) ? Math.round(((value - avg(prior)) / avg(prior)) * 1000) / 10 : 0;
           map[metric] = { value, unit: recent[0].unit, deltaPct };
         }
-        if (!cancelled) setRealMetrics(map);
+        if (!cancelled) {
+          setRealMetrics(map);
+          // the newest reading of each kind from the last seven days (rows arrive newest first)
+          const fresh = (r: typeof rows[number]) => { const age = now - Date.parse(r.recorded_at); return age >= 0 && age <= 7 * 864e5 && Number.isFinite(r.value); };
+          const newest = {
+            sleep_hours: byMetric.get('sleep_hours')?.find(fresh),
+            hrv_ms: byMetric.get('hrv_ms')?.find(fresh),
+            resting_hr: byMetric.get('resting_hr')?.find(fresh),
+            readiness: byMetric.get('readiness')?.find(fresh),
+          };
+          const picked = Object.values(newest).filter(Boolean) as typeof rows;
+          setLatestReadings(picked.length ? {
+            source: picked[0].source,
+            at: picked.map((r) => r.recorded_at).sort().pop()!,
+            sleep_hours: newest.sleep_hours?.value, hrv_ms: newest.hrv_ms?.value, resting_hr: newest.resting_hr?.value, readiness: newest.readiness?.value,
+          } : null);
+        }
       }).catch(() => {});
     return () => { cancelled = true; };
   }, [authUser, sync]);
@@ -840,8 +862,8 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
     { key: 'command', label: 'Quick Assist', active: activeTab === 'command', go: () => setActiveTab('command') },
     { key: 'community', label: 'Peer Network', active: activeTab === 'community', go: () => setActiveTab('community') },
     { key: 'consent', label: 'Privacy & Consent', active: activeTab === 'consent', go: () => setActiveTab('consent') },
-    // Practice tools belong to signed-in staff accounts — they are never part of the visitor demo.
-    ...(!activeUser.demo ? [
+    // Practice tools belong to staff accounts — they are part of neither the visitor demo nor a member's app.
+    ...(isStaff ? [
       { key: 'admin', label: 'Practice Portal', active: activeTab === 'admin', go: () => setActiveTab('admin') },
       { key: 'operator', label: 'Insights', active: activeTab === 'operator', go: () => setActiveTab('operator') },
     ] : []),
@@ -877,7 +899,8 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
   const glassItems = navItems.map(toGlassItem);
 
   const quickActions: { label: string; icon: React.ElementType; run: () => void }[] = [
-    { label: 'Video Visit', icon: Video, run: () => openVideoVisit('patient', activeUser) },
+    // a video visit is a staff tool — a member is never offered one
+    ...(isStaff ? [{ label: 'Video Visit', icon: Video, run: () => openVideoVisit('patient', activeUser) }] : []),
     { label: 'Talk to Keel', icon: Mic, run: () => { if (consentAI) voice.talk(); else setChatOpen(true); } },
     { label: 'Ask Keel', icon: MessageSquare, run: () => setChatOpen(true) },
     { label: 'Safety Guide', icon: AlertTriangle, run: () => setEmergencyModalOpen(true) },
@@ -1185,14 +1208,16 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
                   ))}
                 </div>
 
-                <div className="p-5">
-                  <button
-                    onClick={() => { setMobileMenuOpen(false); openVideoVisit('patient', activeUser); }}
-                    className="w-full h-10 bg-[#0a0a0a] hover:bg-[#e2452a] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <Video className="w-3.5 h-3.5" aria-hidden="true" /> Start Video Visit
-                  </button>
-                </div>
+                {isStaff && (
+                  <div className="p-5">
+                    <button
+                      onClick={() => { setMobileMenuOpen(false); openVideoVisit('patient', activeUser); }}
+                      className="w-full h-10 bg-[#0a0a0a] hover:bg-[#e2452a] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Video className="w-3.5 h-3.5" aria-hidden="true" /> Start Video Visit
+                    </button>
+                  </div>
+                )}
 
                 <p className="k px-5 pb-2">Switch persona</p>
                 <div className="border-t border-[#e3e3e3]">
@@ -1306,17 +1331,18 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
         {activeTab === 'consent' && (
           <ConsentCenter
             user={activeUser}
-            onStartVideoVisit={() => openVideoVisit('patient', activeUser)}
+            staff={isStaff}
+            onStartVideoVisit={isStaff ? () => openVideoVisit('patient', activeUser) : undefined}
           />
         )}
-        {activeTab === 'admin' && (
+        {activeTab === 'admin' && isStaff && (
           <AdminPatientMonitor
             currentUser={activeUser}
             onStartVisit={(patient) => openVideoVisit('clinician', patient)}
             onNavigateToConsent={() => setActiveTab('consent')}
           />
         )}
-        {activeTab === 'operator' && <InsightsDashboard />}
+        {activeTab === 'operator' && isStaff && <InsightsDashboard />}
       </React.Suspense>
       </main>
       </div>

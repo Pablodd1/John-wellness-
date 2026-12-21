@@ -111,7 +111,7 @@ export function FirstRunConsent() {
             </li>
             <li className="flex gap-2.5">
               <Check className="w-4 h-4 text-stone-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
-              <span><strong>You can withdraw any consent at any time,</strong> and video visits ask for their own informed consent before you join.</span>
+              <span><strong>You can withdraw any consent at any time.</strong> Turning a purpose off stops it going forward.</span>
             </li>
             <li className="flex gap-2.5">
               <Check className="w-4 h-4 text-stone-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
@@ -119,7 +119,7 @@ export function FirstRunConsent() {
             </li>
             <li className="flex gap-2.5">
               <Check className="w-4 h-4 text-stone-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
-              <span><strong>Use fictional data only.</strong> Guest orders stay in this tab. Signed-in test accounts use online services.</span>
+              <span><strong>Orders are simulated</strong> — nothing is charged or shipped. The fictional demo uses invented information; what you enter as a member is saved to your own account.</span>
             </li>
           </ul>
 
@@ -130,7 +130,7 @@ export function FirstRunConsent() {
             </label>
             <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[#e3e3e3] cursor-pointer hover:bg-[#f4f4f4]">
               <input type="checkbox" checked={termsAck} onChange={(e) => setTermsAck(e.target.checked)} className="accent-orange-500 w-4 h-4 mt-0.5" />
-              <span className="text-xs text-[#0a0a0a]">I accept the <strong>Terms of Engagement</strong>: wellness support, not medical care; not for emergencies (call 911); clinicians may communicate through the app.</span>
+              <span className="text-xs text-[#0a0a0a]">I accept the <strong>Terms of Engagement</strong>: wellness support, not medical care; not for emergencies (call 911); for personal health decisions, a licensed clinician or pharmacist is the right person.</span>
             </label>
           </div>
 
@@ -143,7 +143,7 @@ export function FirstRunConsent() {
 
           <div>
             <label htmlFor="firstrun-signature" className="block font-bold text-xs text-[#0a0a0a] mb-1">
-              Electronic signature (use a test name) <span className="text-red-600">*</span>
+              Electronic signature <span className="text-red-600">*</span>
             </label>
             <input
               id="firstrun-signature"

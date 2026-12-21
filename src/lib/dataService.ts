@@ -541,6 +541,25 @@ export async function fetchMyReadings(): Promise<HealthReading[]> {
   }
 }
 
+/**
+ * Records "delete my data" on the member's own account (public.deletion_requests, one row per member),
+ * so the request reaches the owner from any device. False when it could not be recorded.
+ */
+export async function submitDeletionRequest(email: string | null): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase) return false;
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return false;
+    const { error } = await supabase.from('deletion_requests').upsert(
+      { user_id: user.id, email, requested_at: new Date().toISOString() },
+      { onConflict: 'user_id' },
+    );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 export async function fetchMyMedications(): Promise<{ name: string; dose: string; time: string; days_left: number }[]> {
   if (!isSupabaseConfigured || !supabase) return [];
   try {

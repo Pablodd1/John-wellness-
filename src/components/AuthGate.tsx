@@ -152,6 +152,15 @@ export function AuthGate() {
           {mode === 'signin' ? 'No account yet? Create one' : 'Already have an account? Sign in'}
         </button>
 
+        {mode === 'signin' && (
+          <a
+            href="mailto:jasmelacosta@gmail.com?subject=CuasarX%20password%20reset"
+            className="block text-center text-[11px] font-semibold text-stone-400 hover:text-[#0a0a0a] rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+          >
+            Forgot your password? Write to us and we will reset it.
+          </a>
+        )}
+
         <p className="text-[10px] text-stone-400 flex items-start gap-1.5 p-2.5 rounded-lg bg-white border border-[#e3e3e3]">
           <Database className="w-3 h-3 flex-shrink-0 mt-0.5" aria-hidden="true" />
           <span>Your account is protected: information is sent over an encrypted connection, and each member can only ever see their own information.</span>
