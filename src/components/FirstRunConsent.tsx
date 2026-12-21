@@ -29,8 +29,8 @@ export function FirstRunConsent({ demo = false }: { demo?: boolean }) {
       aria-labelledby="demo-title" className="m-auto max-w-sm rounded-2xl p-7 shadow-xl backdrop:bg-black/60">
       <h1 id="demo-title" className="text-2xl font-bold">Explore Keel</h1>
       <p className="my-4">Use fictional profiles only. Orders are simulated. No payment or shipment. Please keep personal health details out of the demo.</p>
-      <p className="mb-5 text-sm">Voice input uses your browser’s speech service. Review optional features in Privacy &amp; Consent.</p>
-      <button className="w-full rounded-full bg-black py-3 text-white" onClick={() => {
+      <p className="mb-5 text-sm">What you type or say to Keel is sent to our AI service to write the answer, and voice input uses your browser’s speech service. Review optional features in Privacy &amp; Consent.</p>
+      <button className="w-full rounded-full bg-black py-3 text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2" onClick={() => {
         try { sessionStorage.setItem('keel-demo-welcome', PRIVACY_POLICY_VERSION); } catch { /* in-memory only */ }
         setEntered(true);
       }}>Enter demo</button>
