@@ -1,3 +1,4 @@
+import { canPurchase, excludedProduct } from '../lib/plan';
 import { scheduled, slotFor } from '../lib/plan';
 import React, { useState } from 'react';
 import { UserProfile, Product, BiohackingCard } from '../types';
@@ -56,10 +57,10 @@ export function SupplementManager({
   const [newDosage, setNewDosage] = useState('1 serving daily');
   const [newTiming, setNewTiming] = useState('Morning');
 
-  const lowStockItems = localInventory.filter(p => !p.id.startsWith('supp-custom-') && p.daysRemaining !== undefined && p.daysRemaining <= 5);
+  const lowStockItems = localInventory.filter(p => canPurchase(p, user) && p.daysRemaining !== undefined && p.daysRemaining <= 5);
 
   const handleReorder = (product: Product) => {
-    if (!product.price) return;
+    if (!canPurchase(product, user)) return;
     setReorderSuccess(product.id);
     if (onAddToCart) {
       onAddToCart([product]);
@@ -107,7 +108,7 @@ export function SupplementManager({
     setShowAddModal(false);
   };
 
-  const daily = localInventory.filter(scheduled);
+  const daily = localInventory.filter(p => scheduled(p) && !excludedProduct(user, p));
   const morningItems = daily.filter(p => slotFor(p) === 'AM');
   const middayItems = daily.filter(p => slotFor(p) === 'Midday');
   const eveningItems = daily.filter(p => slotFor(p) === 'PM');
@@ -452,7 +453,7 @@ export function SupplementManager({
                       <div className="text-xs text-stone-500 mb-3 italic">Continuous replenishment</div>
                     )}
 
-                    {product.price ? <div className="flex items-center justify-between">
+                    {product.price && canPurchase(product, user) ? <div className="flex items-center justify-between">
                       <span className="text-sm font-bold text-[#0a0a0a]">${product.price.toFixed(2)}</span>
                       <button
                         onClick={() => handleReorder(product)}

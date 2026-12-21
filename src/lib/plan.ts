@@ -23,7 +23,7 @@ export function scheduled(p: Product) {
 export function packsFor(user: UserProfile) {
   return slots.map(slot => {
     const items = user.inventory.filter(p => scheduled(p) && slotFor(p) === slot
-      && !p.id.startsWith('supp-custom-') && (p.price ?? 0) > 0);
+      && !p.id.startsWith('sample-') && canPurchase(p, user));
     const product: Product = {
       id: 'keel-' + slot.toLowerCase() + '-' + items.map(p => p.id).sort().join('-'),
       name: 'KEEL ' + slot + ' · ' + items.map(p => p.name.split(' (')[0]).join(' + '),
@@ -96,7 +96,7 @@ export function planFor(user: UserProfile) {
     : !history?.medicationsPeptides?.some(x => x.trim()) ? 'Would you like to add any current medications before reviewing supplements?'
     : !history?.allergies?.some(x => x.trim()) ? 'Are there any allergies you want to flag?' : '';
   const slotSummary = slots.map(slot => {
-    const items = user.inventory.filter(p => scheduled(p) && slotFor(p) === slot);
+    const items = user.inventory.filter(p => scheduled(p) && !excludedProduct(user, p) && slotFor(p) === slot);
     return slot + ' · ' + (items.map(p => p.name.split(' (')[0] + (user.completed?.includes(p.id) ? ' (logged)' : '')).join(', ') || 'nothing scheduled');
   });
   const labSummary = [
@@ -142,7 +142,7 @@ export function localAnswer(user: UserProfile, prompt: string) {
   if (/medication|interact|dose|dosage|peptide|pregnan|allerg/.test(q)) return 'Have a clinician or pharmacist check the ingredients against your medications and allergies before changing anything. ' + p.question;
   if (/calendar|schedule|agenda/.test(q)) return p.events.map(e => format(new Date(e.starts_at), 'HH:mm') + ' · ' + e.title).join('\n') || 'No events listed today.';
   if (/buy|order|shop|purchase|spend|refill|cost|budget/.test(q)) {
-    const low = user.inventory.filter(i => scheduled(i) && (i.daysRemaining ?? Infinity) <= 7);
+    const low = user.inventory.filter(i => scheduled(i) && !excludedProduct(user, i) && (i.daysRemaining ?? Infinity) <= 7);
     const last = user.orders?.[0];
     const spend = (user.orders ?? []).reduce((total,o) => total + o.total, 0);
     return [last && 'Total simulated spending $' + spend.toFixed(2) + '.', last && 'Last simulated order $' + last.total.toFixed(2) + ' · ' + last.items.map(i => i.quantity + ' × ' + i.name).join(', ') + '.',
@@ -156,7 +156,20 @@ export function localAnswer(user: UserProfile, prompt: string) {
   return 'I can summarize today’s plan, your packs, blood panel, DNA notes or orders. ' + p.question;
 }
 
-export function canPurchase(product: Product) {
+// Apply the same disclosed exclusions to ingredients, bundles and catalog items.
+export function conflictsWithProfile(user: UserProfile, text: string) {
+  const flags = (user.baselineDiagnostics?.medicalHistory?.allergies ?? []).join(' ');
+  return (/fish|seafood/i.test(flags) && /fish|omega[\s-]*3|\bEPA\b|\bDHA\b/i.test(text))
+    || (/dairy|milk|whey|casein/i.test(flags) && /whey|milk|casein|dairy/i.test(text))
+    || (/caffeine|stimulant/i.test(flags) && /caffeine|green tea|stimulant/i.test(text));
+}
+
+export function excludedProduct(user: UserProfile, product: Product) {
+  return conflictsWithProfile(user, [product.name, product.description].join(' '));
+}
+
+export function canPurchase(product: Product, user?: UserProfile) {
+  if (user && excludedProduct(user, product)) return false;
   return product.riskLevel !== 'high' && product.category !== 'Peptide'
     && !['clinical_review', 'not_recommended'].includes(product.status)
     && !product.id.startsWith('supp-custom-') && (product.price ?? 0) > 0;

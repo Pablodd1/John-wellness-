@@ -1,4 +1,4 @@
-import { canPurchase } from '../lib/plan';
+import { canPurchase, excludedProduct } from '../lib/plan';
 import { fmt, subUnitCents, toCents } from '../lib/money';
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -88,7 +88,7 @@ export function Marketplace({
 
   const handleAddToCart = (product: Product, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    if (cartIds.includes(product.id) || !canPurchase(product)) return;
+    if (cartIds.includes(product.id) || !canPurchase(product, user)) return;
     if (onAddToCart) {
       // The card's Subscribe & Save toggle is real: it now carries through to the cart.
       onAddToCart([product], { isSubscription: activeSubCadence[product.id] || false });
@@ -105,7 +105,7 @@ export function Marketplace({
     }
   };
 
-  const allProducts = MOCK_PRODUCTS;
+  const allProducts = React.useMemo(() => MOCK_PRODUCTS.filter(p => !excludedProduct(user, p)), [user]);
 
   // Transparent per-product match score (see lib/matchScore.ts — deterministic
   // rules over the signed-in user's persona, goals, intake data, and regimen,
@@ -389,7 +389,7 @@ export function Marketplace({
                     </span>
                   </div>
 
-                  {canPurchase(product) ? <>
+                  {canPurchase(product, user) ? <>
                   <label className="flex items-center justify-between p-1.5 bg-white hover:bg-[#f4f4f4] rounded-lg border border-[#e3e3e3] text-xs cursor-pointer select-none transition-colors">
                     <div className="flex items-center gap-1.5">
                       <input
@@ -586,7 +586,7 @@ export function Marketplace({
                   <span className="text-xs text-stone-500 block">Simulated delivery</span>
                 </div>
 
-                {canPurchase(quickViewProduct) && <div className="flex gap-2">
+                {canPurchase(quickViewProduct, user) && <div className="flex gap-2">
                   <button
                     onClick={() => {
                       handleAddToCart(quickViewProduct);

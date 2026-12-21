@@ -1,11 +1,11 @@
-import { packsFor } from '../lib/plan';
+import { orderCatalog } from '../lib/packGen';
 import React, { useEffect, useMemo, useState } from 'react';
 import { UserProfile, Product } from '../types';
 import { useAuth } from '../lib/auth';
 import { fetchMyOrders, fetchMyReadings, fetchMyMedications, fetchMyCalendar, downloadMedicalSummary, HealthReading } from '../lib/dataService';
 import { computeHealthSummary, buildMedicalSummaryHtml } from '../lib/healthSummary';
 import { GOAL_OPTIONS } from '../lib/matchScore';
-import { MOCK_PRODUCTS } from '../data';
+
 import { format } from 'date-fns';
 import { ShoppingBag, RefreshCw, Target, PackageOpen, Check, Activity, FileDown } from 'lucide-react';
 import { cn } from '../lib/utils';
@@ -85,10 +85,14 @@ export function OrdersAndGoals({
     onUpdateUser({ goals: next });
   };
 
+  const catalog = orderCatalog(user);
+  const available = (order: OrderRow) => order.items.length > 0 && order.items.every(item =>
+    catalog.some(p => p.id === item.product_id && (!p.id.startsWith('sample-') || p.name === item.name)));
   const reorder = (order: OrderRow) => {
+    if (!available(order)) return;
     const products = order.items
       .flatMap(item => Array(Math.max(1, Math.min(99, item.quantity))).fill(
-        [...MOCK_PRODUCTS, ...packsFor(user).map(p => p.product)].find(p => p.id === item.product_id)
+        catalog.find(p => p.id === item.product_id)
       ))
       .filter((p): p is Product => Boolean(p));
     if (products.length === 0) return;
@@ -140,10 +144,10 @@ export function OrdersAndGoals({
                 </ul>
                 <button
                   onClick={() => reorder(order)}
-                  disabled={reordered === order.order_number}
+                  disabled={!available(order) || reordered === order.order_number}
                   className="btn-stone px-3 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                 >
-                  {reordered === order.order_number
+                  {!available(order) ? "Items changed • review current options" : reordered === order.order_number
                     ? <><Check className="w-3.5 h-3.5" aria-hidden="true" /> Added to cart</>
                     : <><RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /> Reorder items</>}
                 </button>

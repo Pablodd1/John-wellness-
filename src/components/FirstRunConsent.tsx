@@ -9,7 +9,7 @@ import { cn } from '../lib/utils';
  * signature, and made an explicit choice about the optional purposes.
  * Renders nothing once the policy version has been acknowledged.
  */
-export function FirstRunConsent() {
+export function FirstRunConsent({ demo = false }: { demo?: boolean }) {
   const { state, needsPolicyReview, acknowledgePolicy, grant } = useConsent();
 
   const [privacyAck, setPrivacyAck] = useState(false);
@@ -20,6 +20,22 @@ export function FirstRunConsent() {
   const [analyticsChoice, setAnalyticsChoice] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [entered, setEntered] = useState(() => {
+    try { return demo && sessionStorage.getItem('keel-demo-welcome') === PRIVACY_POLICY_VERSION; } catch { return false; }
+  });
+  if (demo) {
+    if (entered) return null;
+    return <dialog ref={el => { if (el && !el.open) el.showModal(); }} onCancel={e => e.preventDefault()}
+      aria-labelledby="demo-title" className="m-auto max-w-sm rounded-2xl p-7 shadow-xl backdrop:bg-black/60">
+      <h1 id="demo-title" className="text-2xl font-bold">Explore Keel</h1>
+      <p className="my-4">Use fictional profiles only. Orders are simulated. No payment or shipment. Please keep personal health details out of the demo.</p>
+      <p className="mb-5 text-sm">Voice input uses your browser’s speech service. Review optional features in Privacy &amp; Consent.</p>
+      <button className="w-full rounded-full bg-black py-3 text-white" onClick={() => {
+        try { sessionStorage.setItem('keel-demo-welcome', PRIVACY_POLICY_VERSION); } catch { /* in-memory only */ }
+        setEntered(true);
+      }}>Enter demo</button>
+    </dialog>;
+  }
   if (!needsPolicyReview && state.policyAcknowledgedVersion) return null;
 
   const aiInfo = CONSENT_PURPOSES.find(p => p.id === 'ai_processing')!;

@@ -1,3 +1,4 @@
+import { orderCatalog } from './packGen';
 /**
  * How the app performs an action Keel asked for. Pure and shared by the chat
  * panel, Quick Assist and the voice bridge, so every entry point changes
@@ -20,7 +21,7 @@ export type KeelWritable = {
 export function applyKeelAction(state: KeelWritable, action: KeelAction, catalog: Product[]): KeelAction {
   switch (action.type) {
     case 'add-to-cart': {
-      const known = [...catalog, ...packsFor(state.user).map((p) => p.product)];
+      const known = orderCatalog(state.user, catalog);
       for (const item of action.items) {
         const product = known.find((p) => p.id === item.productId);
         if (!product || !product.price) continue;                 // unknown or unpriced items never enter the cart

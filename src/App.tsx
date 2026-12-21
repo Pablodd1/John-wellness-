@@ -1,6 +1,7 @@
+import { orderCatalog } from './lib/packGen';
 import { format, addDays } from 'date-fns';
 import { supabase } from './lib/supabase';
-import { canPurchase, coachContext, demoProfile, memberPersona, memberProfile, today, scheduled, packsFor } from './lib/plan';
+import { canPurchase, excludedProduct, coachContext, demoProfile, memberPersona, memberProfile, today, scheduled } from './lib/plan';
 import { KeelChat } from './components/KeelChat';
 import { loadMemberOrders, useKeelBrain } from './lib/useKeelBrain';
 import { toPriceLines } from './lib/cartPricing';
@@ -214,7 +215,11 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
   const [latestReadings, setLatestReadings] = useState<MemberReadings | null>(null);
 
   // Cart
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [storedCart, setCartItems] = useState<CartItem[]>([]);
+  const cartItems = useMemo(() => storedCart.filter(i => canPurchase(i.product, activeUser)), [storedCart, activeUser]);
+  useEffect(() => {
+    if (cartItems.length !== storedCart.length) setCartItems(cartItems);
+  }, [cartItems, storedCart]);
   // The app's one price calculation for the cart, plus the pack metadata its lines need.
   const packs = useMemo(() => packMetaFor(activeUser), [activeUser]);
   const cartPrice = useMemo(() => priceCartItems(cartItems, packs), [cartItems, packs]);
@@ -260,10 +265,10 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
         if (prevTabRef.current) setActiveTab(prevTabRef.current);
         return;
       case 'add-to-cart': {
-        const known = [...MOCK_PRODUCTS, ...packsFor(u).map((p) => p.product)];
+        const known = orderCatalog(u);
         action.items.forEach((item) => {
           const product = known.find((p) => p.id === item.productId);
-          if (!product || !canPurchase(product)) return;      // unknown or restricted items never enter the cart
+          if (!product || !canPurchase(product, u)) return;      // unknown or restricted items never enter the cart
           handleAddProductsToCart(Array.from({ length: item.quantity }, () => product), { isSubscription: item.subscription });
           if (item.subscription) handleToggleCartSubscription(product.id, true);   // an existing line keeps its old delivery setting otherwise
         });
@@ -500,10 +505,10 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
         }));
         const calEvents = events.filter(e => e.kind === 'appointment');
         const workCalEvents = events.filter(e => e.kind !== 'appointment');
-        const medsToTake = activeUser.inventory.filter(scheduled).map(p => ({
+        const medsToTake = activeUser.inventory.filter(p => scheduled(p) && !excludedProduct(activeUser, p)).map(p => ({
           name: p.name, time: p.timing, taken: !!activeUser.completed?.includes(p.id),
         }));
-        const mergedToBuy = activeUser.inventory.filter(p => scheduled(p) && (p.daysRemaining ?? Infinity) <= 7)
+        const mergedToBuy = activeUser.inventory.filter(p => scheduled(p) && !excludedProduct(activeUser, p) && (p.daysRemaining ?? Infinity) <= 7)
           .map(p => ({ name: p.name, daysRemaining: p.daysRemaining, status: 'low' }));
         const sample = activeUser.demo && activeUser.device !== 'Off';
         const profilePayload = {
@@ -781,7 +786,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
   };
 
   const handleAddProductsToCart = (products: Product[], opts?: { isSubscription?: boolean }) => {
-    products = products.filter(canPurchase);
+    products = products.filter(p => canPurchase(p, activeUser));
     if (!products.length) return;
     tracker.current.track('add_to_cart', { products: products.map(p => p.id), subscription: opts?.isSubscription ?? false });
     setCartItems(prev => {
@@ -831,7 +836,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
       .map(({ product, quantity }) => ({
         ...product, status: 'owned' as const,
         timing: product.timing ?? 'AM',
-        unitsInStock: 30 * quantity, daysRemaining: 30, dailyUsageRate: 1,
+        unitsInStock: 30 * quantity, daysRemaining: 30 * quantity, dailyUsageRate: 1,
       }));
     if (!gained.length) return;
     setActiveUser(prev => ({ ...prev, inventory: [...prev.inventory.filter(p => !gained.some(g => g.id === p.id)), ...gained] }));
@@ -1501,7 +1506,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
       {/* ======================================================== */}
       {/* 11. FIRST-RUN PRIVACY & CONSENT GATE                      */}
       {/* ======================================================== */}
-      <FirstRunConsent />
+      <FirstRunConsent demo={!authUser && !!activeUser.demo && new URLSearchParams(location.search).get("demo") === "1"} />
 
       {showOnboarding && authUser && (
         <FirstVisitOnboarding

@@ -3,7 +3,7 @@
  * AM / Midday / PM plan, plus training guidance and store picks beyond the packs.
  *
  * Rules of the road (kept on purpose):
- *   - 5 ingredients per pack, SAMPLES until the OK Capsule formulary is connected —
+ *   - Up to 5 eligible ingredients per pack, SAMPLES until the OK Capsule formulary is connected —
  *     the label says so wherever they appear.
  *   - Only OK-Capsule-style ingredients (vitamins, minerals, herbs). No peptides,
  *     no prescription items, no doses anywhere.
@@ -14,7 +14,7 @@
  */
 import type { Product, UserProfile } from '../types';
 import { MOCK_PRODUCTS } from '../data';
-import { canPurchase } from './plan';
+import { canPurchase, conflictsWithProfile, packsFor } from './plan';
 
 export type PackSlot = 'AM' | 'Midday' | 'PM';
 export type PackIngredient = { name: string; why: string; how: string };
@@ -59,7 +59,7 @@ const POOL: Ingredient[] = [
     why: (u) => `joint and tendon support for a ${(u.baselineDiagnostics?.sportsProfile?.primaryDiscipline || 'training').toLowerCase()} workload`,
     how: 'with breakfast (take with food)' },
   { name: 'Vitamin C', slots: ['AM'], priority: 4,
-    when: (u) => /Immune|Longevity/i.test((u.goals ?? []).join(' ')) || true,
+    when: (u) => hasGoal(u, /Immune|Longevity/),
     why: () => 'general immune and collagen support',
     how: 'with breakfast' },
 
@@ -71,9 +71,9 @@ const POOL: Ingredient[] = [
   { name: 'Beta-alanine', slots: ['Midday'], priority: 7,
     when: (u) => /sprint|400|track|swim|row|cycl|endurance|hiit/i.test(sport(u)),
     why: (u) => `muscle buffering for high-intensity efforts like yours (${(u.baselineDiagnostics?.sportsProfile?.primaryDiscipline || 'intervals').toLowerCase()})`,
-    how: 'with lunch (tingles are harmless)' },
+    how: 'with lunch' },
   { name: 'Zinc + copper (balanced)', slots: ['Midday'], priority: 5,
-    when: (u) => hasGoal(u, /Muscle|Longevity|Energy/) || true,
+    when: (u) => hasGoal(u, /Muscle|Longevity|Energy/),
     why: () => 'immune and recovery support in a balanced pair',
     how: 'with lunch' },
   { name: 'Green tea extract (low caffeine)', slots: ['Midday'], priority: 4,
@@ -126,20 +126,15 @@ const GOAL_TO_BEYOND: [RegExp, string, string][] = [
 export function buildProfilePlan(user: UserProfile): ProfilePlan {
   const chosen = POOL
     .filter((i) => !i.avoid || !i.avoid.test(allergies(user)))
-    .filter((i) => i.when(user))
+    .filter((i) => !conflictsWithProfile(user, i.name) && i.when(user))
     .sort((a, b) => b.priority - a.priority || a.name.localeCompare(b.name));
   const packs: SamplePack[] = (['AM', 'Midday', 'PM'] as PackSlot[]).map((slot) => {
     const picked = chosen.filter((i) => i.slots.includes(slot)).slice(0, 5);
-    // a pack is always 5 ingredients: fill from the strongest remaining matches, marked as general picks
-    for (const filler of chosen) {
-      if (picked.length >= 5) break;
-      if (!picked.includes(filler) && !picked.some((p) => p.name === filler.name)) picked.push(filler);
-    }
     const ingredients = picked.slice(0, 5).map((i) => ({ name: i.name, why: i.why(user), how: i.how }));
-    const price = PRICE_BY_SLOT[slot];
+    const price = ingredients.length ? PRICE_BY_SLOT[slot] : 0;
     const product: Product = {
       id: 'sample-' + slot.toLowerCase(),
-      name: 'KEEL SAMPLE ' + slot.toUpperCase() + ' · ' + ingredients.map((i) => i.name.split(' (')[0]).slice(0, 3).join(' + ') + (ingredients.length > 3 ? ' +2' : ''),
+      name: 'KEEL SAMPLE ' + slot.toUpperCase() + ' · ' + ingredients.map((i) => i.name.split(' (')[0]).slice(0, 3).join(' + ') + (ingredients.length > 3 ? ' +' + (ingredients.length - 3) : ''),
       description: 'Sample pack built from your profile: ' + ingredients.map((i) => i.name).join(', '),
       category: 'Nutrition', status: 'recommended', riskLevel: 'low', timing: slot,
       price, dailyDosage: '1 pack daily',
@@ -157,11 +152,21 @@ export function buildProfilePlan(user: UserProfile): ProfilePlan {
         : 'General base: about 150 minutes of moderate movement a week plus 2 strength days.';
 
   const beyond = GOAL_TO_BEYOND.filter(([re]) => hasGoal(user, re)).slice(0, 3).flatMap(([re, id, why]) => {
+    const inPack = packs.flatMap(p => p.ingredients).some(i =>
+      (id === 'supp-omega3-triglyceride' && i.name.startsWith('Omega-3')) ||
+      (id === 'supp-coq10-pqq' && i.name.startsWith('CoQ10')));
+    if (inPack) return [];
     const product = MOCK_PRODUCTS.find((p) => p.id === id);
-    return product && canPurchase(product) ? [{ product, why: `${product.name}: ${why}` }] : [];
+    return product && canPurchase(product, user) ? [{ product, why: `${product.name}: ${why}` }] : [];
   });
 
-  const peptideNote = 'Peptides are clinician-gated and never go in the packs: they are discussed in a telehealth visit, and Keel does not name doses. The store lists them for that conversation only (for example BPC-157 for tendon issues, MOTS-c for mitochondrial support).';
+  const peptideNote = 'Peptides are clinician-gated and excluded from sample packs. Discuss medical questions with a licensed clinician.';
 
   return { packs, training, beyond, peptideNote };
+}
+
+/** Rebuild the buyable list from the current profile before reordering. */
+export function orderCatalog(user: UserProfile, catalog: Product[] = MOCK_PRODUCTS) {
+  return [...catalog, ...packsFor(user).map(p => p.product), ...buildProfilePlan(user).packs.map(p => p.product)]
+    .filter(product => canPurchase(product, user));
 }

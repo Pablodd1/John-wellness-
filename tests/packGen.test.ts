@@ -15,10 +15,10 @@ function sprinter(): UserProfile {
   return u;
 }
 
-test('packGen — a sprinter gets three packs of exactly five ingredients, deterministically', () => {
+test('packGen — a sprinter gets three packs without cross-slot fillers, deterministically', () => {
   const a = buildProfilePlan(sprinter());
   const b = buildProfilePlan(sprinter());
-  assert.deepEqual(a.packs.map((p) => p.ingredients.length), [5, 5, 5]);
+  assert.deepEqual(a.packs.map((p) => p.ingredients.length), [4, 4, 5]);
   assert.equal(JSON.stringify(a), JSON.stringify(b), 'the same profile always builds the same packs');
   const midday = a.packs[1].ingredients.map((i) => i.name);
   assert.match(midday.join(', '), /Creatine monohydrate/, 'a sprint profile gets creatine at midday');

@@ -469,7 +469,7 @@ test('packs — "build my packs" drafts three sample packs and adds them on conf
   const yes = chat(s, 'Yes');
   assert.equal(yes.action?.type, 'add-products');
   if (yes.action?.type === 'add-products') {
-    assert.equal(yes.action.products.length, 5, 'three packs + two store picks');
+    assert.equal(yes.action.products.length, 4, 'three packs + one store pick without duplicating omega-3');
     assert.ok(yes.action.products.filter((p) => p.id.startsWith('sample-')).length === 3);
     assert.ok(yes.action.products.every((p) => p.category !== 'Peptide'));
   }

@@ -26,14 +26,14 @@ const ROUTES = [
   { name: 'homepage', path: '/', expect: [200] },
   { name: 'robots', path: '/robots.txt', expect: [200] },
   { name: 'favicon', path: '/favicon.svg', expect: [200] },
-  { name: 'coach-endpoint', path: '/api/coach', method: 'GET', expect: [405] }, // 405 = alive & method-guarded
+  { name: 'coach-endpoint', path: '/api/coach', method: 'GET', expect: [401] }, // GET requires a signed-in account
   { name: 'keel-demo-endpoint', path: '/api/keel-demo', method: 'GET', expect: [405] },
   { name: 'research-endpoint', path: '/api/research', method: 'GET', expect: [405] },
-  { name: 'briefing-endpoint', path: '/api/briefing', method: 'GET', expect: [405] },
+  { name: 'briefing-endpoint', path: '/api/briefing', method: 'GET', expect: [401] }, // GET requires a signed-in account
   { name: 'connect-endpoint', path: '/api/connect', method: 'GET', expect: [401] }, // 401 = alive and auth-gated
   { name: 'voice-health', path: '/api/voice/health', expect: [200] },
   { name: 'voice-speak-guard', path: '/api/voice/speak', method: 'GET', expect: [405] },
-  { name: 'supliful-endpoint', path: '/api/supliful', method: 'GET', expect: [400] },
+  { name: 'supliful-endpoint', path: '/api/supliful', method: 'GET', expect: [401] }, // GET requires a signed-in account
   { name: 'shared-login-retired', path: '/api/guest', expect: [410] }, // 410 = the shared guest login stays retired
 ];
 
@@ -54,8 +54,9 @@ function heuristicClassify(route, result) {
 async function jevClassify(route, result, client, sdk) {
   const verdict = await client.systemOne({
     model: MODEL,
-    questions: [
-      sdk.choice(
+    state: { route: route.name, status: result.status, latencyMs: result.latencyMs },
+    questions: {
+      health: sdk.choice(
         `You are an SRE monitoring a health e-commerce platform. Classify this route check. Route: ${route.name} (${route.path}). Observed: HTTP ${result.status}, reachable=${result.reachable}, latency=${result.latencyMs}ms, expected=${JSON.stringify(route.expect)}.`,
         {
           operational: 'Route serves its expected response within normal latency; no action needed.',
@@ -63,7 +64,7 @@ async function jevClassify(route, result, client, sdk) {
           broken: 'Route is unreachable, erroring, or returning 5xx; alert immediately.',
         }
       ),
-      sdk.score(
+      urgency: sdk.score(
         'Rate how urgently a human must be notified about this route check right now.',
         [
           'No urgency — route is operating normally, no action needed.',
@@ -71,15 +72,12 @@ async function jevClassify(route, result, client, sdk) {
           'Alert now — users are affected or the route is broken.',
         ]
       ),
-    ],
+    },
   });
 
-  // Response shape: answers mirror the questions order.
-  const answers = Array.isArray(verdict?.answers) ? verdict.answers : [];
-  const choiceAnswer = answers.find((a) => a?.type === 'choice') ?? answers[0];
-  const scoreAnswer = answers.find((a) => a?.type === 'score') ?? answers[1];
-  const label = choiceAnswer?.label ?? choiceAnswer?.value ?? 'operational';
-  const urgency = typeof scoreAnswer?.score === 'number' ? scoreAnswer.score : Number(scoreAnswer?.value ?? 0);
+  const label = verdict?.answers?.health?.choice;
+  const urgency = Number(verdict?.answers?.urgency?.score);
+  if (!['operational', 'broken', 'degraded'].includes(label) || !Number.isFinite(urgency)) throw new Error('Unexpected classifier response');
   const isOperational = label === 'operational';
   const severity = label === 'broken' ? 'critical' : label === 'degraded' ? 'medium' : 'low';
   return {
@@ -170,12 +168,14 @@ async function main() {
       result = { reachable: false, status: 0, latencyMs: Date.now() - started };
     }
 
-    const classification = client
+    const rule = heuristicClassify(route, result);
+    // A classifier may escalate a finding, never hide an HTTP failure.
+    const classification = client && !rule.should_alert
       ? await jevClassify(route, result, client, sdk).catch((e) => {
           console.warn(`⚠ Jev classify failed for ${route.name} (${e.message}) — heuristic used`);
           return heuristicClassify(route, result);
         })
-      : heuristicClassify(route, result);
+      : rule;
 
     findings.push({ route, result, classification });
 

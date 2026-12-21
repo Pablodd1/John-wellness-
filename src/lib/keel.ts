@@ -16,8 +16,8 @@ import type { CalendarEvent, DemoOrder, Product, UserProfile } from '../types';
 import type { PackSlot, PriceBreakdown, PriceLine } from './money';
 import { fmt, isPackId, packSlotOf, priceCart, subUnitCents, toCents } from './money';
 import { GOAL_OPTIONS } from './matchScore';
-import { packsFor, planFor, scheduled } from './plan';
-import { buildProfilePlan } from './packGen';
+import { canPurchase, excludedProduct, packsFor, planFor, scheduled } from './plan';
+import { buildProfilePlan, orderCatalog } from './packGen';
 import type { SubscriptionRow } from './dataService';
 import { clockWords } from './speech';
 
@@ -205,7 +205,7 @@ function quantityOf(t: string): number {
 }
 
 function loggedText(user: UserProfile): string {
-  const daily = user.inventory.filter(scheduled);
+  const daily = user.inventory.filter(p => scheduled(p) && !excludedProduct(user, p));
   const done = daily.filter((p) => user.completed?.includes(p.id));
   const left = daily.filter((p) => !user.completed?.includes(p.id));
   if (!daily.length) return 'Nothing is scheduled in your regimen yet.';
@@ -435,11 +435,12 @@ export function respond(text: string, state: KeelState): KeelReply {
       return say('Your sample packs are already on your regimen — they were built from your profile. They show as a 30-day supply, and I will flag a refill when they run low.', { topic: 'packs' });
     }
     const plan = buildProfilePlan(user);
-    const summary = plan.packs.map(p => `${p.slot}: ${p.ingredients.slice(0, 3).map(i => i.name.split(' (')[0]).join(', ')}…`).join(' · ');
-    return say(`Drafted from your profile — ${summary} Training: ${plan.training} Beyond the packs: ${plan.beyond.map(b => b.product.name).join(', ')}. These are SAMPLES (five ingredients each, no doses) until we connect the formulary. Add the packs and picks to your cart?`, {
-      pending: confirm({ type: 'add-products', products: [...plan.packs.map(p => p.product), ...plan.beyond.map(b => b.product)] },
+    const eligible = plan.packs.filter(p => p.ingredients.length);
+    const summary = eligible.map(p => `${p.slot}: ${p.ingredients.slice(0, 3).map(i => i.name.split(' (')[0]).join(', ')}…`).join(' · ');
+    return say(`Drafted from your profile — ${summary} Training: ${plan.training} Beyond the packs: ${plan.beyond.map(b => b.product.name).join(', ') || 'none'}. These are SAMPLES (up to five ingredients each, no doses) until we connect the formulary. Add the packs and picks to your cart?`, {
+      pending: confirm({ type: 'add-products', products: [...eligible.map(p => p.product), ...plan.beyond.map(b => b.product)] },
         'your sample packs and store picks',
-        'Added — three sample packs and your picks are in the cart. Checkout is simulated: nothing ships, and the packs go to your regimen with reminders and a 30-day refill countdown.'),
+        'Added — your sample packs and eligible picks are in the cart. Checkout is simulated: nothing ships, and the packs go to your regimen with reminders and a 30-day refill countdown.'),
       topic: 'packs',
     });
   }
@@ -659,7 +660,7 @@ export function respond(text: string, state: KeelState): KeelReply {
   if ((wantsLog || wantsUnlog) && item) {
     const ids = item.pack ? item.pack.items.map((p) => p.id) : [item.product.id];
     const label = item.pack ? `the ${item.pack.slot} pack (${listOf(item.pack.items.map(shortName))})` : shortName(item.product);
-    if (!ids.every((id) => scheduled(user.inventory.find((p) => p.id === id) ?? item.product))) {
+    if (excludedProduct(user, item.product) || !ids.every((id) => scheduled(user.inventory.find((p) => p.id === id) ?? item.product))) {
       return say(`${cap(label)} isn’t on your daily schedule, so there is nothing to log.`);
     }
     if (wantsUnlog) {
@@ -697,8 +698,10 @@ export function respond(text: string, state: KeelState): KeelReply {
   if (/\b(re-?order|buy (it|those|that) again|same (order|as last time)|repeat (my|the) (last )?order)\b/.test(t)) {
     const latest = state.orders?.[0];
     if (!latest) return say('There’s no earlier order to reorder from yet.');
+    const current = orderCatalog(user, state.catalog);
+    if (latest.items.some(i => !current.some(p => p.id === i.product_id && (!p.id.startsWith('sample-') || p.name === i.name)))) return say('That order contains a pack or an unavailable item. Review your current packs and store picks before adding them again.');
     const lines: PriceLine[] = latest.items.map((i) => {
-      const product = state.catalog.find((p) => p.id === i.product_id);
+      const product = current.find((p) => p.id === i.product_id);
       return { id: i.product_id, name: i.name, listCents: toCents(product?.price ?? 0), quantity: i.quantity, subscription: false, frequency: '30' };
     });
     const items: CartAddition[] = lines.map((l) => ({ productId: l.id, quantity: l.quantity, subscription: false }));
@@ -712,7 +715,7 @@ export function respond(text: string, state: KeelState): KeelReply {
   if (wantsAdd) {
     if (!item) return say(/\bpack\b/.test(t) ? 'Which pack — AM, Midday or PM?' : 'I couldn’t match that to a product. Name a pack (AM, Midday, PM) or a product from the store.');
     const product = item.product;
-    if (!product.price || (!state.catalog.some((p) => p.id === product.id) && !isPackId(product.id))) return say('That item isn’t available to buy here.');
+    if (!canPurchase(product, user) || (!state.catalog.some((p) => p.id === product.id) && !isPackId(product.id))) return say('That item isn’t available to buy here.');
     const subscription = /\b(subscri|auto-?delivery|recurring|every \d+ days|monthly)\b/.test(t);
     const quantity = quantityOf(t);
     const already = state.cart.find((l) => l.id === product.id);
@@ -785,7 +788,7 @@ export function respond(text: string, state: KeelState): KeelReply {
       : 'No wearable sample is selected. Choose WHOOP or Oura Ring in Devices & reports to preview sample readings.', { topic: 'readings' }));
   }
   if (/\b(what do i need to buy|need to (buy|reorder|refill|restock)|running low|low stock|refill|reorder|what should i buy|restock|out of stock|do i need more)\b/.test(t)) {
-    const low = user.inventory.filter((p) => scheduled(p) && typeof p.daysRemaining === 'number' && p.daysRemaining <= 7);
+    const low = user.inventory.filter((p) => scheduled(p) && !excludedProduct(user, p) && typeof p.daysRemaining === 'number' && p.daysRemaining <= 7);
     const inCart = new Set(state.cart.map((l) => l.id));
     const latest = state.orders?.[0];
     const recent = latest ? ` Your last simulated order was ${latest.order_number} with ${latest.items.map((i) => `${i.quantity} × ${labelOf(i.name)}`).join(', ')} — check it before buying duplicates.` : '';
