@@ -386,10 +386,18 @@ export function respond(text: string, state: KeelState): KeelReply {
     if (NO.test(t)) return say('Okay — nothing changed.', { pending: null });
   } else if (pending?.kind === 'choose') {
     if (NO.test(t) || DECLINE.test(t)) return say('No problem — I’ll leave your goal as it is.', { pending: null });
-    const ordinal = /^\s*(?:option )?(\d)\b/.exec(t);
-    const pick = ordinal ? pending.options[Number(ordinal[1]) - 1] : pending.options.find((o) => t.includes(` ${o.label.toLowerCase().split(' ')[0]}`));
-    return pick ? say(pick.done, { action: pick.action, pending: null, topic: 'goal' })
-      : say(`Choose one: ${listOf(pending.options.map((o, i) => `${i + 1}, ${o.label}`))}.`);
+    // A choice is a short, plain answer: "sleep", "2", "the second one". A sentence that merely contains
+    // the word is not one — asked which goal to focus on, "how did I sleep last night?" saved a goal.
+    const words = t.trim().split(/\s+/);
+    const plain = !/\?/.test(String(text ?? '')) && !/\b(what|how|which|why|should|could|would|can|do|does|did|is|are|was|were|am|i|my|me)\b/.test(t) && words.length <= 4;
+    const rest = t.trim().replace(/^(option |the |choose |pick )/, '').replace(/ one$/, '');
+    let pick: typeof pending.options[number] | undefined;
+    // "2", "second", "the second one" — the whole message, so a number inside a sentence is not an ordinal
+    const ordinal = plain ? /^\s*(1|2|3|one|two|three|first|second|third)\s*$/.exec(rest) : null;
+    if (ordinal) pick = pending.options[Number(({ one: 1, first: 1, two: 2, second: 2, three: 3, third: 3 } as Record<string, number>)[ordinal[1]] ?? ordinal[1]) - 1];
+    else if (plain) pick = pending.options.find((o) => { const label = o.label.toLowerCase(); const first = label.split(' ')[0]; return rest === first || rest === label || rest.startsWith(first + ' ') || rest.startsWith(label + ' '); });
+    // anything else is a new request: it is answered below, and the open choice simply lapses
+    if (pick) return say(pick.done, { action: pick.action, pending: null, topic: 'goal' });
   }
 
   // 2. Small talk and identity never reach a model.
