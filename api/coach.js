@@ -189,6 +189,9 @@ function noteLine(text, max) {
 const PIN_WORDS = /\b(remember|remind me|note that|make a note)\b/i;
 const QUESTION_START = /^(do|does|did|can|could|will|would|shall|should|what|which|when|where|who|why|how|is|are|am|have|has|you)\b/i;
 
+/** A question the store list is relevant to: supplements, the regimen, or shopping. */
+const SHOPPING_QUESTION = /supplement|vitamin|mineral|creatine|protein|whey|magnesium|omega-?3|coq10|ashwagandha|caffeine|theanine|glycine|taurine|stack|regimen|pack|pouch|product|buy|order|shop|store|price|cost|cart|refill|reorder|capsule|softgel|tablet|powder|ingredient|dosage|\btake\b|taking|nutrition|recommend|which one|what should i (get|buy|add|try)|what do you (have|sell|carry)|do you (sell|carry)|anything for|is there (a |an |anything )/i;
+
 // "Please remember this: …" — a request to keep something, not a question about what is remembered.
 function asksToKeep(text) {
   const t = String(text || '').trim();
@@ -420,7 +423,10 @@ export default async function handler(req, res) {
   const history = memory && memory.length ? recentHistory(memory) : [];
   const notes = memory && memory.length ? recallNotes(memory, message) : [];
 
-  const catalog = Array.isArray(ctx.topProducts) ? ctx.topProducts.slice(0, 12) : [];
+  // The store list only belongs to a question about supplements, the regimen or shopping. Attached to
+  // every question (measured live, twelve sprint questions): half the answers opened with the readiness
+  // and HRV numbers again, one never mentioned the sport, and one repeated the intake question.
+  const catalog = SHOPPING_QUESTION.test(message) && Array.isArray(ctx.topProducts) ? ctx.topProducts.slice(0, 12) : [];
   const vlCtx = ctx.voiceLayerContext || {};
   const passages = Array.isArray(vlCtx.pagePassages) ? vlCtx.pagePassages.slice(0, 12) : [];
 
@@ -435,7 +441,7 @@ export default async function handler(req, res) {
   if (notes.length) {
     systemParts.push(memorySystemPart(notes));
   }
-  if (ctx.deviceAverages) systemParts.push('Readings from the member\'s own connected device, seven-day averages (value, unit, change against the week before): ' + JSON.stringify(ctx.deviceAverages).slice(0, 800));
+  if (ctx.deviceAverages) systemParts.push('Readings from the member\'s own connected device, seven-day averages (value, unit, and the change against the week before — null when there is no earlier week to compare, which says nothing about a trend): ' + JSON.stringify(ctx.deviceAverages).slice(0, 800));
   const newest = ctx.readings && typeof ctx.readings === 'object' ? {
     source: typeof ctx.readings.source === 'string' ? ctx.readings.source.slice(0, 40) : null,
     recorded: typeof ctx.readings.at === 'string' && !Number.isNaN(Date.parse(ctx.readings.at)) ? ctx.readings.at : null,
@@ -475,6 +481,9 @@ export default async function handler(req, res) {
     // two or three short sentences, spoken style, nothing to read on a screen
     systemParts.push('Speak like a knowledgeable, friendly coach who is confident and quick: warm and plain, never robotic. This reply will be read aloud — keep it to two or three short sentences (about 40 words), spoken style, no lists, no markdown, no stage directions.');
   }
+  // the last thing the model reads: with a long context in front of it, answers drifted toward a summary
+  // of the numbers and away from what the member actually asked
+  systemParts.push('Last reminder: answer the member\'s current message first and in plain words — a sport, goal or activity they name is the subject. Readings, the regimen and the catalog are evidence for that answer, never its opening line, and the intake question is never repeated.');
 
   const systemPrompt = systemParts.join('\n');
   const usedMemory = history.length > 0 || notes.length > 0;

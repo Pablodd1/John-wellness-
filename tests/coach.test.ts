@@ -133,6 +133,30 @@ test('coach — the model is told to answer the question first, use readings as 
   } finally { w.restore(); }
 });
 
+test('coach — the store list is attached only to a question about supplements, the regimen or shopping, and the subject is restated last', async () => {
+  // measured live with the store list attached to every question: half the sprint answers opened with the numbers again
+  const w = stubWorld({ reply: 'Speed endurance first; your readiness of 44 % says keep the hard days few.' });
+  try {
+    const topProducts = [{ name: 'Whey Protein Isolate (Grass-Fed)', category: 'Nutrition', price: 45 }, { name: 'Creatine Monohydrate (Creapure®)', category: 'Nutrition', price: 28 }];
+    const asked = async (message: string) => {
+      const out = await ask({ message, memory: false, source: 'chat', context: { topProducts, profileDetails: { sport: '400 m sprint' }, readings: { source: 'WHOOP', at: '2026-12-21T12:00:00.000Z', readiness: 44 }, deviceAverages: { readiness: { value: 44, unit: '%', deltaPct: null } } } });
+      assert.equal(out.code, 200);
+      return systemOf(w.modelCalls[w.modelCalls.length - 1]);
+    };
+    for (const message of ['What should I focus on this month?', 'I am a 400 m sprinter chasing the world record. Based on my profile, what should I focus on this month?', 'How did I sleep last night?']) {
+      assert.doesNotMatch(await asked(message), /Available product catalog/, `${message} is not a shopping question`);
+    }
+    for (const message of ['Which supplements fit my regimen?', 'How much is creatine in the store?', 'What should I buy?', 'how much does it cost?']) {
+      assert.match(await asked(message), /Available product catalog[\s\S]*Whey Protein Isolate/, `${message} is about the store`);
+    }
+    const system = systemOf(w.modelCalls[0]);
+    const last = system.split('\n').filter(Boolean).pop()!;
+    assert.match(last, /^Last reminder: answer the member's current message first and in plain words/);
+    assert.match(last, /never its opening line, and the intake question is never repeated/);
+    assert.match(system, /the change against the week before — null when there is no earlier week to compare, which says nothing about a trend\): \{"readiness":\{"value":44,"unit":"%","deltaPct":null\}\}/, 'a missing earlier week is not presented as "no change"');
+  } finally { w.restore(); }
+});
+
 test('coach — a spoken question gets the short spoken-style answer', async () => {
   const w = stubWorld({ reply: 'Keep the week steady: sleep first, then your track sessions.' });
   try {

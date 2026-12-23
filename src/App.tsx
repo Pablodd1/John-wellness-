@@ -210,7 +210,8 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
   // Search
 
   // Real device readings (health_readings) — override demo metrics for AI layers
-  const [realMetrics, setRealMetrics] = useState<Record<string, { value: number; unit: string; deltaPct: number }> | null>(null);
+  // deltaPct is null when there is no earlier week to compare: a 0 there would read as "no change"
+  const [realMetrics, setRealMetrics] = useState<Record<string, { value: number; unit: string; deltaPct: number | null }> | null>(null);
   // The member's newest readings, so "how did I sleep last night?" is answered from their own device
   const [latestReadings, setLatestReadings] = useState<MemberReadings | null>(null);
 
@@ -439,7 +440,7 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
     let cancelled = false;
     fetchMyReadings().then((rows) => {
         if (cancelled || !rows.length) return;
-        const map: Record<string, { value: number; unit: string; deltaPct: number }> = {};
+        const map: Record<string, { value: number; unit: string; deltaPct: number | null }> = {};
         const byMetric = new Map<string, typeof rows>();
         rows.forEach((r) => {
           if (!byMetric.has(r.metric)) byMetric.set(r.metric, []);
@@ -458,7 +459,8 @@ function AppInner({ seed, select }: { seed: UserProfile; select: (user: UserProf
           if (!recent.length) continue;
           const avg = (list: typeof rows) => list.reduce((a, r) => a + r.value, 0) / list.length;
           const value = Math.round(avg(recent) * 10) / 10;
-          const deltaPct = prior.length && avg(prior) ? Math.round(((value - avg(prior)) / avg(prior)) * 1000) / 10 : 0;
+          const priorAvg = prior.length ? avg(prior) : 0;
+          const deltaPct = priorAvg ? Math.round(((value - priorAvg) / priorAvg) * 1000) / 10 : null;
           map[metric] = { value, unit: recent[0].unit, deltaPct };
         }
         if (!cancelled) {
