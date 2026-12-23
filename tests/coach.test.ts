@@ -212,6 +212,34 @@ test('coach — when the first model fails the next one answers, inside one call
   } finally { gem.restore(); }
 });
 
+test('coach — asking the same question again is answered fresh: the earlier exchange is not replayed to the model', async () => {
+  // measured live: an answer given before a correction came back word for word, three runs in a row
+  const w = stubWorld({ reply: 'Speed endurance first.', memory: [
+    { role: 'user', content: 'What should my training focus be this month as a 400 m sprinter?' },
+    { role: 'assistant', content: 'Your readiness score of 44 % and HRV of 32 ms point to focusing on recovery.' },
+    { role: 'user', content: 'How did I sleep last night?' },
+    { role: 'assistant', content: 'Your latest from WHOOP: sleep 7.6 h.' },
+    { role: 'user', content: 'What should my training focus be this month as a 400 m sprinter?' },
+  ] });
+  try {
+    const out = await ask({ message: 'What should my training focus be this month, as a 400 m sprinter?', memory: true, source: 'chat', context: {} });
+    assert.equal(out.code, 200);
+    assert.equal((out.body as { usedMemory: boolean }).usedMemory, true, 'the other turns are still remembered');
+    assert.deepEqual(w.modelCalls[0].messages.map((m) => [m.role, m.content]),
+      [['system', w.modelCalls[0].messages[0].content], ['user', 'How did I sleep last night?'], ['assistant', 'Your latest from WHOOP: sleep 7.6 h.'], ['user', 'What should my training focus be this month, as a 400 m sprinter?']],
+      'the earlier question and the earlier answer to it are both left out');
+    assert.match(w.modelCalls[0].messages[0].content, /An earlier answer of yours is not a fact to repeat/);
+  } finally { w.restore(); }
+  // an older identical exchange (beyond the recent turns) is not quoted back as a note either
+  const old = [{ role: 'user', content: 'Which supplements fit my regimen?' }, { role: 'assistant', content: 'Creatine fits.' }];
+  const w2 = stubWorld({ reply: 'From the current catalog.', memory: [...old, ...Array.from({ length: 12 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `filler turn ${i}` }))] });
+  try {
+    await ask({ message: 'Which supplements fit my regimen?', memory: true, source: 'chat', context: {} });
+    const system = systemOf(w2.modelCalls[0]);
+    assert.doesNotMatch(system, /Creatine fits/, 'the identical older exchange is not quoted back');
+  } finally { w2.restore(); }
+});
+
 test('coach — with memory on, earlier turns are sent and the new turn is saved under the member’s own token', async () => {
   const w = stubWorld({ reply: 'Your evening sessions are on file.', memory: [{ role: 'user', content: 'I train on the track at 6 am.' }, { role: 'assistant', content: 'Noted — early track sessions.' }] });
   try {
